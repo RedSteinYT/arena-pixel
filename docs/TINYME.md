@@ -357,6 +357,7 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
 
 - Hecho: TinyME base, estilo Pillo con sus ataques rubí, sistema de ropa por capas, código, editor
   (portada → 👕 TU TINYME), disfraz en la selección, el HUD, la pelea y en línea, los 10 conjuntos de **Oficios**
-  y los 13 de **Aventura y fantasía** (capas que vuelan al correr, faldas, brazaletes…).
-- Siguiente: Monstruos y fiesta → Deportes y estilo → Con sabor a casa →
+  , los 13 de **Aventura y fantasía** (capas que vuelan al correr, faldas, brazaletes…) y los 8 de
+  **Monstruos y fiesta** (máscaras de dino, calabaza y caja que tapan la cara como un disfraz de verdad).
+- Siguiente: Deportes y estilo → Con sabor a casa →
   piezas sueltas → mascotas (con su puf durante los Ultimates) → test de oro de hashes → los otros 4 estilos.
