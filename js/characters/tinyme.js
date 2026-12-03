@@ -81,6 +81,7 @@ function tinyDraw(c, f, p, A) {
   tinyLayer(c, P, R, 'feet', 'draw');
   tinyLayer(c, P, R, 'torso', 'draw');
   tinyLayer(c, P, R, 'neck', 'draw');
+  if (!hide) tinyLayer(c, P, R, 'head', 'behind');                            // pelo que asoma por detrás de la cabeza
   tinyHead(c, hd[0], hd[1]);
   tinyLayer(c, P, R, 'back', 'front');                                         // tirantes, broche…
   const headDef = R && R.head && R.head.def;
@@ -97,6 +98,7 @@ function tinyPortrait(def) {
     if (R && (R.head || R.face)) {                                           // cabeza con sus accesorios de Cabeza y Cara
       const tc = tinyPortraitCv.getContext('2d'); tc.clearRect(0, 0, 24, 24);
       const P = { hd: [12, 13], neck: [12, 19], hip: [12, 25], sh: [12, 20] };
+      if (R.head && R.head.def.behind) R.head.def.behind(tc, P, R.head.C, R.head.def);
       tinyHead(tc, 12, 13);
       if (R.face && !(R.head && R.head.def.tapaCara)) R.face.def.draw(tc, P, R.face.C, R.face.def);
       if (R.head) R.head.def.draw(tc, P, R.head.C, R.head.def);

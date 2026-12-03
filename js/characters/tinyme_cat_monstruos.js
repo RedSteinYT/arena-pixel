@@ -54,16 +54,26 @@
       'lmmd.........',
       '.md..........',
     ], [-6, -6])));
-  tinyItem('head', Object.assign({ id: 25, name: 'Peluca de payaso', vars: [X(P.orange, { e: '#ff7a2a' }), X(P.green, {}), X(P.blue, {}), X(P.pink, {})] },
-    TW.hat([
-      '.lmd.......lmd..',
-      'lmmmd.....lmmmd.',
-      'lmmmmd...lmmmmmd',
-      'lmmmmd...lmmmmmd',
-      'lmmmmd....lmmmd.',
-      '.lmmd......lmd..',
-      '..dd............',
-    ], [-8, -6])));
+  // vista 3/4: el mechón cercano tapa la oreja y el del otro lado asoma por DETRÁS de la cabeza, más oscuro
+  const clownBack = [
+    '..lmd..',
+    '.lmmmd.',
+    'lmmmmmd',
+    'lmmmmmd',
+    'lmmmmd.',
+    '.lmmd..',
+    '..dd...',
+  ], clownFront = [
+    '..lmd.',
+    '.lmmmd',
+    'lmmmmmd',
+    'lmmmmmd',
+    '.lmmmd',
+    '..lmd.',
+  ];
+  tinyItem('head', { id: 25, name: 'Peluca de payaso', vars: [X(P.orange, { e: '#ff7a2a' }), X(P.green, {}), X(P.blue, {}), X(P.pink, {})],
+    behind(c, Pp, C) { tinyStamp(c, clownBack, Pp.hd[0] + 2, Pp.hd[1] - 9, tinyShade(C)); },
+    draw(c, Pp, C) { tinyStamp(c, clownFront, Pp.hd[0] - 8, Pp.hd[1] - 5, C); } });
   tinyItem('head', Object.assign({ id: 26, name: 'Antenas', vars: [X(P.black, { e: '#ffd34a' }), X(P.black, { e: '#ff8ab0' }), X(P.green, { e: '#5ee08a' })] },
     TW.hat([
       '..ee.....ee.',
