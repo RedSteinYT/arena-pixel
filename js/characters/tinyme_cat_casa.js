@@ -33,27 +33,29 @@
       // orejera del otro lado: asoma por detrás de la cabeza, más oscura
       behind(c, Pp, C) { tinyStamp(c, ['lmmd', 'lmed', 'lmmd', '.md.', '.e..'], Pp.hd[0] + 3, Pp.hd[1] - 4, tinyShade(C)); },
     })));
-  // audífonos rojos del canal: la diadema por arriba, la almohadilla cercana tapa la oreja
-  // y la del otro lado asoma por detrás de la cabeza
-  const cupNear = [
-    '.kkk.',
-    'kmmmk',
-    'kmlmk',
-    'kmmdk',
-    'kmddk',
-    '.kkk.',
-  ], band = [
-    '...kkkkk...',
-    '..kmmmmmk..',
-    '.km.....mk.',
-    '.k.......k.',
+  // audífonos rojos del canal (vista 3/4): la diadema abraza la cabeza por arriba, la almohadilla
+  // cercana tapa la oreja y la del otro lado asoma por detrás, junto a la cara
+  const phones = [
+    '.....oooo....',
+    '...oommmmoo..',
+    '..ommooooomo.',
+    '..omo.....omo',
+    '.ooooo.....oo',
+    'omlllmo......',
+    'omlmmmo......',
+    'ommmmdo......',
+    'ommmddo......',
+    '.ooooo.......',
+  ], phoneFar = [
+    '.oo.',
+    'ommo',
+    'ommo',
+    'omdo',
+    '.oo.',
   ];
-  tinyItem('head', { id: 37, name: 'Audífonos rojos', vars: [X(P.red, {}), X(P.black, {}), X(P.blue, {}), X(P.whiteE, {})],
-    behind(c, Pp, C) { tinyStamp(c, cupNear, Pp.hd[0] + 3, Pp.hd[1] - 5, tinyShade(C)); },
-    draw(c, Pp, C) {
-      tinyStamp(c, band, Pp.hd[0] - 6, Pp.hd[1] - 7, C);
-      tinyStamp(c, cupNear, Pp.hd[0] - 5, Pp.hd[1] - 3, C);
-    } });
+  tinyItem('head', { id: 37, name: 'Audífonos rojos', vars: [X(P.red, {}), X(P.black, { l: '#7a7e96', m: '#3a3450', d: '#24203a' }), X(P.blue, {}), X(P.whiteE, {})],
+    behind(c, Pp, C) { tinyStamp(c, phoneFar, Pp.hd[0] + 4, Pp.hd[1] - 3, tinyShade(C)); },
+    draw(c, Pp, C) { tinyStamp(c, phones, Pp.hd[0] - 6, Pp.hd[1] - 7, C); } });
 
   // ============================================================
   //  TORSO
@@ -73,20 +75,24 @@
         if (i >= w - 1) return 'd';
         return null;
       } })));
-  // polera del canal: chaqueta a cuadros rojos y negros abierta, polo blanco con la R negra
+  // polera del canal: chaqueta a cuadros abierta (franjas oscuras), solapas marcadas
+  // y el polo blanco con la R negra en el pecho
   tinyItem('torso', Object.assign({ id: 39, name: 'Polera del canal', vars: [
-    X(P.red, { e: '#ffffff', f: '#24203a', c: '#9aa0be' }), X(P.blue, { e: '#ffffff', f: '#24203a', c: '#9aa0be' }),
-    X(P.green, { e: '#ffffff', f: '#24203a', c: '#9aa0be' }), X(P.purple, { e: '#ffffff', f: '#24203a', c: '#9aa0be' })] },
+    X(P.red, { e: '#ffffff', E: '#c9cce0', f: '#1a1030', c: '#9aa0be' }), X(P.blue, { e: '#ffffff', E: '#c9cce0', f: '#1a1030', c: '#9aa0be' }),
+    X(P.green, { e: '#ffffff', E: '#c9cce0', f: '#1a1030', c: '#9aa0be' }), X(P.purple, { e: '#ffffff', E: '#c9cce0', f: '#1a1030', c: '#9aa0be' })] },
     TW.shirt({ sleeve: 0.85, cuff: 'c',
       pat: (i, r, w, n) => {
-        const m = mid(w), R = ['ff.', 'f.f', 'ff.', 'f.f', 'f.f'];
-        if (r === 0) return i < 3 ? 'k' : 'm';                                                       // capucha caída
-        if (i >= m - 3 && i <= m + 1 && r < n) {                                                     // polo blanco abierto (a la izquierda: el brazo no tapa la R)
-          const row = R[r - 1], ch = row && row[i - (m - 2)];
-          return ch === 'f' ? 'f' : 'e';
+        const m = mid(w), R = ['ff.', 'f.f', 'ff.', 'f.f', 'f.f'], t0 = m - 2, t1 = m + 1;
+        if (r === n) return 'f';                                                                      // borde de abajo
+        if (r === 0) return i <= t0 - 1 ? 'f' : i >= t0 && i <= t1 ? 'e' : 'm';                       // capucha caída · cuello
+        if (i >= t0 && i <= t1) {                                                                     // polo blanco
+          const ch = R[r - 1] && R[r - 1][i - t0];
+          return ch === 'f' ? 'f' : (i === t1 && r > 1 ? 'E' : 'e');
         }
-        if (r === n) return 'k';
-        return (((i >> 1) + (r >> 1)) & 1) ? 'k' : (i === 0 ? 'l' : 'm');                             // cuadros "búfalo" (oscuros: la R negra resalta)
+        if (i === t0 - 1 || i === t1 + 1) return 'k';                                                 // solapas de la chaqueta
+        if (i === 0) return r % 3 === 1 ? 'd' : 'l';
+        if (i >= w - 1) return 'd';
+        return r % 3 === 1 ? 'k' : (i % 3 === 0 ? 'd' : 'm');                                          // cuadros: franjas cruzadas
       } })));
 
   // ============================================================
@@ -110,9 +116,9 @@
       '..kkk..',
       '.lmmmd.',
       'lmmmmmd',
-      'lmeeemd',
-      'lmmemmd',
-      'lmmemmd',
+      'lmmmmmd',
+      'lddeddd',
+      'lmmmmmd',
       'lmmmmmd',
       'ldddddk',
       '.kkkkk.',

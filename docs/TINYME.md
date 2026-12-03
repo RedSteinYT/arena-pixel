@@ -362,4 +362,8 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   los 8 de **Deportes y estilo** y los 2 de **Con sabor a casa** (Andino con chullo y poncho, Fan de RedStein
   con audífonos rojos y la polera de la R). Las piezas de Cabeza pueden tener una parte `behind` que se dibuja
   detrás de la cabeza (melena larga, el mechón lejano de la peluca de payaso).
-- Siguiente: piezas sueltas → mascotas (con su puf durante los Ultimates) → test de oro de hashes → los otros 4 estilos.
+- Hecho también: las **piezas sueltas** de §9.2 (~90: gorros, máscaras, gafas, collares, poleras, guantes,
+  faldas, calzado y cosas para la espalda; algunas se mueven: hélice, aureola, globo, bandera, cohete).
+  No se repitieron las que ya existían: la gorra (= gorra de béisbol), la peluca rubia larga (= peluca larga
+  rubia), la sudadera con capucha y las zapatillas.
+- Siguiente: mascotas (con su puf durante los Ultimates) → test de oro de hashes → los otros 4 estilos.
