@@ -380,8 +380,11 @@ function drawParticle(c, p) {
   }
 }
 
+// dibujos de proyectiles propios de cada luchador (p. ej. la cáscara del Pillo): PROJ_DRAW[kind](c, pr, frame)
+const PROJ_DRAW = {};
 function drawProjectile(c, pr, frame) {
   const x = Math.round(pr.x), y = Math.round(pr.y), pal = pr.pal;
+  if (PROJ_DRAW[pr.kind]) return PROJ_DRAW[pr.kind](c, pr, frame);
   switch (pr.kind) {
     case 'laser': {                                       // rayo del bláster
       const d = sgn(pr.vx) || 1;

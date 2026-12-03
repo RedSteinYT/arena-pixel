@@ -105,7 +105,7 @@ const Select = (() => {
     if (S.prevStage === shown && S.prevGame) return;
     S.prevStage = shown;
     document.querySelector('#stageScr .live').style.display = '';
-    const chars = CHAR_ORDER.slice().sort(() => Math.random() - 0.5);
+    const chars = previewChars().sort(() => Math.random() - 0.5);          // (sin TinyME en la vista previa)
     S.prevGame = new Game({ teams: false, stocks: 99, stage: shown,
       players: [0, 1].map(i => ({ device: 'cpu', pal: i, team: i, char: chars[i], level: 'hard' })) });
     S.prevGame.phase = 'play'; S.prevGame.renderHudArt = () => {};

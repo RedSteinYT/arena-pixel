@@ -295,6 +295,11 @@ const Sfx = (() => {
     spiritRise() { tone(330, 'sawtooth', 0.04, 0.35, 1320, 0, 0.5); noise(0.15, 0.35, 0, 0, { sweep: [800, 5000], q: 2, wet: 0.5 }); },
     // ¡ESTALLA!
     spiritBurst() { sub(140, 35, 1, 0.8, 0, 0.4); crunch(260, 0.3, 0.3); noise(0.6, 0.7, 0, 0, { lp: 2500, wet: 0.7 }); ring([[880, 0.06, 1.6], [1319, 0.05, 1.8], [1760, 0.04, 2], [2637, 0.03, 2.2]], 0.02, 0.9); },
+    // TinyME · Pillo
+    swap() { noise(0.25, 0.25, 0, 0, { sweep: [3000, 600], q: 1.2, wet: 0.4 }); tone(1320, 'square', 0.05, 0.06); tone(660, 'square', 0.05, 0.1, 330, 0.06, 0.2); },   // ¡puf! y aparece el cartón
+    smokePuff() { noise(0.3, 0.35, 0, 0, { lp: 1400, wet: 0.5 }); sub(120, 60, 0.25, 0.15); },
+    boing() { tone(180, 'triangle', 0.12, 0.3, 720, 0, 0.2); tone(360, 'sine', 0.05, 0.25, 1080, 0.02, 0.2); },
+    peel() { tone(520, 'triangle', 0.06, 0.08, 260); noise(0.06, 0.05, 2500); },
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },
     // siseo y burbujeo de la lava
     lavaHiss() { noise(0.12, 0.7, 1800, 0, { wet: 0.3 }); for (let i = 0; i < 3; i++) sub(90 + Math.random() * 60, 50, 0.12, 0.12, Math.random() * 0.4); },

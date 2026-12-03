@@ -1,0 +1,353 @@
+# TinyME — documento de diseño
+
+> Estado: **diseño en curso** (aún no hay código). Este documento es la referencia para todo lo que
+> se programe de los TinyME: si algo cambia, se cambia aquí primero.
+
+## 1. Qué son
+
+Los **TinyME** son una raza de pequeños **maestros del disfraz**. Todos son iguales por naturaleza:
+cuerpo blanco, **sin cara**, mismo tamaño que un luchador estándar. Lo que los hace únicos es:
+
+1. **Su disfraz**: ropa y accesorios que el jugador elige libremente (muchísimas piezas).
+2. **Su estilo de pelea**: uno de 5, cada uno con animaciones propias en *todo*.
+
+Como no tienen cara, **el cuerpo es la cara**: sus animaciones son más detalladas y exageradas que
+las de cualquier otro luchador (anticipación, rebote, movimiento secundario, poses con carácter).
+
+### Reglas de oro
+
+- **Nada depende de la ropa.** Un TinyME desnudo (blanco, por defecto) pelea y se ve igual de bien
+  que uno con el disfraz más loco. Ningún ataque, animación ni efecto usa una prenda.
+- **Utilería:** todo objeto que usan al pelear (brocha, mazo, guitarra, sábana…) lo sacan de la
+  nada al empezar el movimiento y lo guardan al terminar. La utilería se dibuja **encima** del
+  disfraz y nunca lo reemplaza (excepción controlada: el Ultimate del Luchador, ver §3).
+- **Nada en las manos.** Ninguna prenda ni accesorio se sostiene con las manos: las manos son de
+  la utilería de los ataques. (Guantes sí: son prendas de la ranura *Manos*.)
+- **No se puede cambiar el cuerpo.** Ni color de piel, ni rasgos, ni cara. Si quieres "otra cara",
+  usa una **máscara** de la ranura *Cara*, y se nota que es una máscara (tira o elástico visible).
+- **Un solo TinyME por navegador.** Viene por defecto (blanco, desnudo) y solo se puede
+  personalizar, no se crean otros (ver §10).
+
+## 2. Los 5 estilos
+
+| Estilo | Juego | Emblema en la tarjeta |
+|---|---|---|
+| 🎭 **Pillo** | escapista: rápido, tramposo, señuelos | caja sorpresa con "?" |
+| 🤼 **Luchador** | lucha libre: agarres, golpes pesados | cinturón de campeón |
+| 🎨 **Pintor** | artista: pintura, manchas en el suelo, distancia media | paleta con manchas |
+| 🧱 **Constructor** | obrero: bloques, paredes, golpes que agrietan | ladrillo con martillo cruzado |
+| 🎸 **Rockero** | guitarra: ondas de sonido, ritmo | guitarra con rayo |
+
+Los emblemas son **objetos**, nunca prendas (un casco de obra se confundiría con un casco puesto).
+
+Cada estilo tiene **su set completo de animaciones**: reposo, caminar, correr, saltar, caer,
+aterrizar, agacharse, escudo, esquivar, recibir golpe, salir volando, todos sus ataques, burla,
+victoria, derrota y pose del menú. Cada estilo tiene además **su fondo propio** en el panel grande
+de la selección de personaje.
+
+## 3. Ataques rubí
+
+Mismas reglas que todos: Comeback (≥100 %, un golpe rápido que puede fallar, una vez por vida) y
+Ultimate (se carga ~3 s; empieza con un golpe y, si acierta, cinemática). Ninguno es KO directo.
+
+### 🎭 Pillo — desconfiado y travieso
+*Reposo:* mira a los lados, y a ratos se tapa "la cara" con las manos creyendo que así no lo ven.
+- **Comeback — ¡SORPRESA!** Saca una caja de regalo, se mete de un salto y la caja sale disparada;
+  él asoma con un puñetazo de resorte. Si falla: la caja se abre con confeti y queda en ridículo.
+- **Ultimate — ¡TODOS SON PILLO!** Golpe inicial: sacude una sábana a cuadros como torero. Si acierta:
+  la sábana **envuelve al rival** (inmóvil), aparecen 6 Pillos de cartón **pintados con su disfraz
+  actual** que lo golpean por turnos; al final caen todos como fichas de dominó, el real hace una
+  reverencia teatral y un "¡ta-dá!" con los brazos abiertos y da el último golpe.
+  - **La sábana se arma desde la caja de colisión del rival** (ancho × alto), con piezas fijas de
+    pixel art (tela a cuadros, pliegues, nudo arriba, puntas colgando). Nunca se dibuja sobre la
+    silueta concreta de un personaje: a Coloso le toca un bulto enorme, a RedStein uno normal, y
+    nada del personaje asoma por donde no debe.
+
+### 🤼 Luchador — fanfarrón
+*Reposo:* saca pecho, saluda a un público imaginario, flexiona los bracitos.
+- **Comeback — ¡LAZO DE CAMPEÓN!** Carrera corta y clotheslínea. Si falla, se pasa de largo frenando.
+- **Ultimate — SÚPER SUPLEX ESTELAR.** Golpe inicial: agarre en carrera. Si conecta: **se ocultan
+  todas sus ranuras de cabeza** (*Cabeza* y *Cara*) y se pone la máscara de lucha (utilería); suena
+  una campana, aparecen cuerdas de ring, rebota, sube con el rival fuera de pantalla y cae en un
+  suplex que hace temblar la arena. Al terminar se quita la máscara y vuelven sus accesorios.
+
+### 🎨 Pintor — soñador y dramático
+*Reposo:* enmarca a los rivales con los dedos, da pinceladas al aire.
+- **Comeback — ¡OBRA MAESTRA!** Brocha gigante, brochazo horizontal con estela de pintura. Si falla,
+  la pintura chorrea y deja una mancha en el suelo.
+- **Ultimate — ¡GALERÍA DE ARTE!** Golpe inicial: lanza un tarro de pintura. Si acierta: todo se
+  congela, aparece un lienzo sobre el rival, lo pinta a brochazos rápidos, lo enmarca en dorado y
+  el cuadro estalla en una lluvia de colores.
+- **Colores:** cada brochazo/tarro toma un color **al azar entre los 7 del arcoíris**. El azar sale
+  de una semilla basada en el **frame de la partida** (nunca `Math.random()`), para que en línea
+  todos vean los mismos colores.
+
+### 🧱 Constructor — trabajador y serio
+*Reposo:* mide cosas con los dedos, se apoya en un martillo de utilería.
+- **Comeback — ¡DEMOLICIÓN!** Mazo enorme de arriba abajo que agrieta el suelo. Si falla, el mazo
+  queda clavado un instante y tiene que arrancarlo.
+- **Ultimate — ¡OBRA EXPRÉS!** Golpe inicial: martillazo. Si acierta: levanta a toda velocidad un
+  edificio de bloques encima del rival (andamio y grúa incluidos), pone una bandera en la cima,
+  aprieta un detonador y el edificio se le derrumba encima en una nube de polvo.
+
+### 🎸 Rockero — intenso y escandaloso
+*Reposo:* mueve la cabeza al ritmo de la música, hace la señal de los cuernos.
+- **Comeback — ¡ACORDE DE PODER!** Guitarra eléctrica, acorde brutal: onda corta y fortísima.
+  Si falla, suena igual de fuerte pero no golpea nada.
+- **Ultimate — ¡CONCIERTO FINAL!** Golpe inicial: guitarrazo. Si acierta: se apaga todo, aparecen
+  reflectores y altavoces gigantes, toca un solo que lanza ondas, remata con salto y último acorde,
+  y termina arrodillado con la guitarra en alto.
+  - **La música de la arena se calla de golpe** al empezar (corte seco) y vuelve con fade al terminar.
+  - El solo es un **efecto de sonido**, no música: respeta el volumen de efectos y llega a los
+    invitados por el reenvío de efectos que ya existe.
+- **Ritmo:** sus golpes pegan un poco más en el pulso de la música. El pulso se calcula por
+  **frames de la partida** (no por el audio), idéntico en todas las pantallas.
+
+## 3b. Especiales normales
+
+Son movimientos **rápidos y muy frecuentes**: animaciones cortas, claras y legibles, sin
+coreografías. Lo elaborado queda para el Comeback, el Ultimate y las ¡¡¡DUPLA!!!. El especial hacia
+arriba es la recuperación de cada estilo.
+
+| | Neutral | Lateral | Arriba | Abajo |
+|---|---|---|---|---|
+| 🎭 **Pillo** | **Cambiazo**: sacude la sábana; si lo golpean en ese instante deja un muñeco de cartón y aparece detrás del atacante con una patada | **Bomba de humo**: rueda a través del humo, intangible al empezar, golpecito al salir | **Caja sorpresa**: un resorte lo lanza arriba; la caja vacía cae y golpea abajo | **Cáscara**: deja una cáscara (una a la vez); el rival que la pisa resbala y cae, el Pillo la salta |
+| 🤼 **Luchador** | **Agarre de comando**: corto, no se escuda; quebradora y lanzamiento hacia adelante | **Placaje**: embiste aguantando golpes débiles; si toca, derriba y estrella | **Desde la tercera cuerda**: espiral hacia arriba con los brazos abiertos, varios golpes | **Plancha**: en suelo cae de panza con onda a los lados; en el aire cae en picada y entierra |
+| 🎨 **Pintor** | **Gota de pintura**: proyectil cargable (más carga, más grande); color del arcoíris con semilla | **Rodillo**: avanza dejando una franja **resbalosa** unos segundos | **Trazo veloz**: brochazo diagonal hacia arriba que lo impulsa y golpea | **Charco pegajoso**: los rivales se mueven lento dentro |
+| 🧱 **Constructor** | **Pared de bloques**: 3 bloques que detienen proyectiles y se rompen a golpes (una a la vez) | **Carretilla**: embiste y los ladrillos se desparraman al chocar | **Andamio**: lo sube rápido y queda unos segundos como plataforma para todos | **Martillazo**: en suelo saltan escombros a ambos lados; en el aire cae con el martillo y entierra |
+| 🎸 **Rockero** | **Acorde**: onda que crece al avanzar y se debilita con la distancia; más fuerte en el pulso | **Deslizada de rodillas**: arrastra al rival | **Salto de escenario**: un altavoz lo lanza arriba con un estallido que golpea cerca | **Amplificador**: retumba al ritmo unos segundos y empuja a los cercanos (uno a la vez) |
+
+## 3c. Ataques en dupla
+
+- Por ahora los TinyME **no tienen ¡¡¡DUPLA!!!** (técnica especial con animación propia): esas
+  técnicas dependen de la pareja exacta de personajes y aún no hay ninguna con TinyME.
+- Si un TinyME intenta una dupla con cualquier compañero (incluido otro TinyME), sale la
+  **¡DUPLA! simple** por defecto, como cualquier pareja no compatible.
+- Más adelante se podrán diseñar ¡¡¡DUPLA!!! para parejas concretas (p. ej. Constructor + Bloque).
+
+## 4. Mascota
+
+- Criatura pequeña que sigue al TinyME. **Solo decorativa**: sin colisión, no golpea ni la golpean.
+- Su posición se calcula dentro de la simulación a partir de la de su dueño (igual en todas las
+  pantallas).
+- **Durante cualquier Ultimate Rubí en curso, todas las mascotas se esfuman** (puf de humo) y
+  reaparecen al terminar.
+
+## 5. Ranuras de personalización
+
+Orden en el editor:
+
+| # | Ranura | Qué va | Ejemplos |
+|---|---|---|---|
+| 0 | **Conjuntos** | disfraces completos ya pensados | Bombero, Surfista, Astronauta |
+| 1 | **Cabeza** | sombreros, cascos, pelucas, gorros | gorra, casco de bombero, peluca afro |
+| 2 | **Cara** | máscaras, gafas, bigotes postizos | máscara de hockey, gafas de sol |
+| 3 | **Cuello** | bufandas, corbatas, collares | pajarita, collar de flores |
+| 4 | **Torso** | camisas, chaquetas, armaduras, batas | sudadera, camisa hawaiana |
+| 5 | **Manos** | guantes | guantes de cocina, guanteletes |
+| 6 | **Piernas** | pantalones, shorts, faldas | calzoncillos de corazones, jean |
+| 7 | **Pies** | zapatos, botas, sandalias | pantuflas de conejo, aletas |
+| 8 | **Espalda** | capas, mochilas, alas, tablas | tabla de surf, capa, alas |
+| 9 | **Mascota** | criatura que lo sigue | cuy, pollito, mini-dron |
+
+Toda ranura puede quedar **vacía**.
+
+### Conjuntos
+
+- Un conjunto es **solo una receta**: una lista de piezas que ya existen en sus ranuras.
+- **Cada pieza de un conjunto también aparece suelta en su ranura** (el casco de bombero está en
+  *Conjuntos → Bombero* y también en *Cabeza*). Así se puede mezclar todo con todo.
+- Un conjunto **no siempre llena las mismas ranuras**: el Surfista no lleva torso pero sí tabla en
+  la espalda; el Astronauta lleva casco que tapa la cara, etc.
+- **Al elegir un conjunto se vacían todas las ranuras de ropa** (1 a 8) y se ponen las piezas del
+  conjunto. La **mascota se conserva**, salvo que el conjunto traiga una (p. ej. el Pirata trae loro).
+- Elegir un conjunto no "bloquea" nada: después se puede cambiar cualquier pieza.
+- Hay también **piezas sueltas** que no pertenecen a ningún conjunto (máscara de hockey, calzoncillos…).
+
+### Variantes de color
+
+Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para que se vean bien
+(no hay selector de color libre). Ejemplo: gorra roja / azul / verde / negra.
+
+## 6. Reglas de dibujo (para que todas las pantallas vean el mismo TinyME, píxel por píxel)
+
+1. **Sin dibujo suave.** Nada de `arc`, curvas, escalado, rotación ni `drawImage` con suavizado.
+   Cada pieza es una **matriz de píxeles fija** guardada en el código, con índices en vez de colores:
+   `0` transparente, `1` borde, `2` sombra, `3` base, `4` brillo (y los que haga falta).
+2. **Paletas cerradas.** Cada variante de color es una paleta numerada con sus matices definidos a
+   mano. Sin colores libres.
+3. **Sin azar sin semilla.** Si una pieza o efecto necesita variación, la semilla sale del código del
+   TinyME o del frame de la partida.
+4. **Esqueleto con anclajes.** Cada estilo define, **pose por pose**, dónde están cabeza, cuello,
+   torso, cada mano y cada pie. Las piezas se pegan a esos anclajes (con variantes de frente y de
+   perfil donde haga falta). Una pieza se diseña una vez y sigue todas las animaciones de los 5 estilos.
+5. **Orden de capas fijo**, de atrás hacia adelante:
+
+   ```
+   espalda (parte trasera: capa, mochila, alas, tabla, cola)
+   → brazo trasero (piel → manga del torso → guante)
+   → cuerpo blanco (piernas, torso, cabeza)
+   → piernas (prenda)
+   → pies (prenda)
+   → torso (prenda)
+   → cuello
+   → espalda (parte delantera, si tiene: tirantes de mochila, broche de capa)
+   → cara
+   → cabeza
+   → brazo delantero (piel → manga del torso → guante)
+   → utilería del ataque en curso
+   ```
+6. **Ocultar, nunca mezclar.** Si una pieza necesita tapar otra ranura, lo declara con una bandera
+   en sus datos, y la otra ranura simplemente no se dibuja:
+   - `tapaCara` (Cabeza): cascos integrales, cabeza de dinosaurio, casco espacial → no se dibuja *Cara*.
+   - `largo` (Torso): batas, túnicas, vestidos → se dibuja encima de la parte alta de *Piernas*.
+   - `sinMangas` (Torso): se ven los brazos blancos.
+   - El Ultimate del Luchador oculta *Cabeza* y *Cara* mientras dura.
+7. **Se pre-dibuja una vez.** Al cargar un TinyME se genera su hoja de sprites completa a partir del
+   código y se guarda en caché; durante la pelea solo se copian esos sprites.
+
+## 7. El código del TinyME
+
+- Lo que viaja por la red y lo que se comparte es un **código de texto**, nunca la imagen.
+- Contenido: `versión · (pieza + variante) por cada ranura · checksum`. El **estilo no va en el
+  código**: se elige en cada pelea y viaja con la selección de personaje.
+- Base32 legible sin caracteres confusos (sin O/0, I/1). Unos ~40 caracteres en grupos: `TM1-7KQ2-X9FA-…`.
+- **Los números de pieza son permanentes**: las piezas nuevas se agregan al final, nunca se reordenan
+  ni se reutilizan números. Así un código viejo siempre dibuja lo mismo.
+- **La versión** permite cambiar el formato más adelante sin romper códigos viejos.
+- **Hash de verificación:** al dibujar un TinyME cada equipo calcula un hash de sus píxeles. En línea
+  el anfitrión manda código + hash; si al invitado le sale otro hash, se detecta al instante.
+- **Test de oro:** decenas de códigos de prueba con su hash guardado; si un cambio mueve un solo
+  píxel de un TinyME existente, el test falla.
+
+## 8. Pantalla de selección y HUD
+
+- **Retratos de abajo (la lista de luchadores):** el TinyME aparece **siempre blanco, por defecto**.
+  En línea todos ven la misma lista, así que no se dibuja ahí el disfraz de nadie.
+- **Panel grande de arriba (el del jugador):** al elegir TinyME, se dibuja **con el disfraz de ese
+  jugador**, con su animación y el fondo propio de su estilo. El estilo se elige ahí mismo.
+- **Tarjeta de daño del HUD:** retrato de la cabeza blanca **con sus accesorios de Cabeza y Cara**,
+  y en una esquina el **emblema del estilo**, con borde para leerse sobre cualquier color de tarjeta.
+
+## 9. Catálogo (primera versión)
+
+Meta: que sea **muy difícil** encontrar dos TinyME iguales. Con 9 ranuras y decenas de piezas cada
+una, las combinaciones son miles de millones. Las piezas marcadas con ★ salen en algún conjunto;
+el resto son sueltas.
+
+### 9.1 Conjuntos (40)
+
+**Oficios**
+| Conjunto | Cabeza | Cara | Cuello | Torso | Manos | Piernas | Pies | Espalda | Mascota |
+|---|---|---|---|---|---|---|---|---|---|
+| Bombero | casco de bombero | — | — | chaqueta de bombero | guantes gruesos | pantalón de bombero | botas de goma | tanque de aire | — |
+| Chef | gorro de chef | — | pañuelo de chef | chaqueta de chef | — | pantalón a cuadros | zuecos | — | — |
+| Médico | gorro quirúrgico | mascarilla | — | bata (largo) | guantes de látex | pantalón quirúrgico | zuecos | — | — |
+| Científico | — | gafas protectoras | — | bata de laboratorio (largo) | guantes de goma | pantalón de vestir | zapatos de charol | — | — |
+| Detective | sombrero de detective | bigote postizo | — | gabardina (largo) | guantes de cuero | pantalón de vestir | zapatos de charol | — | — |
+| Granjero | sombrero de paja | — | pañuelo | overol con tirantes | — | jean | botas de campo | — | pollito |
+| Apicultor | sombrero con velo (tapaCara) | — | — | traje de apicultor | guantes gruesos | pantalón de apicultor | botas de goma | — | abejita |
+| Obrero | casco de obra | gafas protectoras | — | chaleco reflectante | guantes de trabajo | jean | botas de seguridad | — | — |
+| Marinero | gorro de marinero | — | pañuelo marinero | camisa marinera | — | pantalón campana | zapatos náuticos | salvavidas | — |
+| Cartero | gorra de cartero | — | — | chaqueta de cartero | — | pantalón de vestir | zapatillas | bolsa de cartas | — |
+
+**Aventura y fantasía**
+| Conjunto | Cabeza | Cara | Cuello | Torso | Manos | Piernas | Pies | Espalda | Mascota |
+|---|---|---|---|---|---|---|---|---|---|
+| Astronauta | casco espacial (tapaCara) | — | — | traje espacial | guantes espaciales | pantalón espacial | botas lunares | mochila de oxígeno | mini-dron |
+| Pirata | tricornio | parche | — | chaleco pirata | — | pantalón rasgado | botas altas | — | loro |
+| Caballero | yelmo (tapaCara) | — | — | armadura | guanteletes | grebas | escarpes | escudo | — |
+| Ninja | capucha ninja | máscara ninja | — | traje ninja | vendas | pantalón ninja | tabi | — | — |
+| Samurái | kabuto | — | — | armadura samurái | — | hakama | sandalias de madera | — | — |
+| Vikingo | casco con cuernos | barba postiza | — | chaleco de piel | brazales | pantalón de piel | botas de piel | escudo redondo | — |
+| Vaquero | sombrero vaquero | — | pañuelo | chaleco vaquero | — | jean | botas con espuelas | — | — |
+| Explorador | salacot | — | — | camisa de explorador | — | bermuda | botas de campo | mochila grande | — |
+| Mago | sombrero de mago | barba postiza | — | túnica estrellada (largo) | — | — | sandalias | capa estrellada | búho |
+| Rey | corona | — | gorguera | camisa de gala | guantes blancos | pantalón de gala | zapatos de charol | capa real | — |
+| Hada | corona de flores | — | — | vestido de pétalos (largo) | — | — | zapatillas de ballet | alas de hada | mariposa |
+| Superhéroe | — | antifaz | — | traje de héroe | guantes de héroe | mallas de héroe | botas de héroe | capa | — |
+| Faraón | nemes | — | collar ancho | — | brazaletes dorados | falda egipcia | sandalias | — | gato |
+
+**Monstruos y disfraces de fiesta**
+| Conjunto | Cabeza | Cara | Cuello | Torso | Manos | Piernas | Pies | Espalda | Mascota |
+|---|---|---|---|---|---|---|---|---|---|
+| Dinosaurio | cabeza de dino (tapaCara) | — | — | mameluco de dino | — | pantalón de dino | patas de dino | cola de dino | — |
+| Momia | vendas de cabeza | — | — | vendas de torso | vendas | vendas de piernas | — | — | — |
+| Vampiro | peluca engominada | colmillos de plástico | cuello alto | traje de gala | guantes blancos | pantalón de gala | zapatos de charol | capa de vampiro | murciélago |
+| Payaso | peluca de payaso | nariz roja | gorguera | traje de lunares | guantes blancos | pantalón de payaso | zapatones | — | — |
+| Abeja | antenas | — | — | traje rayado de abeja | — | mallas negras | — | alas de abeja | — |
+| Robot de cartón | caja-casco (tapaCara) | — | — | caja-torso | guantes de lata | tubos | latas | antena de cartón | — |
+| Calabaza | calabaza (tapaCara) | — | — | sudadera naranja | — | pantalón negro | zapatillas | — | gato |
+| Pijama | gorro de dormir | antifaz de dormir | — | pijama a rayas | — | pantalón de pijama | pantuflas de conejo | — | osito |
+
+**Deportes y estilo**
+| Conjunto | Cabeza | Cara | Cuello | Torso | Manos | Piernas | Pies | Espalda | Mascota |
+|---|---|---|---|---|---|---|---|---|---|
+| Surfista | — | gafas de sol | collar de flores | — | — | bañador floreado | sandalias | tabla de surf | — |
+| Futbolista | — | — | — | camiseta de fútbol | — | short deportivo | chimpunes | — | — |
+| Beisbolista | gorra de béisbol | — | — | camiseta de béisbol | guante de béisbol | pantalón de béisbol | chimpunes | — | — |
+| Esquiador | gorro con pompón | gafas de esquí | bufanda larga | chaqueta acolchada | mitones | pantalón de nieve | botas de esquí | esquís | — |
+| Buzo | careta de buceo | — | — | traje de neopreno | — | neopreno | aletas | tanque de buceo | pez |
+| Rapero | gorra al revés | gafas de sol | cadena dorada | sudadera ancha | — | pantalón ancho | zapatillas altas | — | — |
+| Estrella de rock | peluca larga | gafas de estrella | — | chaqueta de cuero | guantes sin dedos | pantalón con parches | botas | — | — |
+| Elegante | sombrero de copa | monóculo | pajarita | frac | guantes blancos | pantalón de gala | zapatos de charol | — | — |
+
+**Con sabor a casa**
+| Conjunto | Cabeza | Cara | Cuello | Torso | Manos | Piernas | Pies | Espalda | Mascota |
+|---|---|---|---|---|---|---|---|---|---|
+| Andino | chullo | — | — | poncho | — | pantalón de bayeta | ojotas | — | llamita |
+| Fan de RedStein | audífonos rojos | — | — | polera del canal (logo R) | — | jean | zapatillas rojas | mochila roja | — |
+
+### 9.2 Piezas sueltas (además de las ★ de los conjuntos)
+
+**Cabeza:** gorra, boina, bombín, sombrero de charro, gorro de fiesta, gorro con hélice, maceta con
+flor, cono de tráfico, olla, balde, diadema con orejas de gato, orejas de conejo, cuernos de diablo,
+aureola, peluca afro, peluca rubia larga, cresta punk, moño, pañuelo pirata, vincha deportiva,
+corona de papel, gorro de Papá Noel, antenas de alien.
+
+**Cara:** máscara de hockey, máscara de lucha libre, máscara de zorro, máscara tiki, máscara de
+teatro (comedia), máscara de teatro (tragedia), máscara de gas, careta de soldador, gafas-nariz-bigote,
+gafas redondas, gafas 3D, gafas de corazón, bigote de manubrio, barba de chivo, **cara de papel**
+(una hoja con una carita dibujada, pegada con cinta).
+
+**Cuello:** corbata, collar de perlas, medalla de oro, cascabel, collar de pinchos, estola de plumas,
+lazo, silbato.
+
+**Torso:** polo básico, camiseta a rayas, camisa hawaiana, sudadera con capucha, suéter navideño,
+camiseta de tirantes, chaleco de punto, chaqueta vaquera, camiseta con estrella, chaleco salvavidas,
+camisa de leñador, corsé de pirata, top de bailarina.
+
+**Manos:** guantes de cocina, guantes de boxeo, garras de monstruo, anillos dorados, muñequeras,
+guantes de esgrima.
+
+**Piernas:** **calzoncillos de corazones**, jean rasgado, short, falda, falda escocesa, tutú,
+pantalón de chándal, mallas de rayas, pantalón de cuadros escoceses, bermuda de playa.
+
+**Pies:** zapatillas, chanclas, patines, botas de lluvia, tacones, calcetines solos (de colores),
+pantuflas de garra, zapatos de duende (con punta enrollada).
+
+**Espalda:** mochila escolar, alas de ángel, alas de murciélago, caparazón de tortuga, globo atado,
+bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de goma, osito colgado.
+
+**Mascotas:** pollito, gato, perrito, cuy, llamita, búho, loro, murciélago, mariposa, abejita, pez
+(en pecera flotante), osito, mini-dron, fantasmita, slime, caracol.
+
+## 10. A quién pertenece cada TinyME
+
+- **El TinyME está ligado al navegador**, igual que el nombre que se cambia en la esquina superior
+  derecha del menú de inicio. Se guarda en el navegador junto a ese nombre.
+- **Partidas locales:** todos los que elijan TinyME en ese navegador (J1, J2, J3…) usan **el mismo
+  disfraz**. Cada uno puede escoger **su propio estilo**: el estilo se elige en la selección de
+  personaje para cada pelea y no forma parte del disfraz.
+- **CPU local:** si una CPU elige TinyME, lleva el disfraz de ese navegador; su estilo sale al azar.
+- **CPU en línea** (si alguna vez existe): disfraz y estilo al azar con **semilla compartida** de la
+  sala, para que todas las pantallas vean lo mismo.
+- **Jugador en línea:** lleva el disfraz de **su** navegador; su código viaja a los demás al entrar a
+  la sala (ver §7).
+- **Vistas previas con bots** (fondo del menú de inicio y selección de arena): **no salen TinyMEs**.
+  Si algún día hiciera falta mostrar uno, sería siempre el TinyME **por defecto** (blanco, desnudo)
+  y de estilo **Pillo**, para que ninguna pantalla tenga que adivinar qué disfraz dibujar.
+
+## 11. Pendiente
+
+- Empezar a programar: TinyME base blanco con el esqueleto y las poses del primer estilo.

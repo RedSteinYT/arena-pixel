@@ -98,7 +98,7 @@ function go(scr) { screen = scr; show(scr === 'game' ? null : scr); }
 
 // partida de demostración (CPUs) detrás de los menús
 function newDemo() {
-  demo = new Game({ teams: false, stocks: 99, players: [0, 1, 2, 3].map(i => ({ device: 'cpu', pal: i, team: 0, char: CHAR_ORDER[i % CHAR_ORDER.length] })) });
+  demo = new Game({ teams: false, stocks: 99, players: [0, 1, 2, 3].map(i => ({ device: 'cpu', pal: i, team: 0, char: previewChars()[i % previewChars().length] })) });   // (sin TinyME: no sabría qué disfraz mostrar)
   demo.phase = 'play';
   demo.renderHudArt = () => {};
 }

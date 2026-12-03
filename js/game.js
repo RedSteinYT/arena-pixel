@@ -307,6 +307,7 @@ class Game {
 
   applyHit(a, d, h, dirSign, mult, hx, hy) {
     if (ItemSys.absorbs(d, this, hx, hy)) { a.landedHit = true; a.landedAt = a.t; a.hitlag = 3; return; }   // burbuja / invencible
+    if (d !== a && d.st === 'attack' && d.move && d.move.counter && d.move.counter(d, a, this, h)) return;   // contraataque (el Cambiazo del Pillo)
     EventSys.onHit(this, a, d);                          // (¡PAPA CALIENTE!: la bomba pasa al golpeado)
     if (a.buffs && a.buffs.power > 0) { mult *= 1.35; h = Object.assign({}, h, { burn: Math.max(h.burn || 0, 70) }); }   // aura de fuego
     // combo: golpes seguidos mientras el rival no se ha recuperado
@@ -397,7 +398,7 @@ class Game {
       x: f.x + f.dir * (spec.x ?? 12), y: f.y + (spec.y ?? -15),
       vx: f.dir * (spec.vx ?? 4.4), vy: spec.vy || 0, grav: spec.grav || 0, wave: spec.wave || 0, t: 0,
       life: spec.life || 70, r: spec.r || 4, kind: spec.kind || 'ball', owner: f, pal: f.pal,
-      delay: spec.delay || 0, fire: !!spec.fire,
+      delay: spec.delay || 0, fire: !!spec.fire, rest: !!spec.rest, quiet: !!spec.quiet,
       h: spec.h || { d: 6, b: 2.0, g: 2.2, ang: 35 },
     });
     if (!spec.silent) Sfx.shoot();
@@ -408,9 +409,14 @@ class Game {
       if (p.delay > 0) { p.delay--; continue; }                // espera antes de aparecer
       if (p.fire && this.frame % 2 === 0) this.burst(p.x, p.y, 1, 'fire');
       p.t++; p.vy += p.grav; p.x += p.vx; p.y += p.vy + (p.wave ? Math.cos(p.t * 0.15) * p.wave : 0); p.life--;
+      if (p.rest && p.vy >= 0 && !p.rested) {                   // se queda quieto donde cae (la cáscara del Pillo)
+        const s = surfaceBelow(p.x, p.y - p.vy - 2);
+        if (s && p.y >= s.y - 2) { p.y = s.y - 2; p.vx = p.vy = p.grav = 0; p.rested = true; }
+        else if (!p.grav) p.grav = 0.3;
+      }
       for (const pl of STAGE.plats) if (p.grav && p.vy > 0 && p.x > pl.x1 && p.x < pl.x2 && Math.abs(p.y - pl.y) < 3) p.life = 0;
       if (p.grav && p.y >= M.y && p.x > M.x1 && p.x < M.x2) p.life = 0;
-      if (this.frame % 3 === 0 && p.kind !== 'mine') this.fx.push({ kind: 'part', ptype: 'spark', x: p.x, y: p.y + (Math.random() * 4 - 2), vx: -p.vx * 0.1, vy: 0, t: 0, life: 10, size: 1, col: p.pal.light });
+      if (this.frame % 3 === 0 && p.kind !== 'mine' && !p.quiet) this.fx.push({ kind: 'part', ptype: 'spark', x: p.x, y: p.y + (Math.random() * 4 - 2), vx: -p.vx * 0.1, vy: 0, t: 0, life: 10, size: 1, col: p.pal.light });
       if (p.x > M.x1 && p.x < M.x2 && p.y > M.y && p.y < M.bottom) p.life = 0;
       const box = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
       for (const d of this.fighters) {
