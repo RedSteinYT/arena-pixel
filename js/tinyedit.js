@@ -25,7 +25,14 @@ const TinyEdit = (() => {
   // miniatura: la pieza (o el conjunto) puesta sobre un TinyME desnudo
   function thumb(key, outfit, zoomHead) {
     if (thumbs[key]) return thumbs[key];
+    if (key.startsWith('pet:')) {                                   // pestaña Mascota: la mascota sola, grandecita
+      const cv = mkCanvas(30, 30), c = cv.getContext('2d'), pt = tinyPetOf(outfit);
+      if (pt) tinyDrawPet(c, pt.def, pt.C, 15, pt.def.fly ? 25 : 27, 1, 0, 0);
+      return (thumbs[key] = cv);
+    }
     tc.clearRect(0, 0, SPR, SPR);
+    const pt = tinyPetOf(outfit);
+    if (pt) tinyDrawPet(tc, pt.def, pt.C, OX - (zoomHead ? 0 : 12), pt.def.fly ? OY - 26 : OY, 1, 0, 0);   // la mascota, al lado
     renderFighter(tc, fake(outfit), 0);
     const cv = mkCanvas(zoomHead ? 30 : 40, zoomHead ? 30 : 46), c = cv.getContext('2d');
     if (zoomHead) c.drawImage(tmp, OX - 15, OY - 41, 30, 30, 0, 0, 30, 30);
@@ -98,7 +105,7 @@ const TinyEdit = (() => {
     } else {
       const si = TINY_SLOTS.indexOf(tab), cur = o[si];
       const ids = TINY_ITEM_ORDER[tab];
-      if (!ids.length) html = `<p class="tinySoon">${tab === 'pet' ? '🐣 Las mascotas llegan muy pronto: cuy, pollito, llamita, mini-dron…' : 'Muy pronto habrá piezas aquí.'}</p>`;
+      if (!ids.length) html = '<p class="tinySoon">Muy pronto habrá piezas aquí.</p>';
       else {
         html += `<button class="ttile none${!cur[0] ? ' sel' : ''}" data-id="0" title="Nada"><span class="tnone">✕</span><small>Nada</small></button>`;
         const head = tab === 'head' || tab === 'face';
@@ -156,6 +163,8 @@ const TinyEdit = (() => {
     const ex = pose === 'run' ? { vx: 3, animT: frame } : pose === 'air' ? { st: 'air', grounded: false, vy: Math.sin(frame * 0.05) * 4, animT: frame }
       : pose === 'win' ? { st: 'win', animT: frame } : { st: 'ground', animT: frame };
     drawSelectScene(c, 'tinyme_pillo', frame, W, H, gy, () => {
+      const pt = tinyPetOf(o);                                     // la mascota sigue al TinyME (detrás)
+      if (pt) tinyDrawPet(c, pt.def, pt.C, Math.round(W / 2 - 17), pt.def.fly ? gy - 30 + Math.round(Math.sin(frame * 0.08) * 3) : gy, 1, frame, pose === 'run');
       tc.clearRect(0, 0, SPR, SPR);
       renderFighter(tc, fake(o, ex), frame);
       const lift = pose === 'air' ? 10 + Math.round(Math.sin(frame * 0.05) * 6) : 0;

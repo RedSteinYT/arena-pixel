@@ -366,4 +366,8 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   faldas, calzado y cosas para la espalda; algunas se mueven: hélice, aureola, globo, bandera, cohete).
   No se repitieron las que ya existían: la gorra (= gorra de béisbol), la peluca rubia larga (= peluca larga
   rubia), la sudadera con capucha y las zapatillas.
-- Siguiente: mascotas (con su puf durante los Ultimates) → test de oro de hashes → los otros 4 estilos.
+- Hecho también: las **16 mascotas** (`js/tinypets.js`): pollito, gato, perrito, cuy, llamita, osito, slime,
+  caracol, búho, loro, murciélago, mariposa, abejita, pez en pecera, mini-dron y fantasmita. Siguen al dueño
+  desde atrás (las voladoras flotan a la altura del hombro), no chocan con nada y se esfuman con un puf durante
+  cualquier Ultimate Rubí, para volver al terminar. Varios conjuntos ya traen la suya (Pirata → loro, Mago → búho…).
+- Siguiente: test de oro de hashes → los otros 4 estilos (Luchador, Pintor, Constructor, Rockero).

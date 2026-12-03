@@ -55,6 +55,7 @@ class Game {
     this.frame++; this.phaseT++;
     if (!this.duo || this.frame % 6 === 0) { this.cloudX += 0.12; stepStage(this.stage, this); }   // ¡¡¡DUPLA!!!: el mundo, a velocidad ultra lenta
     this.stepCam();
+    PetSys.step(this);                                   // mascotas de los TinyME (se esfuman durante las cinemáticas)
     if (this.duo) {                                      // solo se mueven los de la técnica; el resto, quieto
       this.stepDuo(); this.stepFx();
       if (this.shake > 0) this.shake *= 0.85; if (this.shake < 0.3) this.shake = 0;
@@ -510,6 +511,7 @@ class Game {
       const surf = surfaceBelow(f.x, f.y);
       if (surf) { const d = surf.y - f.y; if (d < 140) shadow(c, f.x, surf.y, (f.S.hw + 3) * (1 - d / 220), 0.38 * (1 - d / 140)); }
     }
+    PetSys.draw(c, this);                                // mascotas (detrás de los luchadores)
     for (const f of order) {
       if (f.st === 'gone' || f._giant) continue;                    // (gigante: lo dibuja su Ultimate)
       if (this.duo && this.duo.hideV && f === this.duo.v) continue;   // (envuelto en la sábana del Pillo: se ve el bulto)
