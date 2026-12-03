@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================
-//  TinyME · CATÁLOGO de ropa, accesorios y conjuntos (docs/TINYME.md §9)
+//  TinyME · CATÁLOGO 1: OFICIOS (docs/TINYME.md §9)
 // ------------------------------------------------------------
 //  ¡Los id son PERMANENTES! Las piezas nuevas van al final de su ranura
 //  con un id nuevo; nunca se reordenan ni se reutilizan (romperían códigos viejos).
@@ -8,46 +8,7 @@
 //  (más los colores fijos de TINY_FIXED). "at" = esquina superior izquierda relativa al ancla.
 // ============================================================
 (() => {
-  // ---------- paletas ----------
-  const P = {
-    red:    tpal('#ff7a6a', '#e8343c', '#a81c30', '#6a1028'),
-    yellow: tpal('#fff08c', '#ffd34a', '#d8a020', '#9a6a14'),
-    orange: tpal('#ffb070', '#ff7a2a', '#c8501c', '#8a3214'),
-    black:  tpal('#5a5470', '#3a3450', '#24203a', '#141026'),
-    white:  tpal('#ffffff', '#eef0f6', '#c9cce0', '#9aa0be'),
-    whiteE: tpal('#ffffff', '#f2f3fa', '#bcc0d8', '#6e7494', { edge: 1 }),     // blanco con borde: se lee sobre el cuerpo blanco
-    creamE: tpal('#fff8e4', '#f4e8c8', '#d8c49a', '#8a7450', { edge: 1 }),
-    cream:  tpal('#fff8e4', '#f4e8c8', '#d8c49a', '#a89068'),
-    tan:    tpal('#f0d890', '#d8b860', '#a8883a', '#6e5624'),
-    khaki:  tpal('#e8d4a0', '#c8ac72', '#98804c', '#64522e'),
-    brown:  tpal('#c88a5a', '#9a5e36', '#6e3e22', '#4a2816'),
-    dbrown: tpal('#8a5a3a', '#6a3e26', '#4a2818', '#2e180e'),
-    gray:   tpal('#b8bcd0', '#8a8ea8', '#5e627e', '#3e4058'),
-    dgray:  tpal('#7a7e96', '#55586e', '#3a3c50', '#24263a'),
-    navy:   tpal('#5a78c8', '#2e4a9a', '#1e3070', '#121c48'),
-    blue:   tpal('#7ab8ff', '#3a7ad8', '#24509c', '#163266'),
-    sky:    tpal('#c4e6ff', '#8ac8f4', '#5a96cc', '#3a6a9c'),
-    denim:  tpal('#7a9ad8', '#4a6ab0', '#324a84', '#1e2e5a'),
-    teal:   tpal('#8ae8d8', '#3ec0b0', '#24887e', '#165850'),
-    mint:   tpal('#c8f4e0', '#8adcbc', '#56a888', '#367a60'),
-    green:  tpal('#8ae07a', '#4ab04a', '#2e7a36', '#1a4e22'),
-    olive:  tpal('#b8b870', '#8a8a48', '#5e602e', '#3c3e1c'),
-    purple: tpal('#c8a0ff', '#8a5ae0', '#5e36a8', '#3a206e'),
-    pink:   tpal('#ffc0d8', '#ff8ab0', '#d8507c', '#9a2e56'),
-    straw:  tpal('#fff0a0', '#ecd070', '#c8a040', '#8a6a24'),
-    silver: tpal('#ffffff', '#d4daea', '#9aa4c0', '#68728e'),
-    gold:   tpal('#fff4a8', '#ffd34a', '#d89a20', '#8a5a10'),
-  };
-  // una paleta con extras (colores de detalle propios de esa variante)
-  const X = (base, extra) => Object.assign({}, base, extra);
-
-  // recorre una línea de píxeles (para estampados en mangas y perneras)
-  function lineEach(a, b, fn) {
-    let x0 = a[0], y0 = a[1]; const x1 = b[0], y1 = b[1];
-    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-    let err = dx + dy, i = 0;
-    for (;;) { fn(x0, y0, i++); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
-  }
+  const P = TP, X = TX, lineEach = tinyLineEach;
 
   // ============================================================
   //  CABEZA

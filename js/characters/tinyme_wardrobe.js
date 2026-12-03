@@ -75,6 +75,50 @@ function tinyApplySet(o, set) {
   return n;                                                         // …la mascota se queda salvo que el conjunto traiga una
 }
 
+// ---------- paletas compartidas por todos los catálogos ----------
+// ---------- paletas ----------
+const TP = {
+  red:    tpal('#ff7a6a', '#e8343c', '#a81c30', '#6a1028'),
+  yellow: tpal('#fff08c', '#ffd34a', '#d8a020', '#9a6a14'),
+  orange: tpal('#ffb070', '#ff7a2a', '#c8501c', '#8a3214'),
+  black:  tpal('#5a5470', '#3a3450', '#24203a', '#141026'),
+  white:  tpal('#ffffff', '#eef0f6', '#c9cce0', '#9aa0be'),
+  whiteE: tpal('#ffffff', '#f2f3fa', '#bcc0d8', '#6e7494', { edge: 1 }),     // blanco con borde: se lee sobre el cuerpo blanco
+  creamE: tpal('#fff8e4', '#f4e8c8', '#d8c49a', '#8a7450', { edge: 1 }),
+  cream:  tpal('#fff8e4', '#f4e8c8', '#d8c49a', '#a89068'),
+  tan:    tpal('#f0d890', '#d8b860', '#a8883a', '#6e5624'),
+  khaki:  tpal('#e8d4a0', '#c8ac72', '#98804c', '#64522e'),
+  brown:  tpal('#c88a5a', '#9a5e36', '#6e3e22', '#4a2816'),
+  dbrown: tpal('#8a5a3a', '#6a3e26', '#4a2818', '#2e180e'),
+  gray:   tpal('#b8bcd0', '#8a8ea8', '#5e627e', '#3e4058'),
+  dgray:  tpal('#7a7e96', '#55586e', '#3a3c50', '#24263a'),
+  navy:   tpal('#5a78c8', '#2e4a9a', '#1e3070', '#121c48'),
+  blue:   tpal('#7ab8ff', '#3a7ad8', '#24509c', '#163266'),
+  sky:    tpal('#c4e6ff', '#8ac8f4', '#5a96cc', '#3a6a9c'),
+  denim:  tpal('#7a9ad8', '#4a6ab0', '#324a84', '#1e2e5a'),
+  teal:   tpal('#8ae8d8', '#3ec0b0', '#24887e', '#165850'),
+  mint:   tpal('#c8f4e0', '#8adcbc', '#56a888', '#367a60'),
+  green:  tpal('#8ae07a', '#4ab04a', '#2e7a36', '#1a4e22'),
+  olive:  tpal('#b8b870', '#8a8a48', '#5e602e', '#3c3e1c'),
+  purple: tpal('#c8a0ff', '#8a5ae0', '#5e36a8', '#3a206e'),
+  pink:   tpal('#ffc0d8', '#ff8ab0', '#d8507c', '#9a2e56'),
+  straw:  tpal('#fff0a0', '#ecd070', '#c8a040', '#8a6a24'),
+  steel:  tpal('#eef2fa', '#aab4ca', '#76809c', '#4a5270'),           // acero (armaduras: se distingue del cuerpo blanco)
+  silver: tpal('#ffffff', '#d4daea', '#9aa4c0', '#68728e'),
+  gold:   tpal('#fff4a8', '#ffd34a', '#d89a20', '#8a5a10'),
+};
+// una paleta con extras (colores de detalle propios de esa variante)
+const TX = (base, extra) => Object.assign({}, base, extra);
+
+// recorre una línea de píxeles (para estampados en mangas y perneras)
+function tinyLineEach(a, b, fn) {
+  let x0 = a[0], y0 = a[1]; const x1 = b[0], y1 = b[1];
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, i = 0;
+  for (;;) { fn(x0, y0, i++); if (x0 === x1 && y0 === y1) break; const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; } }
+}
+
+
 // ============================================================
 //  Dibujo por capas (docs/TINYME.md §6). Lo llama tinyDraw.
 //  P: anclajes ya en el lienzo del sprite (mirando a la derecha)
@@ -165,13 +209,14 @@ const TW = {
     }, o.extra || {});
   },
   // Pies: matriz pegada al pie (at relativo al punto del pie) + caña de bota opcional
-  shoe(rows, at, boot, bootCol) {
+  shoe(rows, at, boot, bootCol, deco) {
     const one = (c, foot, hip, C) => {
       if (boot) {
         const a = [foot[0], foot[1] - 2], dx = hip[0] - foot[0], dy = hip[1] - foot[1], L = Math.max(1, Math.hypot(dx, dy));
         pline(c, a[0], a[1], Math.round(a[0] + dx / L * boot), Math.round(a[1] + dy / L * boot), 2, C[bootCol || 'm']);
       }
       tinyStamp(c, rows, foot[0] + at[0], foot[1] + at[1], C);
+      if (deco) deco(c, foot, C, hip);
     };
     return {
       draw(c, P, C) { one(c, P.bf, [P.hip[0] - 1, P.hip[1]], tinyShade(C)); one(c, P.ff, [P.hip[0] + 1, P.hip[1]], C); },
@@ -180,14 +225,67 @@ const TW = {
   // Manos: guante de 3×3 (o 4×4 si big) + puño en el antebrazo
   glove(o = {}) {
     return {
-      draw(c, h, s0, C) {
+      draw(c, h, s0, C, back) {
+        if (o.bare) {                                                   // brazaletes / vendas: se ve la mano blanca
+          const B = TINY_BODY;
+          if (o.cuff) { const dx = s0[0] - h[0], dy = s0[1] - h[1], L = Math.max(1, Math.hypot(dx, dy)), k0 = o.cuffFrom || 1;
+            pline(c, Math.round(h[0] + dx / L * k0), Math.round(h[1] + dy / L * k0), Math.round(h[0] + dx / L * (k0 + o.cuff)), Math.round(h[1] + dy / L * (k0 + o.cuff)), 2, C[o.cuffCol || 'm']); }
+          tinyHand(c, h[0], h[1], back ? B.d : B.l, back ? B.m : B.l);
+          if (o.deco) o.deco(c, h, C, s0);
+          return;
+        }
         if (o.cuff) {
           const dx = s0[0] - h[0], dy = s0[1] - h[1], L = Math.max(1, Math.hypot(dx, dy));
           pline(c, h[0], h[1], Math.round(h[0] + dx / L * o.cuff), Math.round(h[1] + dy / L * o.cuff), 2, C[o.cuffCol || 'd']);
         }
         if (o.big) { rect(c, h[0] - 2, h[1] - 2, 4, 4, C.m); rect(c, h[0] - 2, h[1] - 2, 3, 1, C.l); px(c, h[0] + 1, h[1] + 1, C.d); }
         else { rect(c, h[0] - 1, h[1] - 1, 3, 3, C.m); px(c, h[0] - 1, h[1] - 1, C.l); px(c, h[0] + 1, h[1] + 1, C.d); }
-        if (o.deco) o.deco(c, h, C);
+        if (o.deco) o.deco(c, h, C, s0);
+      },
+    };
+  },
+  // Falda (ranura Piernas): trapecio que se abre desde la cadera; las piernas asoman por debajo
+  //  len: filas · flare: cuánto se abre por lado · pat(i, r, w, h)
+  skirt(o) {
+    return {
+      draw(c, P, C) {
+        const h = o.len || 5;
+        for (let r = 0; r < h; r++) {
+          const w = 7 + 2 * Math.round((o.flare || 2) * r / Math.max(1, h - 1)), x0 = P.hip[0] - (w >> 1), y = P.hip[1] - 1 + r;
+          for (let i = 0; i < w; i++) {
+            let L = o.pat ? o.pat(i, r, w, h) : null;
+            if (L === '_') continue;
+            if (!L) L = (C.edge && (i === 0 || i === w - 1)) || r === h - 1 ? 'k' : i === 0 ? 'l' : i >= w - 2 ? 'd' : 'm';
+            rect(c, x0 + i, y, 1, 1, C[L] || TINY_FIXED[L]);
+          }
+        }
+      },
+    };
+  },
+  // Capa: tela detrás del cuerpo que cuelga del cuello y vuela hacia atrás al correr o caer
+  //  len: filas por debajo de la cadera · pat(i, r, w, n) · trim: letra del borde de abajo · clasp: broche
+  cape(o = {}) {
+    return {
+      behind(c, P, C) {
+        const f = P.f || {}, run = Math.min(6, Math.round(Math.abs(f.vx || 0) * 1.8)), fall = f.st === 'air' && (f.vy || 0) > 1 ? 2 : 0;
+        const top = P.neck[1], n = Math.max(4, P.hip[1] + (o.len ?? 5) - top - (run >> 1) - fall);
+        for (let r = 0; r <= n; r++) {
+          const t = r / n;
+          const xl = Math.round(P.neck[0] - 2 + (P.hip[0] - 5 - run - (P.neck[0] - 2)) * t);
+          const xr = Math.round(P.neck[0] + 1 + (P.hip[0] + 1 - Math.round(run * 0.6) - (P.neck[0] + 1)) * t);
+          const w = xr - xl + 1;
+          for (let i = 0; i < w; i++) {
+            let L = o.pat ? o.pat(i, r, w, n) : null;
+            if (L === '_') continue;
+            if (!L) L = r >= n - (o.trimH || 0) && o.trim ? o.trim : i === 0 ? 'l' : i === w - 1 ? 'k' : r === n ? 'd' : 'm';
+            if (o.zig && r === n && (i & 1)) continue;                                   // borde en zigzag
+            rect(c, xl + i, top + r, 1, 1, C[L] || TINY_FIXED[L]);
+          }
+        }
+      },
+      front(c, P, C) {
+        if (o.collar) { rect(c, P.neck[0] - 3, P.neck[1], 2, 2, C[o.collar]); rect(c, P.neck[0] + 2, P.neck[1], 2, 2, C[o.collar]); }
+        const cl = o.clasp || 'y'; px(c, P.neck[0] + 2, P.neck[1] + 1, C[cl] || TINY_FIXED[cl]);
       },
     };
   },

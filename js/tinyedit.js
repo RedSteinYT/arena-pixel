@@ -118,6 +118,7 @@ const TinyEdit = (() => {
       Sfx.join();
     } else {
       const si = TINY_SLOTS.indexOf(tab), id = +b.dataset.id;
+      o = o.map(x => x.slice());                                   // disfraz nuevo (el dibujo guarda caché por disfraz)
       o[si] = id ? [id, o[si][0] === id ? o[si][1] : 0] : [0, 0];
       id ? Sfx.join() : Sfx.blip();
     }
@@ -135,7 +136,7 @@ const TinyEdit = (() => {
   }
   function setVar(v) {
     const si = TINY_SLOTS.indexOf(tab); if (si < 0 || !o[si][0]) return;
-    o[si] = [o[si][0], v]; Sfx.blip(); save(); renderAll();
+    o = o.map(x => x.slice()); o[si] = [o[si][0], v]; Sfx.blip(); save(); renderAll();
   }
   function renderPoses() { document.querySelectorAll('#tinyPoses button').forEach(b => b.classList.toggle('sel', b.dataset.pose === pose)); }
   function renderAll() { renderTabs(); renderGrid(); renderVars(); renderPoses(); }
