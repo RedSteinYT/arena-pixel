@@ -512,6 +512,7 @@ class Game {
     }
     for (const f of order) {
       if (f.st === 'gone' || f._giant) continue;                    // (gigante: lo dibuja su Ultimate)
+      if (this.duo && this.duo.hideV && f === this.duo.v) continue;   // (envuelto en la sábana del Pillo: se ve el bulto)
       if (f.st === 'portal') { drawPortal(c, f, this.frame); continue; }
       RubySys.drawAura(c, f, this);
       const bomb = EventSys.holder(this) === f;                // ¡PAPA CALIENTE!: parpadea en rojo (más rápido al final)

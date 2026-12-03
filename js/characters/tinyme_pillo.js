@@ -6,8 +6,10 @@
 //  nunca depende de la ropa del TinyME.
 // ============================================================
 (() => {
-  const SHEET = ['#e8443f', '#fff1e6'];                  // sábana a cuadros
-  const SHEET_D = ['#a8263a', '#d8c4c0'];
+  // sábana de cuadros vichy (mantel de picnic): blanco · rosado (una franja) · rojo (cruce de franjas)
+  const SHEET = ['#fff1e6', '#f2878a', '#d8283c'];
+  const SHEET_D = ['#d8c4c0', '#b85a64', '#9c1a30'];
+  const ging = (i, j, sq) => ((i / sq | 0) & 1) + ((j / sq | 0) & 1);
   const BOX = { l: '#c07aff', m: '#8e48e0', d: '#5a2a9c', y: '#ffd34a', yd: '#c8901e' };
   const CARD = { l: '#e0b47a', m: '#c08c52', d: '#8a5a30' };   // cartón
 
@@ -20,8 +22,8 @@
       const cx = x + dir * i;
       rect(c, cx, y - 1, 1, hh + 2, OUTLINE);
       for (let j = 0; j < hh; j++) {
-        const sq = ((i >> 1) + (j >> 1)) & 1, shade = i > w - 4 || j > hh - 3;
-        px(c, cx, y + j, (shade ? SHEET_D : SHEET)[sq]);
+        const shade = i > w - 4 || j > hh - 3;
+        px(c, cx, y + j, (shade ? SHEET_D : SHEET)[ging(i, j, 2)]);
       }
     }
     rect(c, x - 1, y - 1, 3, 2, OUTLINE);
@@ -53,31 +55,62 @@
   // muñeco de cartón del Cambiazo, pintado con el disfraz del TinyME
   const cardTmp = mkCanvas(SPR, SPR), cardTc = cardTmp.getContext('2d');
   const cardEdge = mkCanvas(SPR, SPR), cardEc = cardEdge.getContext('2d');
-  function drawDecoy(c, f, D, frame) {
-    const age = frame - D.f0; if (age < 0 || age > 90) return;
-    const fake = { ch: f.ch, S: f.S, pal: f.pal, st: 'ground', animT: 0, vx: 0, vy: 0, inp: { my: 0 }, dir: 1, x: OX, y: OY,
-      flash: 0, invuln: 0, scarf: null, jumps: 1, outfit: f.outfit };
+  // Un Pillo de cartón (pintado con el disfraz de f) · k: 1 de pie … 0.1 tumbado · pose: { st, animT, move, t }
+  function drawCard(c, f, x, y, dir, k = 1, alpha = 1, pose = null, wob = 0) {
+    const fake = Object.assign({ ch: f.ch, S: f.S, pal: f.pal, st: 'ground', animT: 0, vx: 0, vy: 0, inp: { my: 0 }, dir: 1, x: OX, y: OY,
+      flash: 0, invuln: 0, scarf: null, jumps: 1, outfit: f.outfit, t: 0 }, pose || {});
     cardTc.clearRect(0, 0, SPR, SPR);
     renderFighter(cardTc, fake, 0);
     // el canto del cartón: la misma silueta en marrón, desplazada un píxel hacia atrás
     cardEc.clearRect(0, 0, SPR, SPR); cardEc.drawImage(cardTmp, 0, 0);
     cardEc.globalCompositeOperation = 'source-in'; cardEc.fillStyle = CARD.d; cardEc.fillRect(0, 0, SPR, SPR); cardEc.globalCompositeOperation = 'source-over';
-    const top = OY - 32, hgt = 33;                                   // recorte del sprite (sus pies en OY)
-    // 0-26 de pie (se tambalea), 26-36 cae de espaldas, luego queda tumbado y se desvanece
-    let k = 1;
-    if (age > 26) k = Math.max(0.1, Math.cos(Math.min(1, (age - 26) / 10) * Math.PI / 2));
-    const h = Math.max(3, Math.round(hgt * k)), x = Math.round(D.x), y = Math.round(D.y);
-    const wob = age < 26 ? Math.round(Math.sin(age * 0.6) * 1.5 * (1 - age / 26)) : 0;
-    withAlpha(c, age > 70 ? 1 - (age - 70) / 20 : 1, () => {
-      c.save(); c.translate(x + wob, 0); c.scale(D.dir, 1);
-      c.drawImage(cardEdge, OX - 20, top, 40, hgt, -20 - 1, y - h, 40, h);
-      c.drawImage(cardTmp, OX - 20, top, 40, hgt, -20, y - h, 40, h);
+    const top = OY - 34, hgt = 35, h = Math.max(3, Math.round(hgt * k));    // recorte del sprite (sus pies en OY)
+    x = Math.round(x); y = Math.round(y);
+    withAlpha(c, alpha, () => {
+      c.save(); c.translate(x + wob, 0); c.scale(dir, 1);
+      c.drawImage(cardEdge, OX - 24, top, 48, hgt, -24 - 1, y - h, 48, h);
+      c.drawImage(cardTmp, OX - 24, top, 48, hgt, -24, y - h, 48, h);
       if (k > 0.6) {                                                 // cinta adhesiva y soporte: se nota que es un muñeco
-        rect(c, -3, y - h + 20, 5, 2, '#d8d0a8'); px(c, -3, y - h + 20, '#f4ecd0');
+        rect(c, -3, y - Math.round(13 * k), 5, 2, '#d8d0a8'); px(c, -3, y - Math.round(13 * k), '#f4ecd0');
         pline(c, -8, y - 1, -3, y - 10, 1, CARD.d); rect(c, -9, y - 1, 4, 1, CARD.m);
       } else rect(c, -10, y - 1, 20, 1, CARD.d);
       c.restore();
     });
+  }
+  // el muñeco del Cambiazo: 0-26 de pie (se tambalea), 26-36 cae de espaldas, luego tumbado y se desvanece
+  function drawDecoy(c, f, D, frame) {
+    const age = frame - D.f0; if (age < 0 || age > 90) return;
+    const k = age > 26 ? Math.max(0.1, Math.cos(Math.min(1, (age - 26) / 10) * Math.PI / 2)) : 1;
+    const wob = age < 26 ? Math.round(Math.sin(age * 0.6) * 1.5 * (1 - age / 26)) : 0;
+    drawCard(c, f, D.x, D.y, D.dir, k, age > 70 ? 1 - (age - 70) / 20 : 1, null, wob);
+  }
+  // la sábana a cuadros envolviendo a alguien: un bulto armado desde su caja de colisión (sirve para cualquier tamaño)
+  //  x: centro · gy: suelo · hw/hh: media anchura y altura del envuelto · t: tiempo · sh: sacudida
+  function drawBundle(c, x, gy, hw, hh, t, sh = 0) {
+    const w = Math.round(hw * 2 + 8), h = Math.round(hh + 4), x0 = Math.round(x - w / 2) + sh, top = Math.round(gy - h);
+    const sq = Math.max(2, Math.round(Math.min(w, h) / 9));          // cuadros a la escala del bulto
+    const rowW = y => { const r = Math.min(1, (y + 1) / Math.max(4, w * 0.35)); return Math.round(w * (0.55 + 0.45 * Math.sqrt(r))); };   // hombros redondeados
+    for (let y = 0; y < h; y++) {
+      const rw = y === h - 1 ? w + 2 : rowW(y), xl = x0 + Math.round((w - rw) / 2);
+      rect(c, xl - 1, top + y, rw + 2, 1, OUTLINE);
+    }
+    rect(c, x0 - 2, top + h, w + 4, 1, OUTLINE);
+    for (let y = 0; y < h; y++) {
+      const rw = y === h - 1 ? w + 2 : rowW(y), xl = x0 + Math.round((w - rw) / 2);
+      for (let i = 0; i < rw; i++) {
+        const X = xl + i, gi = X - x0 + 64;                           // (el estampado no se mueve con la forma)
+        const shade = i >= rw - 2 || y >= h - 2 || (gi % (sq * 4) === 0 && y > 4 && y < h - 3);   // sombra y pliegues verticales
+        px(c, X, top + y, (shade ? SHEET_D : SHEET)[ging(gi, y, sq)]);
+      }
+      if (y < h - 2) px(c, xl, top + y, '#ffffff');                   // luz en el borde izquierdo
+    }
+    // el nudo de arriba: un moño con dos puntas
+    const kx = Math.round(x) + sh, ky = top - 2;
+    pline(c, kx - 3, ky - 2, kx - 7, ky - 7, 3, OUTLINE); pline(c, kx + 3, ky - 2, kx + 7, ky - 7, 3, OUTLINE);
+    pline(c, kx - 3, ky - 2, kx - 6, ky - 6, 1, SHEET[1]); pline(c, kx + 3, ky - 2, kx + 6, ky - 6, 1, SHEET[2]);
+    rect(c, kx - 4, ky - 3, 9, 5, OUTLINE); rect(c, kx - 3, ky - 2, 7, 3, SHEET[2]); rect(c, kx - 3, ky - 2, 3, 1, SHEET[1]); rect(c, kx - 1, ky - 1, 3, 2, SHEET_D[2]);
+    // puntas que cuelgan a los lados y arrastran por el suelo
+    for (const s of [-1, 1]) { const ex = s < 0 ? x0 - 2 : x0 + w + 1; rect(c, ex, gy - 3, 2, 3, OUTLINE); px(c, ex + (s < 0 ? 1 : 0), gy - 2, SHEET[1 + ((t >> 3) & 1)]); }
   }
 
   const emblem = (c, x, y) => {                                     // caja sorpresa con "?" (objeto, nunca prenda)
@@ -285,6 +318,45 @@
                   }
                 },
                 draw(c, f, t) { if (t < 6 && f._pose) drawPeel(c, f.x + f.dir * f._pose.fh[0], f.y + f._pose.fh[1] + 1); } },
+
+      // ===== ATAQUES RUBÍ (ver ruby.js) =====
+      // Comeback — ¡SORPRESA!: se mete de un salto en una caja de regalo que sale disparada y él asoma
+      // con un guante de resorte. Si no hay nadie: la caja se abre con confeti y queda en ridículo.
+      rubyCb: { s: 14, a: 6, e: 26, special: true, keepVel: true, rubyName: '¡SORPRESA!', aiRange: [0, 40],
+                hit: [{ box: [10, -22, 26, 16], d: 25, b: 4.8, g: 9.4, ang: 38 }],
+                pose(p, f, k, t) {
+                  if (t < 4) { crouchPose(p, 2); p.fh = [6, -22]; p.bh = [-5, -20]; return; }   // ¡hop!
+                  if (t < 20) { crouchPose(p, 9); p.head[1] += 2; p.fh = [3, -4]; p.bh = [-2, -4]; p.ff = [2, 0]; p.bf = [-2, 0]; return; }   // dentro de la caja
+                  if (f.landedHit) { p.fh = [9, -22]; p.bh = [-8, -21]; return; }       // ¡jeje!
+                  crouchPose(p, 2); p.fh = [p.head[0] + 3, p.head[1] + 1]; p.bh = [p.head[0] + 2, p.head[1] - 1];   // queda en ridículo
+                },
+                onFrame(f, t, g) {
+                  if (t === 4) { g.burst(f.x, f.y - 6, 6, 'smoke'); Sfx.boing(); }
+                  if (t < 14) f.vx *= 0.6;
+                  else if (t < 20) { f.vx = f.dir * 5.2; if (t % 2) g.burst(f.x - f.dir * 6, f.y, 1, 'dust'); }
+                  else f.vx *= 0.7;
+                  if (t === 14) Sfx.swing();
+                  if (t === 20 && !f.landedHit) {                                    // nada: ¡confeti!
+                    Sfx.peel(); Sfx.boing();
+                    for (let i = 0; i < 18; i++) g.fx.push({ kind: 'part', ptype: 'spark', x: f.x, y: f.y - 14, vx: (((i * 7) % 11) - 5) * 0.35, vy: -1.6 - (i % 4) * 0.5, t: 0, life: 34, size: 1, col: ['#ff5f5f', '#ffd34a', '#3ec96b', '#3d7ef2', '#c07aff'][i % 5] });
+                  }
+                },
+                draw(c, f, t) {
+                  if (t < 4 || t >= 24) return;
+                  drawBox(c, f.x, f.y, t >= 14 ? 3 : 0, 0);
+                  if (t >= 14 && t < 22) {                                           // el guante de resorte
+                    const ext = Math.min(1, (t - 13) / 3) * 24, x0 = f.x + f.dir * 4, y = Math.round(f.y - 14);
+                    for (let i = 0; i < ext; i += 2) px(c, Math.round(x0 + f.dir * i), y + ((i >> 1) % 2 ? 1 : -1), i % 4 ? '#d8e0ff' : '#8a8fb8');
+                    const gx = Math.round(x0 + f.dir * ext);
+                    rect(c, gx - 4, y - 5, 9, 10, OUTLINE); rect(c, gx - 3, y - 4, 7, 8, '#e8443f'); rect(c, gx - 3, y - 4, 3, 2, '#ff9a76'); rect(c, gx - f.dir * 3, y + 2, 2, 2, '#9c1f3c');
+                  }
+                } },
+      // Ultimate — ¡TODOS SON PILLO!: sacude la sábana como torero; si acierta, empieza la técnica (ultimates.js)
+      rubyUlt: { s: 8, a: 6, e: 22, special: true, rubyName: '¡TODOS SON PILLO!', aiRange: [0, 34],
+                 hit: [{ box: [6, -24, 22, 22], ult: true, d: 0, b: 0, g: 0, ang: 40 }],
+                 pose(p, f, k, t) { crouchPose(p, 1); p.fh = t < 8 ? [-4, -20] : [11, -18]; p.bh = [3, -12]; p.neck[0] += t < 8 ? -1 : 2; p.head[0] += t < 8 ? -2 : 3; },
+                 onFrame(f, t) { f.vx *= 0.7; if (t === 8) Sfx.whoosh(); },
+                 draw(c, f, t) { if (!f._pose || t >= 20) return; drawSheet(c, f.x + f.dir * f._pose.fh[0], f.y + f._pose.fh[1], f.dir, t, 11); } },
     },
 
     // el muñeco de cartón del Cambiazo
@@ -295,6 +367,7 @@
   //  Escena de selección: TRASTIENDA DEL TEATRO (telón, perchero de disfraces, cajas sorpresa)
   // ------------------------------------------------------------
   const ch = CHARACTERS.tinyme_pillo;
+  ch.art = { drawSheet, drawBox, drawCard, drawBundle, SHEET };     // utilería para su Ultimate (ultimates.js)
   ch.scene = {
     base(c, W, H, gy) {
       const fy = gy - 4;

@@ -634,3 +634,98 @@ DUO_ANIMS['ult:coloso'] = {
   },
   launch(D) { return { lead: D.a, dir: D.side, h: { d: 36, b: 7.2, g: 2.4, ang: 66 } }; },
 };
+
+// ======================= TinyME · Pillo: ¡TODOS SON PILLO! =======================
+//  La sábana a cuadros envuelve al rival (un bulto a su medida). Aparecen 6 Pillos de cartón pintados
+//  con su disfraz que lo golpean por turnos mientras el real se "esconde" tapándose. Los de cartón caen
+//  como fichas de dominó, el real hace una reverencia, un "¡ta-dá!"… y remata con una patada.
+DUO_ANIMS['ult:tinyme_pillo'] = {
+  name: '¡TODOS SON PILLO!', len: 176,
+  setup(g, D) {
+    const a = D.a, v = D.v, P = a.plat || STAGE.main, span = P.x2 - P.x1;
+    D.side = sgn(v.x - a.x) || a.dir;
+    D.hwv = v.S.hw;
+    const need = D.hwv + 10 + 3 * 19 + 14;                          // sitio para los muñecos a los dos lados
+    D.vx = span > need * 2 ? clamp(v.x, P.x1 + need, P.x2 - need) : (P.x1 + P.x2) / 2;
+    D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
+    D.rx = D.vx - D.side * (D.hwv + 10 + 3 * 19 + 6);              // donde se "esconde" el real (a su lado, el más lejano)
+    D.hideV = false;
+    D.focus = { x: D.vx, y: D.gy - 34, z: 1.55 };
+  },
+  // los 6 muñecos: lado, posición en casa y turno de golpe (se alternan, empezando por el lado del Pillo)
+  card(D, j) {
+    const s = j % 2 ? D.side : -D.side, r = (j >> 1) + 1;
+    return { s, home: D.vx + s * (D.hwv + 10 + (r - 1) * 19), touch: D.vx + s * (D.hwv + 7), t0: 26 + j * 2, hit: 44 + j * 11,
+      pose: ['fsmash', 'ftilt', 'jab', 'fsmash', 'ftilt', 'fsmash'][j] };
+  },
+  cardX(D, C, t) {
+    const p = t - C.hit;
+    if (p < 0 || p >= 10) return C.home;
+    if (p < 4) return dLerp(C.home, C.touch, dEase(p / 4));
+    if (p < 6) return C.touch;
+    return dLerp(C.touch, C.home, dEase((p - 6) / 4));
+  },
+  fallOrder(D, j) {                                                  // dominó: de izquierda a derecha
+    const xs = [0, 1, 2, 3, 4, 5].map(i => this.card(D, i).home).sort((a, b) => a - b);
+    return xs.indexOf(this.card(D, j).home);
+  },
+  step(g, D, t) {
+    const a = D.a, v = D.v, gy = D.gy, side = D.side;
+    // el rival: lo llevan al centro y queda envuelto
+    duoPlace(v, t < 10 ? dLerp(D.vx0, D.vx, dEase(t / 10)) : D.vx, t < 10 ? dLerp(D.vy0, gy, dEase(t / 10)) : gy, -side); duoStand(v, 'hitstun');
+    D.hideV = t >= 18 && t < 158;
+    if (t === 18) { Sfx.grab(); Sfx.whoosh(); g.burst(D.vx, gy - v.S.hh * 0.6, 10, 'smoke'); g.shake = Math.max(g.shake, 4); }
+    // los muñecos de cartón aparecen (¡puf!) y golpean por turnos
+    for (let j = 0; j < 6; j++) {
+      const C = this.card(D, j);
+      if (t === C.t0) { g.burst(C.home, gy - 12, 6, 'smoke'); if (j % 2 === 0) Sfx.swap(); }
+      if (t === C.hit + 4) {
+        v.flash = 2; g.shake = Math.max(g.shake, 3); Sfx.hit(8);
+        g.spark(C.touch - C.s * 3, gy - v.S.hh * 0.55, 10, '#ffd34a');
+      }
+    }
+    if (t >= 112 && t < 132 && (t - 112) % 3 === 0) Sfx.peel();           // clac, clac, clac… (caen como fichas)
+    // el real
+    if (t < 12) { duoPlace(a, D.ax0, gy, side); duoPose(a, 'rubyUlt', 'rec', t / 12); }
+    else if (t < 30) { duoPlace(a, dLerp(D.ax0, D.rx, dEase((t - 12) / 18)), gy, side); duoStand(a); }
+    else if (t < 112) { duoPlace(a, D.rx, gy, side); duoStand(a); a.animT = 230 + ((t >> 4) % 2) * 22; }   // "¡no me ven!"
+    else if (t < 124) { duoPlace(a, dLerp(D.rx, D.vx - side * (D.hwv + 26), dEase((t - 112) / 12)), gy, side); duoStand(a); }
+    else if (t < 142) { duoPlace(a, D.vx - side * (D.hwv + 26), gy, side); duoStand(a, 'win'); a.animT = 80; if (t === 124) Sfx.blip(); }   // reverencia
+    else if (t < 152) { duoPlace(a, D.vx - side * (D.hwv + 26), gy, side); duoStand(a, 'win'); a.animT = 22 + ((t >> 2) % 2) * 8; if (t === 142) Sfx.join(); }   // ¡ta-dá!
+    else if (t < 158) { duoPlace(a, dLerp(D.vx - side * (D.hwv + 26), D.vx - side * (D.hwv + 9), (t - 152) / 6), gy, side); duoPose(a, 'nspcHit', 'act'); }
+    else { duoPlace(a, D.vx - side * (D.hwv + 9), gy, side); duoPose(a, 'nspcHit', 'rec', (t - 158) / 18); }
+    if (t === 158) {                                                   // ¡patada! la sábana sale volando con confeti
+      D.flash = 8; g.shake = 14; Sfx.hit(20); Sfx.boing(); v.flash = 6;
+      const y = gy - v.S.hh * 0.55;
+      duoRadial(g, D.vx, y, 30, [RUBY_COL.l, '#ffd34a', '#ffffff', '#e8443f'], 3);
+      for (let i = 0; i < 26; i++) g.fx.push({ kind: 'part', ptype: 'spark', x: D.vx, y: gy - v.S.hh, vx: (((i * 7) % 13) - 6) * 0.4, vy: -2 - (i % 5) * 0.5, t: 0, life: 40, size: 1, col: ['#ff5f5f', '#ffd34a', '#3ec96b', '#3d7ef2', '#c07aff'][i % 5] });
+    }
+  },
+  draw(c, g, D, layer) {
+    if (layer !== 'front') return;
+    const t = D.t - D.pre, a = D.a, v = D.v, gy = D.gy, art = CHARACTERS.tinyme_pillo.art;
+    // la sábana vuela de su mano al rival
+    if (t >= 6 && t < 18) {
+      const k = dEase((t - 6) / 12), sx = dLerp(D.ax0 + D.side * 12, D.vx - 8, k), sy = dLerp(gy - 20, gy - v.S.hh - 14, k) - Math.sin(k * Math.PI) * 18;
+      art.drawSheet(c, sx, sy, D.side, t, Math.round(11 + k * 8), Math.round(15 + k * 6));
+    }
+    // los muñecos de cartón
+    for (let j = 0; j < 6; j++) {
+      const C = this.card(D, j); if (t < C.t0) continue;
+      const m = a.ch.moves[C.pose], o = this.fallOrder(D, j), f0 = 112 + o * 3;
+      const k = t < f0 ? Math.min(1, (t - C.t0 + 1) / 3) : Math.max(0.1, Math.cos(Math.min(1, (t - f0) / 8) * Math.PI / 2));
+      const al = t > 150 ? Math.max(0, 1 - (t - 150) / 12) : 1;
+      if (al <= 0) continue;
+      const p = t - C.hit, wob = p >= 4 && p < 6 ? -C.s : 0;
+      art.drawCard(c, a, this.cardX(D, C, t), gy, -C.s, k, al, { st: 'attack', move: m, moveName: C.pose, t: m.s + 1 }, wob);
+    }
+    // el bulto (a la medida del rival)
+    if (D.hideV) {
+      let sh = 0;
+      for (let j = 0; j < 6; j++) { const p = t - this.card(D, j).hit; if (p >= 4 && p < 7) sh = ((p & 1) ? 1 : -1) * this.card(D, j).s * -1; }
+      art.drawBundle(c, D.vx, gy, v.S.hw, v.S.hh, t, sh);
+    }
+  },
+  text(tx, g, D, t) { if (t >= 34 && t < 110) tx.text('¿CUÁL ES EL REAL?', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center'); },
+  launch(D) { return { lead: D.a, dir: D.side, h: { d: 32, b: 7.0, g: 2.3, ang: 42 } }; },
+};
