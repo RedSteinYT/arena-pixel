@@ -351,10 +351,13 @@ const PetSys = {
 function drawPetPuff(c, x, y, k) {
   const r = 2 + (k >> 2), a = 1 - k / 18;
   c.globalAlpha = Math.max(0, a);
+  const pts = [];
   for (let i = 0; i < 6; i++) {
     const ang = i * Math.PI / 3 + 0.4, d = 2 + k * 0.6;
-    const px2 = Math.round(x + Math.cos(ang) * d), py2 = Math.round(y + Math.sin(ang) * d * 0.7);
-    c.fillStyle = i & 1 ? '#e6e8f3' : '#ffffff'; c.fillRect(px2 - r, py2 - r, r * 2, r * 2);
+    pts.push([Math.round(x + Math.cos(ang) * d), Math.round(y + Math.sin(ang) * d * 0.7)]);
   }
+  // sombra gris abajo a la derecha (para que se lea también sobre fondos claros, como el hielo)
+  c.fillStyle = '#9296b8'; for (const [px2, py2] of pts) c.fillRect(px2 - r + 1, py2 - r + 1, r * 2, r * 2);
+  pts.forEach(([px2, py2], i) => { c.fillStyle = i & 1 ? '#e6e8f3' : '#ffffff'; c.fillRect(px2 - r, py2 - r, r * 2, r * 2); });
   c.globalAlpha = 1;
 }

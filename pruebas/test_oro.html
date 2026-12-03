@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Test de oro · TinyME</title>
+<style>
+  body { background: #1a1030; color: #e6e8f3; font: 14px/1.5 monospace; margin: 20px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .ok { color: #5ee08a; } .bad { color: #ff6070; } .new { color: #ffd34a; }
+  button { font: inherit; padding: 6px 12px; margin: 8px 8px 8px 0; cursor: pointer; }
+  pre { background: #24203a; padding: 10px; max-height: 60vh; overflow: auto; }
+  iframe { position: absolute; left: -9999px; width: 1280px; height: 720px; }
+</style>
+</head>
+<body>
+<h1>🏅 Test de oro de TinyME</h1>
+<p>Dibuja cada conjunto, cada pieza en cada color y cada mascota, saca el hash de sus píxeles y lo compara
+con <code>pruebas/oro.json</code>. Si una pieza que ya existía cambia un solo píxel, el test falla
+(los códigos viejos tienen que verse siempre igual).</p>
+<div id="estado">Cargando el juego…</div>
+<button id="bajar" hidden>Descargar oro.json nuevo</button>
+<pre id="log"></pre>
+<iframe id="juego" src="../index.html"></iframe>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const log = (t, cls) => { const s = document.createElement('div'); s.textContent = t; if (cls) s.className = cls; $('log').appendChild(s); };
+
+// todos los casos: nombre → hash (se calcula dentro del juego, en el iframe)
+function casos(w) {
+  // las const del juego no cuelgan de window: se sacan con eval
+  const { TINY_SLOTS, TINY_EMPTY, TINY_SETS, TINY_ITEMS, TINY_ITEM_ORDER, TinyCode } =
+    w.eval('({ TINY_SLOTS, TINY_EMPTY, TINY_SETS, TINY_ITEMS, TINY_ITEM_ORDER, TinyCode })');
+  const out = {}, slots = TINY_SLOTS, E = TINY_EMPTY;
+  const hashCv = w.mkCanvas(32, 32), hc = hashCv.getContext('2d');
+  const pixHash = (d, h) => { for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; h ^= d[i] | d[i + 1] << 8 | d[i + 2] << 16; h = Math.imul(h, 16777619) >>> 0; h ^= i; h = Math.imul(h, 16777619) >>> 0; } return h; };
+  const tm = o => {
+    const code = TinyCode.encode(o), back = TinyCode.decode(code);
+    if (JSON.stringify(back) !== JSON.stringify(o)) throw new Error('el código no vuelve igual: ' + code);
+    return w.tinyPixelHash(back);                                // el mismo hash que se usa en línea
+  };
+  out['base'] = tm(E());
+  for (const set of TINY_SETS) out['conjunto:' + set.name] = tm(w.tinyApplySet(E(), set));
+  slots.forEach((s, i) => {
+    for (const id of TINY_ITEM_ORDER[s]) {
+      const def = TINY_ITEMS[s][id];
+      def.vars.forEach((C, v) => {
+        if (s === 'pet') {                                         // la mascota no sale en tinyPixelHash: se dibuja aparte
+          let h = 2166136261;
+          for (const [dir, t, mov] of [[1, 0, false], [1, 9, true], [-1, 4, true]]) {
+            hc.clearRect(0, 0, 32, 32); w.tinyDrawPet(hc, def, C, 16, 30, dir, t, mov);
+            h = pixHash(hc.getImageData(0, 0, 32, 32).data, h);
+          }
+          out[`${s}:${id}:${v}`] = h;
+        } else {
+          const o = E(); o[i] = [id, v]; out[`${s}:${id}:${v}`] = tm(o);
+        }
+      });
+    }
+  });
+  return out;
+}
+
+$('juego').addEventListener('load', async () => {
+  const w = $('juego').contentWindow;
+  let oro = null;
+  try { const r = await fetch('oro.json', { cache: 'no-store' }); if (r.ok) oro = await r.json(); } catch (e) {}
+  let ahora;
+  try { ahora = casos(w); } catch (e) { $('estado').innerHTML = '<span class="bad">ERROR: ' + e.message + '</span>'; window.oroResultado = { error: e.message }; return; }
+  window.oroAhora = ahora;
+  const n = Object.keys(ahora).length;
+  if (!oro) {
+    $('estado').innerHTML = `<span class="new">No hay oro.json todavía: ${n} casos calculados.</span>`;
+    window.oroResultado = { nuevo: n };
+  } else {
+    const cambiados = [], nuevos = [], perdidos = [];
+    for (const k in oro) { if (!(k in ahora)) perdidos.push(k); else if (oro[k] !== ahora[k]) cambiados.push(k); }
+    for (const k in ahora) if (!(k in oro)) nuevos.push(k);
+    cambiados.forEach(k => log('✗ cambió  ' + k, 'bad'));
+    perdidos.forEach(k => log('✗ ya no existe  ' + k, 'bad'));
+    nuevos.forEach(k => log('+ nuevo  ' + k, 'new'));
+    const ok = !cambiados.length && !perdidos.length;
+    $('estado').innerHTML = ok
+      ? `<span class="ok">✓ TODO IGUAL: ${n - nuevos.length} casos idénticos al oro${nuevos.length ? `, ${nuevos.length} nuevos` : ''}.</span>`
+      : `<span class="bad">✗ FALLA: ${cambiados.length} cambiados, ${perdidos.length} desaparecidos (de ${Object.keys(oro).length}).</span>`;
+    window.oroResultado = { ok, total: n, cambiados, perdidos, nuevos: nuevos.length };
+  }
+  $('bajar').hidden = false;
+  $('bajar').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.assign({}, oro || {}, ahora), null, 0).replace(/,"/g, ',\n"')], { type: 'application/json' }));
+    a.download = 'oro.json'; a.click();
+  };
+});
+</script>
+</body>
+</html>

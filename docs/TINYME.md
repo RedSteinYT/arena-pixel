@@ -222,8 +222,10 @@ Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para qu
 - **La versión** permite cambiar el formato más adelante sin romper códigos viejos.
 - **Hash de verificación:** al dibujar un TinyME cada equipo calcula un hash de sus píxeles. En línea
   el anfitrión manda código + hash; si al invitado le sale otro hash, se detecta al instante.
-- **Test de oro:** decenas de códigos de prueba con su hash guardado; si un cambio mueve un solo
-  píxel de un TinyME existente, el test falla.
+- **Test de oro** (`pruebas/test_oro.html`, abrir con el servidor local): dibuja la base, cada conjunto,
+  cada pieza en cada color y cada mascota, y compara el hash de sus píxeles con `pruebas/oro.json`.
+  Si un cambio mueve un solo píxel de algo que ya existía, el test falla y dice qué pieza fue. Las piezas
+  nuevas salen como «nuevo»; con el botón se descarga el `oro.json` actualizado para guardarlo.
 
 ## 8. Pantalla de selección y HUD
 
@@ -370,4 +372,6 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   caracol, búho, loro, murciélago, mariposa, abejita, pez en pecera, mini-dron y fantasmita. Siguen al dueño
   desde atrás (las voladoras flotan a la altura del hombro), no chocan con nada y se esfuman con un puf durante
   cualquier Ultimate Rubí, para volver al terminar. Varios conjuntos ya traen la suya (Pirata → loro, Mago → búho…).
-- Siguiente: test de oro de hashes → los otros 4 estilos (Luchador, Pintor, Constructor, Rockero).
+- Hecho también: el **test de oro** (971 casos). Las 919 piezas y conjuntos que existían antes de las mascotas
+  se dibujan idénticos a como se dibujaban antes.
+- Siguiente: los otros 4 estilos (Luchador, Pintor, Constructor, Rockero). Correr el test de oro tras cada cambio.
