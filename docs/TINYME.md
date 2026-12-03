@@ -172,8 +172,12 @@ Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para qu
 ## 6. Reglas de dibujo (para que todas las pantallas vean el mismo TinyME, píxel por píxel)
 
 1. **Sin dibujo suave.** Nada de `arc`, curvas, escalado, rotación ni `drawImage` con suavizado.
-   Cada pieza es una **matriz de píxeles fija** guardada en el código, con índices en vez de colores:
-   `0` transparente, `1` borde, `2` sombra, `3` base, `4` brillo (y los que haga falta).
+   Las piezas de Cabeza, Cara, Cuello, Pies y Espalda son **matrices de píxeles fijas** con letras en vez
+   de colores (`.` transparente, `l` luz, `m` base, `d` sombra, `k` sombra fuerte, más colores fijos).
+   Las de Torso, Manos y Piernas siguen al esqueleto con **solo píxeles enteros** (`rect`, `px`, `pline`):
+   la prenda se pinta fila por fila sobre el torso y las mangas/perneras van por la línea del brazo o la
+   pierna. Todo sale de la paleta de la variante, así que el mismo código dibuja lo mismo en todas partes.
+   (Código: `js/characters/tinyme_wardrobe.js` el sistema, `tinyme_catalog.js` las piezas.)
 2. **Paletas cerradas.** Cada variante de color es una paleta numerada con sus matices definidos a
    mano. Sin colores libres.
 3. **Sin azar sin semilla.** Si una pieza o efecto necesita variación, la semilla sale del código del
@@ -211,7 +215,8 @@ Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para qu
 - Lo que viaja por la red y lo que se comparte es un **código de texto**, nunca la imagen.
 - Contenido: `versión · (pieza + variante) por cada ranura · checksum`. El **estilo no va en el
   código**: se elige en cada pelea y viaja con la selección de personaje.
-- Base32 legible sin caracteres confusos (sin O/0, I/1). Unos ~40 caracteres en grupos: `TM1-7KQ2-X9FA-…`.
+- Formato v1: `versión (4 bits) · 9 × (pieza 10 bits + variante 2 bits) · control (12 bits)` = 124 bits →
+  25 letras en Base32 sin caracteres confusos (sin O/0, I/1): `TM-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX`.
 - **Los números de pieza son permanentes**: las piezas nuevas se agregan al final, nunca se reordenan
   ni se reutilizan números. Así un código viejo siempre dibuja lo mismo.
 - **La versión** permite cambiar el formato más adelante sin romper códigos viejos.
@@ -350,4 +355,7 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
 
 ## 11. Pendiente
 
-- Empezar a programar: TinyME base blanco con el esqueleto y las poses del primer estilo.
+- Hecho: TinyME base, estilo Pillo con sus ataques rubí, sistema de ropa por capas, código, editor
+  (portada → 👕 TU TINYME), disfraz en la selección, el HUD, la pelea y en línea, y los 10 conjuntos de **Oficios**.
+- Siguiente: conjuntos de Aventura y fantasía → Monstruos y fiesta → Deportes y estilo → Con sabor a casa →
+  piezas sueltas → mascotas (con su puf durante los Ultimates) → test de oro de hashes → los otros 4 estilos.

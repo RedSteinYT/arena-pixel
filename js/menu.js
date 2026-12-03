@@ -85,7 +85,7 @@ let screen = 'title';
 let game = null, demo = null, paused = false, lastCfg = null;
 let uiLock = 0;              // frames en los que se ignoran botones tras cambiar de pantalla
 let lastPadKind = null;      // último tipo de mando usado (para la pestaña de controles)
-const SCREENS = ['title', 'online', 'tutScr', 'modeScr', 'optScr', 'stageScr', 'charScr', 'controls', 'pause', 'results'];
+const SCREENS = ['title', 'online', 'tutScr', 'tinyScr', 'modeScr', 'optScr', 'stageScr', 'charScr', 'controls', 'pause', 'results'];
 const POINTER_SCREENS = ['modeScr', 'optScr', 'stageScr', 'charScr'];
 
 function show(id) {
@@ -242,6 +242,9 @@ const notOnline = () => { if (Net.online) { toast('Sal de la sala en línea para
 $('bPrac').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Select.openPractice(); };
 $('bTut').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Tutorial.openMenu(); };
 $('bTutBack').onclick = () => { Sfx.blip(); go('title'); };
+$('bTiny').onclick = () => { Sfx.unlock(); Sfx.blip(); TinyEdit.open(); };
+// editor del TinyME: Q / E cambian de pestaña
+addEventListener('keydown', e => { if (screen === 'tinyScr' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) TinyEdit.cycleTab(/q/i.test(e.key) ? -1 : 1); });
 $('bCtrlTitle').onclick = () => { Sfx.blip(); openControls(); };
 $('bCtrlPause').onclick = () => { Sfx.blip(); openControls(); };
 $('bCtrlBack').onclick = () => closeControls();
@@ -382,6 +385,10 @@ function padUI() {
     if (screen === 'results' && back) { $('bLobby').click(); return; }
     if (screen === 'title' && start) { $('bPlay').click(); return; }
     if (screen === 'tutScr' && back) { $('bTutBack').click(); return; }
+    if (screen === 'tinyScr') {
+      if (back) { $('bTinyBack').click(); return; }
+      if (Input.rawPressed(dev, 4) || Input.rawPressed(dev, 5)) { TinyEdit.cycleTab(Input.rawPressed(dev, 4) ? -1 : 1); return; }
+    }
     // EN LÍNEA: B volver · X borrar · Y borrar todo (por posición: izquierda / arriba)
     if (screen === 'online') {
       if (back && Net.padKey('back')) return;
@@ -422,6 +429,7 @@ function frameBody(now) {
   padUI();
   Net.tick();
   if (POINTER_SCREENS.includes(screen)) Select.tick(uiFrame, uiLock > 0);
+  if (screen === 'tinyScr') TinyEdit.tick(uiFrame);
   // controles: el teclado también puede cambiar de pestaña y volver
   if (screen === 'controls' && uiLock <= 0) {
     for (const kb of ['kb1', 'kb2']) {

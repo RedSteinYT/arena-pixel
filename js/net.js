@@ -28,6 +28,7 @@ const Net = (() => {
   const stats = { on: false, n: 0, bytes: 0, full: 0 };
   // ---------- tu nombre (se guarda en este navegador) ----------
   const NAMES = ['Fénix', 'Rayo', 'Lobo', 'Tigre', 'Cometa', 'Trueno', 'Nova', 'Sombra', 'Bólido', 'Halcón', 'Titán', 'Ninja', 'Dragón', 'Píxel'];
+  const cleanTiny = v => (TinyCode.decode(v) ? TinyCode.encode(TinyCode.decode(v)) : null);   // código de TinyME válido (o nada)
   const cleanName = v => String(v || '').replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   let nick = null;
   try { nick = cleanName(localStorage.getItem('arenaPixel.nick')); } catch (e) {}
@@ -46,6 +47,14 @@ const Net = (() => {
     Sfx[k] = (...a) => { if (rec && !Sfx.muted) sndBuf.push([k, ...a]); return fn(...a); };
   }
 
+  // ---------- TinyME: cada pantalla comprueba que dibuja el mismo disfraz que el anfitrión ----------
+  function checkTiny(cfg) {
+    for (const p of (cfg && cfg.players) || []) {
+      if (!p.outfit || p.tinyHash === undefined) continue;
+      const h = tinyPixelHash(TinyCode.decode(p.outfit));
+      if (h !== p.tinyHash) console.warn('TinyME: este navegador dibuja distinto el disfraz', p.outfit, h, p.tinyHash);
+    }
+  }
   // ---------- utilidades ----------
   function loadLib() {
     if (window.Peer) return Promise.resolve();
@@ -114,7 +123,7 @@ const Net = (() => {
     if ('$S' in v) return new Set(v.$S.map(x => dec(x, g)));
     const o = {}; for (const k in v) o[k] = dec(v[k], g); return o;
   }
-  const FSKIP = new Set(['cfg', 'ch', 'S', 'baseS', 'pal', 'ai', 'prev', 'buf', 'flickX', 'flickY', 'cstick', 'cHeld', 'cBufT', 'cBufDir', 'cArmed', '_slam', 'hitSet', '_pose']);
+  const FSKIP = new Set(['cfg', 'ch', 'S', 'baseS', 'pal', 'ai', 'prev', 'buf', 'flickX', 'flickY', 'cstick', 'cHeld', 'cBufT', 'cBufDir', 'cArmed', '_slam', 'hitSet', '_pose', 'outfit']);
   const GKEYS = ['frame', 'phase', 'phaseT', 'shake', 'slow', 'placing', 'cloudX', 'items', 'timeLeft', 'sd', 'endSeq', 'cam', 'finalSlow', 'duo', 'ev', 'evNext', 'evLast', 'evGrav'];
   const SSKIP = new Set(['def', 'id', 'spawns', 'respawn', 'blast', 'grav', 'main', 'plats', 'flakes', 'embers', 'motes']);
   function snapshot(g) {
@@ -164,7 +173,7 @@ const Net = (() => {
     if (!peers[pid]) {
       if (Object.keys(peers).length >= Math.min(MAX_GUESTS, roomCap - 1)) { c.on('open', () => { c.send({ t: 'full', cap: roomCap }); setTimeout(() => c.close(), 400); }); return; }
       const used = new Set(Object.values(peers).map(p => p.n)); let n = 2; while (used.has(n)) n++;   // el número libre más bajo
-      peers[pid] = { n, inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo' };
+      peers[pid] = { n, inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo', tiny: cleanTiny(c.metadata && c.metadata.tiny) };
     }
     const P = peers[pid];
     P[c.label === 'st' ? 'st' : 'ctl'] = c;
@@ -193,6 +202,7 @@ const Net = (() => {
     const P = peers[pid]; if (!P || !d) return;
     if (d.t === 'i') { if (d.s > P.seq) { P.seq = d.s; P.inp = unpackInput(d.i); P.ack = d.a; } }
     else if (d.t === 'slot') Select.netSlot('net:' + pid, d);
+    else if (d.t === 'tiny') { P.tiny = cleanTiny(d.code); lastStatus = ''; if (Select.screen === 'chars') Select.refresh(); }
     else if (d.t === 'name') { P.name = cleanName(d.name) || 'Amigo'; lastStatus = ''; renderUI(); if (Select.screen === 'chars') Select.refresh(); }
     else if (d.t === 'cur') { P.cur = Array.isArray(d.c) ? d.c.slice(0, 4) : []; P.curT = performance.now(); }
     else if (d.t === 'bye') drop(pid);
@@ -267,7 +277,7 @@ const Net = (() => {
     catch (e) { return fail(e); }
     role = 'client'; code = c; cliHist.clear(); latest = applied = -1;
     peer.on('error', e => { if (e.type === 'peer-unavailable') fail({ type: 'peer-unavailable' }); else console.warn('Red:', e.type || e); });
-    hostCtl = peer.connect(PREFIX + c, { label: 'ctl', reliable: true, serialization: 'json', metadata: { name: nick } });
+    hostCtl = peer.connect(PREFIX + c, { label: 'ctl', reliable: true, serialization: 'json', metadata: { name: nick, tiny: TinyMine.code() } });
     hostSt = peer.connect(PREFIX + c, { label: 'st', reliable: false, serialization: 'json' });
     const t = setTimeout(() => { if (ui === 'connecting') fail({ type: 'peer-unavailable' }); }, 15000);
     hostCtl.on('open', () => clearTimeout(t));
@@ -282,7 +292,7 @@ const Net = (() => {
     if (d.t === 'full') return fail({ type: 'full', cap: d.cap });
     if (d.t === 'closed') return lost('El anfitrión cerró la sala.');
     if (d.t === 'kicked') { const c = code; lost(`El anfitrión cambió el modo de la sala. Vuelve a entrar con el mismo código: ${c}`); lastCode = c; renderUI(); return; }
-    if (d.t === 'start') { Select.leaveRemote(); cliHist.clear(); latest = applied = -1; pendFx = []; pendSnd = []; startFight(d.cfg, { late: !!d.late, remote: true }); return; }
+    if (d.t === 'start') { checkTiny(d.cfg); Select.leaveRemote(); cliHist.clear(); latest = applied = -1; pendFx = []; pendSnd = []; startFight(d.cfg, { late: !!d.late, remote: true }); return; }
     if (d.t === 'status') {
       hostStatus = d; hostPaused = d.paused;
       if (d.scr === 'chars') Select.remoteSel(d.sel, 'net:' + peer.id);
@@ -453,6 +463,9 @@ const Net = (() => {
     get nick() { return nick; },
     setNick, cleanName,
     // nombre de quien usa ese dispositivo (anfitrión: sus amigos por la red)
+    tinyOf(dev) { if (dev && dev.startsWith('net:')) { const P = peers[dev.slice(4)]; return P ? P.tiny : null; } return null; },
+    // el invitado avisa al anfitrión cuando cambia su TinyME
+    sendTiny(code) { if (role === 'client' && hostCtl && hostCtl.open) hostCtl.send({ t: 'tiny', code }); },
     nameOf(dev) { if (dev && dev.startsWith('net:')) { const P = peers[dev.slice(4)]; return P ? P.name : null; } return null; },
     stats,
     // abrir la pantalla "EN LÍNEA" (si ya hay sala, vuelve a su sala)

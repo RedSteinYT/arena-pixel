@@ -68,22 +68,42 @@ function tinyDraw(c, f, p, A) {
   const hip = A(p.hip), neck = A(p.neck), hd = A(p.head);
   const fh = A(p.fh), bh = A(p.bh), ff = A(p.ff), bf = A(p.bf);
   const sh = [neck[0], neck[1] + 1];
-  // brazo y pierna de atrás (más oscuros)
-  pline(c, sh[0] - 1, sh[1], bh[0], bh[1], 2, B.d); tinyHand(c, bh[0], bh[1], B.d, B.m);
+  const R = typeof tinyResolve === 'function' ? tinyResolve(f && f.outfit) : null;
+  const P = { hip, neck, hd, fh, bh, ff, bf, sh, f };
+  const hide = (f && f._tinyHide) || 0;                                         // 1: sin cabeza ni cara (Ultimate del Luchador)
+  tinyLayer(c, P, R, 'back', 'behind');                                        // espalda (parte trasera)
+  tinyDrawArm(c, P, true, R);                                                  // brazo de atrás (más oscuro)
   pline(c, hip[0] - 1, hip[1], bf[0], bf[1] - 1, 2, B.d); tinyFoot(c, bf[0], bf[1], B.d, B.m);
-  // pierna delantera
   pline(c, hip[0] + 1, hip[1], ff[0], ff[1] - 1, 2, B.m); tinyFoot(c, ff[0], ff[1], B.m, B.l);
   rect(c, neck[0] - 1, neck[1] - 1, 3, 2, B.d);                                // cuellito
   tinyTorso(c, hip, neck);
+  tinyLayer(c, P, R, 'legs', 'draw');
+  tinyLayer(c, P, R, 'feet', 'draw');
+  tinyLayer(c, P, R, 'torso', 'draw');
+  tinyLayer(c, P, R, 'neck', 'draw');
   tinyHead(c, hd[0], hd[1]);
-  // brazo delantero
-  pline(c, sh[0] + 1, sh[1], fh[0], fh[1], 2, B.m); tinyHand(c, fh[0], fh[1], B.l, B.l);
+  tinyLayer(c, P, R, 'back', 'front');                                         // tirantes, broche…
+  const headDef = R && R.head && R.head.def;
+  if (!hide && !(headDef && headDef.tapaCara)) tinyLayer(c, P, R, 'face', 'draw');
+  if (!hide) tinyLayer(c, P, R, 'head', 'draw');
+  tinyDrawArm(c, P, false, R);                                                 // brazo delantero
 }
 
+const tinyPortraitCv = mkCanvas(24, 24);
 // Retrato para el HUD: la cabeza (con sus accesorios, cuando existan) + el emblema del estilo
 function tinyPortrait(def) {
-  return (c, x, y, pal, k) => {
-    tinyHead(c, x, y + 1, k);
+  return (c, x, y, pal, k, f) => {
+    const R = f && typeof tinyResolve === 'function' ? tinyResolve(f.outfit) : null;
+    if (R && (R.head || R.face)) {                                           // cabeza con sus accesorios de Cabeza y Cara
+      const tc = tinyPortraitCv.getContext('2d'); tc.clearRect(0, 0, 24, 24);
+      const P = { hd: [12, 13], neck: [12, 19], hip: [12, 25], sh: [12, 20] };
+      tinyHead(tc, 12, 13);
+      if (R.face && !(R.head && R.head.def.tapaCara)) R.face.def.draw(tc, P, R.face.C, R.face.def);
+      if (R.head) R.head.def.draw(tc, P, R.head.C, R.head.def);
+      c.save(); c.imageSmoothingEnabled = false;
+      c.drawImage(tinyPortraitCv, 0, 0, 24, 24, x - 12 * k, y + 1 - 13 * k, 24 * k, 24 * k);
+      c.restore();
+    } else tinyHead(c, x, y + 1, k);
     if (k >= 2 && def.emblem) def.emblem(c, x + 5, y + 3);
   };
 }

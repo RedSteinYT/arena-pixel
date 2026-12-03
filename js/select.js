@@ -320,6 +320,7 @@ const Select = (() => {
       if (!pf[key]) pf[key] = { ch, S: Object.assign({}, BASE_STATS, ch.stats), pal: PLAYER_PALS[pal], st: 'select', animT: 0, vx: 0, vy: 0,
         inp: { my: 0 }, dir: 1, x: 0, y: 0, flash: 0, invuln: 0, scarf: null, jumps: 1 };
       const f = pf[key]; f.animT = frame;
+      f.outfit = ch.tinyme ? tinyOutfitOf(slotTiny(s)) : null;               // el panel grande lleva el disfraz de su dueño
       drawSelectScene(c, charId, frame, Wd, Hd, gy, () => {
         fighterTc.clearRect(0, 0, SPR, SPR); f.x = OX; f.y = OY;
         renderFighter(fighterTc, f, frame);
@@ -549,19 +550,27 @@ const Select = (() => {
     S.mode = 'practice'; S.stage = 'entrenamiento';
     openChars(keep);
   }
+  // si sale TinyME, su disfraz viaja como código (y su hash, para comprobar que todos ven lo mismo)
+  function withTiny(p, s) {
+    if (CHARACTERS[p.char] && CHARACTERS[p.char].tinyme) {
+      const code = slotTiny(s) || TinyCode.encode(TINY_EMPTY());
+      p.outfit = code; p.tinyHash = tinyPixelHash(TinyCode.decode(code));
+    }
+    return p;
+  }
   function cfg() {
     if (S.mode === 'practice') {
       const s = S.slots[0];
       return { practice: true, teams: false, stocks: 99, stage: 'entrenamiento', items: !!S.practiceItems, mode: 'practice',
-        players: [{ device: s.dev, pal: 0, team: 0, char: s.char === 'random' ? randomChar() : s.char, num: 1 },
+        players: [withTiny({ device: s.dev, pal: 0, team: 0, char: s.char === 'random' ? randomChar() : s.char, num: 1 }, s),
                   { device: 'dummy', pal: 2, team: 1, char: 'dummy', num: 0 }] };
     }
     const m = mode(), used = [0, 0], players = [];
     let num = 0;
     for (let i = 0; i < m.cap; i++) {
       const s = S.slots[i];
-      players.push({ device: s.type === 'cpu' ? 'cpu' : s.dev, pal: palOf(i), team: m.teams ? slotTeam(i) : i, char: s.char === 'random' ? randomChar() : s.char,
-        level: s.level || 'normal', num: s.type === 'cpu' ? 0 : ++num, name: slotName(s) || undefined });
+      players.push(withTiny({ device: s.type === 'cpu' ? 'cpu' : s.dev, pal: palOf(i), team: m.teams ? slotTeam(i) : i, char: s.char === 'random' ? randomChar() : s.char,
+        level: s.level || 'normal', num: s.type === 'cpu' ? 0 : ++num, name: slotName(s) || undefined }, s));
     }
     const stage = S.stage === 'random' ? STAGE_ORDER[Math.random() * STAGE_ORDER.length | 0] : S.stage;
     return { teams: m.teams, stocks: S.stocks, time: S.time || 0, players, mode: S.mode, stage, items: S.items, ruby: S.ruby, events: S.events };
@@ -572,6 +581,21 @@ const Select = (() => {
   //  En línea
   // ============================================================
   const mySlot = () => S.slots.findIndex(x => x && x.mine);
+  // Código del TinyME de cada panel (docs/TINYME.md §10): el tuyo en este navegador, el del amigo en línea,
+  // y para una CPU en línea uno al azar (lo decide el anfitrión y viaja con la selección)
+  function slotTiny(s) {
+    if (!s) return null;
+    if (S.remote) return s.mine ? TinyMine.code() : s.tiny || null;
+    if (s.type === 'cpu') {
+      if (!Net.online) return TinyMine.code();
+      if (!s.tinyRand) s.tinyRand = TinyCode.encode(tinyRandomOutfit());
+      return s.tinyRand;
+    }
+    if (s.dev && s.dev.startsWith('net:')) return Net.tinyOf(s.dev);
+    return TinyMine.code();
+  }
+  const tinyDec = {};
+  const tinyOutfitOf = code => code ? (tinyDec[code] || (tinyDec[code] = TinyCode.decode(code))) : null;
   // nombre que se ve en línea: el del amigo, o el tuyo si eres el único jugador de tu ordenador
   function slotName(s) {
     if (!s || s.type === 'cpu' || !Net.online) return null;
@@ -589,7 +613,7 @@ const Select = (() => {
     const cap = mode().cap;
     return { mode: S.mode, stocks: S.stocks, time: S.time, stage: S.stage,
       slots: S.slots.slice(0, cap).map((s, i) => s && { type: s.type, owner: s.type === 'cpu' ? null : (s.dev.startsWith('net:') ? s.dev : 'host'),
-        char: s.char, locked: !!s.locked, picked: !!s.picked, level: s.level || null, team: s.team, hover: hoverOf(i), name: slotName(s) }) };
+        char: s.char, locked: !!s.locked, picked: !!s.picked, level: s.level || null, team: s.team, hover: hoverOf(i), name: slotName(s), tiny: slotTiny(s) }) };
   }
   function netJoin(dev) { if (S.screen !== 'chars' || S.slots.some(x => x && x.dev === dev)) return; join(dev); renderPanels(); }
   function netLeave(dev) { const i = S.slots.findIndex(x => x && x.dev === dev); if (i >= 0) { removeSlot(i); if (S.screen === 'chars') renderPanels(); } }
@@ -606,7 +630,8 @@ const Select = (() => {
   function remoteSel(sel, me) {
     const old = S.remote ? S.slots[mySlot()] : null;
     const slots = sel.slots.map(x => x && { type: x.type, dev: x.owner === me ? 'me' : (x.owner ? 'net:' + x.owner : 'cpu'), mine: x.owner === me,
-      char: x.char, locked: x.locked, picked: !!x.picked, level: x.level, team: x.team, hover: x.hover, name: x.owner === me ? Net.nick : Net.cleanName(x.name) || null });
+      char: x.char, locked: x.locked, picked: !!x.picked, level: x.level, team: x.team, hover: x.hover, name: x.owner === me ? Net.nick : Net.cleanName(x.name) || null,
+      tiny: TinyCode.decode(x.tiny) ? x.tiny : null });
     while (slots.length < 4) slots.push(null);
     const mi = slots.findIndex(x => x && x.mine);
     if (mi >= 0 && old && S.pend > 0) Object.assign(slots[mi], { char: old.char, locked: old.locked, team: old.team });

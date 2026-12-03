@@ -615,6 +615,47 @@
   #title .titleRow button { padding: .8em 1.4em; }
   #pauseExtra { display: flex; flex-direction: column; gap: 6px; }
   #pauseExtra:empty { display: none; }
+  /* ---------- tu TinyME (editor de disfraces) ---------- */
+  .tinyWrap { width: min(1100px, 100%); height: 100%; display: flex; flex-direction: column; gap: 1.2cqh; }
+  .tinySub { font-size: clamp(6px, .8cqw, 11px); color: #cfc8f0; margin-left: auto; text-align: right; max-width: 40%; line-height: 1.5; }
+  .tinyBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); gap: 1.4cqw; }
+  .tinyLeft { display: flex; flex-direction: column; gap: 1cqh; min-height: 0; }
+  .tinyStage { position: relative; flex: 1; min-height: 0; background: #0d0a28; clip-path: polygon(1em 0, 100% 0, 100% calc(100% - 1em), calc(100% - 1em) 100%, 0 100%, 0 1em); display: flex; }
+  #tinyPrev { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #tinyToast { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); font-size: clamp(7px, 1cqw, 13px); color: #fff; background: #2a8a4a; padding: .5em .9em; opacity: 0; pointer-events: none; white-space: nowrap; }
+  #tinyToast.on { animation: tinyToast 1.6s ease-out; }
+  @keyframes tinyToast { 0% { opacity: 0; transform: translate(-50%, .6em); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+  .tinyPoses, .tinyBtns { display: flex; gap: .4em; }
+  #tinyScr button { font-family: inherit; color: #fff; border: 0; cursor: pointer; background: linear-gradient(180deg, #3a2f78, #211a4e); text-shadow: .1em .1em 0 var(--ink); }
+  #tinyScr button:hover, #tinyScr button.focus { filter: brightness(1.3); outline: none; }
+  #tinyScr button.focus { box-shadow: inset 0 0 0 2px var(--gold); }
+  .tinyPoses button, .tinyBtns button { flex: 1; font-size: clamp(6px, .85cqw, 12px); padding: .8em .3em; clip-path: polygon(.4em 0, 100% 0, calc(100% - .4em) 100%, 0 100%); }
+  .tinyPoses button.sel { background: linear-gradient(180deg, #46e6d4, #1f9a8c); color: #07061a; text-shadow: none; }
+  .tinyBtns button:first-child { background: linear-gradient(180deg, #ff5a4a, #c01c30); }
+  .tinyCodeBox { display: flex; flex-direction: column; gap: .4em; }
+  .tinyCodeBox small { font-size: clamp(6px, .75cqw, 10px); color: #cfc8f0; }
+  .tinyCodeBox span { display: flex; gap: .4em; }
+  #tinyCode { flex: 1; min-width: 0; font-family: inherit; font-size: clamp(7px, .95cqw, 13px); padding: .7em .6em; background: #0d0a28; color: var(--gold); border: 2px solid #3a2f78; letter-spacing: .05em; }
+  #tinyCode.bad { border-color: #ff5a4a; color: #ff8a7a; }
+  #bTinyCopy { font-size: clamp(6px, .85cqw, 12px); padding: 0 1em; }
+  .tinyRight { display: flex; flex-direction: column; gap: 1cqh; min-height: 0; }
+  .tinyTabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3em; }
+  .tinyTabs button { font-size: clamp(6px, .8cqw, 11px); padding: .8em .2em; position: relative; }
+  .tinyTabs button.sel { background: linear-gradient(180deg, #ffd34a, #d89a20); color: #07061a; text-shadow: none; }
+  .tinyTabs button.worn::after { content: ''; position: absolute; right: .35em; top: .35em; width: .45em; height: .45em; background: #5ee08a; }
+  .tinyGrid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(58px, 8.4cqw, 120px), 1fr)); gap: .5em; align-content: start; padding: .3em; scrollbar-color: #46e6d4 #120d30; }
+  .ttile { display: flex; flex-direction: column; align-items: center; gap: .3em; padding: .5em .2em .6em !important; background: linear-gradient(180deg, #2b2460, #191440) !important; clip-path: polygon(.6em 0, 100% 0, 100% calc(100% - .6em), calc(100% - .6em) 100%, 0 100%, 0 .6em); }
+  .ttile.sel { background: linear-gradient(180deg, #46e6d4, #1f6a8c) !important; }
+  .ttile .tcv { width: 100%; aspect-ratio: 40 / 46; display: flex; align-items: center; justify-content: center; }
+  .ttile canvas { width: 86%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+  .ttile small { font-size: clamp(5px, .62cqw, 9px); line-height: 1.4; color: #fff; text-align: center; min-height: 2.8em; display: flex; align-items: center; }
+  .ttile .tnone { width: 100%; aspect-ratio: 40 / 46; display: flex; align-items: center; justify-content: center; font-size: clamp(14px, 2.4cqw, 34px); color: #6c6890; }
+  .tinySoon { grid-column: 1 / -1; text-align: center; font-size: clamp(7px, 1cqw, 13px); color: #cfc8f0; padding: 3em 1em; }
+  .tinyVars { display: flex; align-items: center; gap: .5em; min-height: 2.6em; font-size: clamp(6px, .85cqw, 12px); color: #fff; flex-wrap: wrap; }
+  .tinyVars b { color: var(--gold); margin-right: .4em; }
+  .tinyVars .sw { width: 2.4em; height: 2.4em; padding: 0; background: linear-gradient(135deg, var(--a) 0 30%, var(--b) 30% 70%, var(--c) 70%) !important; box-shadow: inset 0 0 0 2px #07061a; }
+  .tinyVars .sw.sel { box-shadow: inset 0 0 0 2px #07061a, 0 0 0 3px #fff; }
+  .tvHint { color: #cfc8f0; font-size: .9em; }
   .tutPanel { width: min(640px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: center; }
   #tutList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tutCard { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; text-align: left; padding: 12px !important; align-items: center; }
@@ -713,7 +754,7 @@
       <button class="go" id="bPlay">▶ JUGAR</button>
       <button id="bOnline">🌐 EN LÍNEA</button>
       <div class="titleRow"><button id="bPrac">🎯 PRÁCTICA</button><button id="bTut">📘 TUTORIAL</button></div>
-      <button id="bCtrlTitle">CONTROLES</button>
+      <div class="titleRow"><button id="bTiny">👕 TU TINYME</button><button id="bCtrlTitle">CONTROLES</button></div>
       <p style="margin-top:18px;text-align:center">Teclado o mando: Xbox · PlayStation · Nintendo</p>
       <p id="sndHint" class="blink">🔊 Pulsa cualquier tecla o haz clic para activar el sonido</p>
       <p id="padHint">🎮 ¿Mando? Pulsa cualquier botón para que el navegador lo detecte</p>
@@ -727,6 +768,32 @@
       <p class="onlInfo">¿Qué quieres aprender? Cada lección tiene sus tareas: te enseña qué pulsar y, si fallas, en qué paso.</p>
       <div id="tutList"></div>
       <button id="bTutBack">◀ VOLVER</button>
+    </div>
+  </div>
+
+  <!-- tu TinyME: editor de disfraces -->
+  <div id="tinyScr" class="ui selscr">
+    <div class="selwrap tinyWrap">
+      <div class="seltop">
+        <button class="sbtn back" id="bTinyBack">◀ VOLVER</button>
+        <h2>TU TINYME</h2>
+        <span class="tinySub">Solo hay uno por navegador · lo usan todos los que elijan TinyME aquí</span>
+      </div>
+      <div class="tinyBody">
+        <div class="tinyLeft">
+          <div class="tinyStage"><canvas id="tinyPrev" width="120" height="104"></canvas><div id="tinyToast"></div></div>
+          <div class="tinyPoses" id="tinyPoses"></div>
+          <div class="tinyBtns"><button id="bTinyRand">🎲 AL AZAR</button><button id="bTinyClear">✕ QUITAR TODO</button></div>
+          <label class="tinyCodeBox"><small>CÓDIGO DE TU TINYME · cópialo o pega uno</small>
+            <span><input id="tinyCode" maxlength="40" spellcheck="false" autocomplete="off"><button id="bTinyCopy">COPIAR</button></span></label>
+        </div>
+        <div class="tinyRight">
+          <div class="tinyTabs" id="tinyTabs"></div>
+          <div class="tinyGrid" id="tinyGrid"></div>
+          <div class="tinyVars" id="tinyVars"></div>
+        </div>
+      </div>
+      <div class="hintbar"><b>Mando</b> A elegir · B volver · LB RB pestañas &nbsp;·&nbsp; <b>Teclado</b> WASD + J · K volver · Q E pestañas</div>
     </div>
   </div>
 
@@ -902,6 +969,8 @@
 <script src="js/characters/coloso.js"></script>
 <script src="js/characters/redstein.js"></script>
 <script src="js/characters/tinyme.js"></script>
+<script src="js/characters/tinyme_wardrobe.js"></script>
+<script src="js/characters/tinyme_catalog.js"></script>
 <script src="js/characters/tinyme_pillo.js"></script>
 <script src="js/characters/dummy.js"></script>
 <script src="js/items/common.js"></script>
@@ -924,6 +993,7 @@
 <script src="js/modeart.js"></script>
 <script src="js/pointer.js"></script>
 <script src="js/select.js"></script>
+<script src="js/tinyedit.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sonido.js"></script>
 </body>

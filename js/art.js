@@ -509,7 +509,7 @@ function drawOffscreen(c, f, label) {
   disc(c, x, y, 10, OUTLINE);
   disc(c, x, y, 9, f.pal.dark);
   disc(c, x, y, 8, '#1b1636');
-  f.ch.portrait(c, x, y + 1, f.pal, 1);
+  f.ch.portrait(c, x, y + 1, f.pal, 1, f);
   // flecha hacia el luchador
   const a = Math.atan2(f.y - 12 - y, f.x - x);
   if (Math.abs(f.x - x) + Math.abs(f.y - 12 - y) > 2) {

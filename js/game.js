@@ -584,7 +584,7 @@ class Game {
       rect(c, x + cut, y, w - cut, 1, pal.light, 0.8);                      // brillo superior
       if (hurt) shape(x, y, w, h, '#ffffff', 0.25);
       // retrato
-      f.ch.portrait(c, x + 14, y + 20, pal, 2);
+      f.ch.portrait(c, x + 14, y + 20, pal, 2, f);
       if (this.teams) rect(c, x + w - 9, y + 3, 4, 4, f.team === 0 ? '#e8443f' : '#3d7ef2');
       // vidas: corazones de rubí (los perdidos quedan apagados), con un destello de gema de vez en cuando
       if (!this.cfg.practice && !this.cfg.tutorial) {
