@@ -653,9 +653,15 @@
   .tinySoon { grid-column: 1 / -1; text-align: center; font-size: clamp(7px, 1cqw, 13px); color: #cfc8f0; padding: 3em 1em; }
   .tinyVars { display: flex; align-items: center; gap: .5em; min-height: 2.6em; font-size: clamp(6px, .85cqw, 12px); color: #fff; flex-wrap: wrap; }
   .tinyVars b { color: var(--gold); margin-right: .4em; }
-  .tinyVars .sw { width: 2.4em; height: 2.4em; padding: 0; background: linear-gradient(135deg, var(--a) 0 30%, var(--b) 30% 70%, var(--c) 70%) !important; box-shadow: inset 0 0 0 2px #07061a; }
+  .tinyVars .sw { width: 3em; height: 3em; padding: 0; background: linear-gradient(135deg, var(--a) 0 30%, var(--b) 30% 70%, var(--c) 70%) !important; box-shadow: inset 0 0 0 2px #07061a; }
   .tinyVars .sw.sel { box-shadow: inset 0 0 0 2px #07061a, 0 0 0 3px #fff; }
   .tvHint { color: #cfc8f0; font-size: .9em; }
+  .tinyVars .tvKey { margin-left: auto; }
+  /* cursor del mando: bien visible también sobre la pieza elegida (turquesa) */
+  #tinyScr .ttile.focus { box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 5px #07061a; transform: translateY(-.2em); filter: brightness(1.25); }
+  #tinyScr .tinyVars .sw.focus { box-shadow: inset 0 0 0 2px #07061a, 0 0 0 3px var(--gold); transform: scale(1.12); }
+  #tinyScr .tinyVars .sw.sel.focus { box-shadow: inset 0 0 0 2px #07061a, 0 0 0 3px #fff, 0 0 0 5px var(--gold); }
+  .tinyVars .tvLbl { color: #cfc8f0; font-size: .85em; margin-left: .6em; }
   .tutPanel { width: min(640px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: center; }
   #tutList { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tutCard { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; text-align: left; padding: 12px !important; align-items: center; }
@@ -793,7 +799,7 @@
           <div class="tinyVars" id="tinyVars"></div>
         </div>
       </div>
-      <div class="hintbar"><b>Mando</b> A elegir · B volver · LB RB pestañas &nbsp;·&nbsp; <b>Teclado</b> WASD + J · K volver · Q E pestañas</div>
+      <div class="hintbar"><b>Mando</b> A elegir · B volver · LB RB pestañas · X Y color &nbsp;·&nbsp; <b>Teclado</b> WASD + J · K volver · Q E pestañas · R color</div>
     </div>
   </div>
 

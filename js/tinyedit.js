@@ -78,7 +78,10 @@ const TinyEdit = (() => {
   }
 
   // ---------- pestañas y rejilla ----------
-  function setTab(t) { tab = t; renderTabs(); renderGrid(); renderVars(); }
+  function setTab(t) {
+    // al cambiar de pestaña con el cursor en la rejilla, va a la pieza puesta de la pestaña nueva
+    tab = t; newTab = true; renderTabs(); renderGrid(); renderVars(); newTab = false;
+  }
   function renderTabs() {
     document.querySelectorAll('#tinyTabs button').forEach(b => {
       const t = b.dataset.tab, i = TINY_SLOTS.indexOf(t);
@@ -115,7 +118,9 @@ const TinyEdit = (() => {
         }
       }
     }
+    const had = focusIn(g);
     g.innerHTML = html;
+    refocus(g, had, 'id', 'set');
     g.querySelectorAll('.tcv').forEach(sp => { const cv = cvReg[sp.dataset.cv]; if (cv) sp.appendChild(cv.cloneNode ? copyCv(cv) : cv); });
   }
   function copyCv(cv) { const c2 = mkCanvas(cv.width, cv.height); c2.getContext('2d').drawImage(cv, 0, 0); return c2; }
@@ -133,14 +138,35 @@ const TinyEdit = (() => {
   }
   // colores de la pieza puesta en esta ranura
   function renderVars() {
-    const el = $('tinyVars'), si = TINY_SLOTS.indexOf(tab);
+    const el = $('tinyVars'), si = TINY_SLOTS.indexOf(tab), had = focusIn(el);
+    try { drawVars(el, si); } finally { refocus(el, had, 'v'); }
+  }
+  function drawVars(el, si) {
     if (si < 0 || !o[si][0] || !TINY_ITEMS[tab][o[si][0]]) { el.innerHTML = tab === 'sets' ? '<span class="tvHint">Elige un conjunto y luego cambia la pieza que quieras</span>' : ''; return; }
     const def = TINY_ITEMS[tab][o[si][0]];
     let hint = '';
     if (tab === 'face' && o[0][0] && TINY_ITEMS.head[o[0][0]] && TINY_ITEMS.head[o[0][0]].tapaCara) hint = '<span class="tvHint">(tu Cabeza tapa la cara)</span>';
-    el.innerHTML = `<b>${def.name.toUpperCase()}</b>` + (def.vars.length > 1 ? def.vars.map((C, v) =>
-      `<button data-v="${v}" class="sw${v === o[si][1] ? ' sel' : ''}" style="--a:${C.l};--b:${C.m};--c:${C.d}" title="Color ${v + 1}"></button>`).join('') : '') + hint;
+    el.innerHTML = `<b>${def.name.toUpperCase()}</b>` + (def.vars.length > 1 ? '<span class="tvLbl">COLOR</span>' + def.vars.map((C, v) =>
+      `<button data-v="${v}" class="sw${v === o[si][1] ? ' sel' : ''}" style="--a:${C.l};--b:${C.m};--c:${C.d}" title="Color ${v + 1}"></button>`).join('')
+      + `<span class="tvHint tvKey">${padHint ? 'X / Y' : 'R'}: otro color</span>` : '') + hint;
   }
+  // con mando, el cursor no se pierde cuando la rejilla o los colores se vuelven a dibujar:
+  // vuelve al mismo botón (o al elegido de la pestaña nueva) en vez de saltar a «VOLVER»
+  function focusIn(box) { return typeof Nav !== 'undefined' && Nav.padMode && Nav.el && box.contains(Nav.el) ? Nav.el : null; }
+  function refocus(box, had, ...keys) {
+    if (!had) return;
+    let b = null;
+    if (!newTab) for (const k of keys) if (had.dataset[k] !== undefined) b = box.querySelector(`button[data-${k}="${had.dataset[k]}"]`) || b;
+    b = b || box.querySelector('button.sel') || box.querySelector('button');
+    if (b) Nav.set(b); else Nav.clear();
+  }
+  // cambiar el color de la pieza de esta pestaña sin ir hasta la fila de colores (mando X / Y, teclado R)
+  function cycleVar(d) {
+    const si = TINY_SLOTS.indexOf(tab); if (si < 0 || !o[si][0]) return;
+    const def = TINY_ITEMS[tab][o[si][0]]; if (!def || def.vars.length < 2) return;
+    setVar((o[si][1] + d + def.vars.length) % def.vars.length);
+  }
+  let padHint = false, newTab = false;
   function setVar(v) {
     const si = TINY_SLOTS.indexOf(tab); if (si < 0 || !o[si][0]) return;
     o = o.map(x => x.slice()); o[si] = [o[si][0], v]; Sfx.blip(); save(); renderAll();
@@ -180,5 +206,6 @@ const TinyEdit = (() => {
   }
   // mando / teclado: LB-RB o Q-E cambian de pestaña
   function cycleTab(d) { const i = TABS.indexOf(tab); setTab(TABS[(i + d + TABS.length) % TABS.length]); Sfx.blip(); }
-  return { open, tick, cycleTab };
+  function usePad(on) { if (on !== padHint) { padHint = on; if (built) renderVars(); } }
+  return { open, tick, cycleTab, cycleVar, usePad };
 })();

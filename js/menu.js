@@ -243,8 +243,15 @@ $('bPrac').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Select.o
 $('bTut').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Tutorial.openMenu(); };
 $('bTutBack').onclick = () => { Sfx.blip(); go('title'); };
 $('bTiny').onclick = () => { Sfx.unlock(); Sfx.blip(); TinyEdit.open(); };
-// editor del TinyME: Q / E cambian de pestaña
-addEventListener('keydown', e => { if (screen === 'tinyScr' && !e.repeat && (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E')) TinyEdit.cycleTab(/q/i.test(e.key) ? -1 : 1); });
+// editor del TinyME: Q / E cambian de pestaña · R cambia el color de la pieza (Shift+R, al revés)
+addEventListener('keydown', e => {
+  if (screen !== 'tinyScr' || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'q' || k === 'e') TinyEdit.cycleTab(k === 'q' ? -1 : 1);
+  if (k === 'r') TinyEdit.cycleVar(e.shiftKey ? -1 : 1);
+  TinyEdit.usePad(false);
+});
+addEventListener('mousemove', () => { if (screen === 'tinyScr') TinyEdit.usePad(false); });
 $('bCtrlTitle').onclick = () => { Sfx.blip(); openControls(); };
 $('bCtrlPause').onclick = () => { Sfx.blip(); openControls(); };
 $('bCtrlBack').onclick = () => closeControls();
@@ -388,6 +395,8 @@ function padUI() {
     if (screen === 'tinyScr') {
       if (back) { $('bTinyBack').click(); return; }
       if (Input.rawPressed(dev, 4) || Input.rawPressed(dev, 5)) { TinyEdit.cycleTab(Input.rawPressed(dev, 4) ? -1 : 1); return; }
+      if (Input.rawPressed(dev, 2) || Input.rawPressed(dev, 3)) { TinyEdit.cycleVar(Input.rawPressed(dev, 2) ? -1 : 1); return; }   // X / Y: color de la pieza
+      if (active) TinyEdit.usePad(true);
     }
     // EN LÍNEA: B volver · X borrar · Y borrar todo (por posición: izquierda / arriba)
     if (screen === 'online') {
