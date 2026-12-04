@@ -207,8 +207,7 @@ const Select = (() => {
           + `<span class="pquit" data-act="remove:${i}">✕ QUITAR</span>`;
         stage = `<canvas class="pfig"></canvas><div class="ptools">${S.remote ? '' : tools}</div>`;
         info = `<div class="pname">${ch.name.toUpperCase()}<small>${ch.role}</small></div>`;
-        if (isTiny(s.char) && (!S.remote || s.mine)) info += `<div class="prow stylerow"><span class="pbtn sarr" data-act="style:${i}:-1">◀</span>`
-          + `<span class="pstyle">ESTILO <b>${TINY_STYLES[tinyIds().indexOf(s.char)].toUpperCase()}</b></span><span class="pbtn sarr" data-act="style:${i}:1">▶</span></div>`;
+        if (isTiny(s.char) && (!S.remote || s.mine)) info += styleRow(i, s);
         if (s.type === 'cpu') {
           // elegido el luchador: la dificultad en columna, y al pulsar una queda bloqueada
           if (s.picked && !s.locked && !S.remote) stage += `<div class="plevels" data-block><b>DIFICULTAD</b>${['easy', 'normal', 'hard'].map(l =>
@@ -355,6 +354,27 @@ const Select = (() => {
     const s = S.slots[i]; if (!s) return;
     for (const d in S.cur) { if (S.cur[d].carry === i) S.cur[d].carry = -1; if (S.cur[d].slot === i) S.cur[d].slot = -1; }
     S.slots[i] = null; Sfx.blip();
+  }
+  // Selector de estilo del TinyME: flechas fijas (no se mueven con el largo del nombre), el emblema y el nombre
+  // en una caja de ancho fijo, y un puntito por estilo (clic en uno para ir directo)
+  const embCache = {};
+  function styleEmblem(id) {
+    if (embCache[id]) return embCache[id];
+    const ch = CHARACTERS[id], cv = mkCanvas(28, 24), c = cv.getContext('2d');
+    try { ch.emblem(c, 12, 8); } catch (e) {}
+    const d = c.getImageData(0, 0, 28, 24).data; let x0 = 28, y0 = 24, x1 = -1, y1 = -1;
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 28; x++) if (d[(y * 28 + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) return (embCache[id] = '');
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, n = Math.max(w, h), out = mkCanvas(n, n);
+    out.getContext('2d').drawImage(cv, x0, y0, w, h, Math.floor((n - w) / 2), Math.floor((n - h) / 2), w, h);
+    return (embCache[id] = out.toDataURL());
+  }
+  function styleRow(i, s) {
+    const ids = tinyIds(), k = ids.indexOf(s.char), st = TINY_STYLES[k], emb = styleEmblem(s.char);
+    const dots = ids.map((id, j) => `<span class="sdot${j === k ? ' on' : ''}" data-act="style:${i}:${j - k}" title="${TINY_STYLES[j]}"></span>`).join('');
+    return `<div class="prow stylerow"><span class="pbtn sarr" data-act="style:${i}:-1">◀</span>`
+      + `<div class="spick">${emb ? `<img class="semb" src="${emb}" alt="">` : ''}<div class="stxt"><small>ESTILO ${k + 1}/${ids.length}</small><b>${st.toUpperCase()}</b></div></div>`
+      + `<span class="pbtn sarr" data-act="style:${i}:1">▶</span></div><div class="sdots">${dots}</div>`;
   }
   // TinyME: un solo retrato en la cuadrícula, pero cada panel elige su estilo (◀ ▶)
   const isTiny = id => !!(CHARACTERS[id] && CHARACTERS[id].tinyme);
