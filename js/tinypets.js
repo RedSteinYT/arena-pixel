@@ -147,24 +147,24 @@
 
   // ---------- los que vuelan ----------
   pet(9, 'Búho', [X(P.brown, { e: '#ffd34a', f: '#ffe9c4' }), X(P.white, { e: '#ffd34a', f: '#ffffff', k: '#7a7e96' }), X(P.gray, { e: '#ff7a2a', f: '#e6e8f3' })], true, [[
-    'l.....l.',
-    'lmmmmmmd',
-    'mfxmfxmd',
-    'mffeffmd',
-    'lmmmmmmd',
-    'lmfmfmd.',
-    '.lmmmd..',
-    '..e.e...',
+    'm.l.....l..m',
+    'mllmmmmmmdmm',
+    '.mmfxmfxmdm.',
+    '..mffeffmd..',
+    '..lmmmmmmd..',
+    '..lmfmfmd...',
+    '...lmmmd....',
+    '....e.e.....',
   ], [
-    'l.....l.',
-    'lmmmmmmd',
-    'mfxmfxmd',
-    'mffeffmd',
-    'dlmmmmdd',
-    'd.mfmfd.',
-    '..lmmd..',
-    '..e.e...',
-  ]]);
+    '..l.....l...',
+    '..lmmmmmmd..',
+    '..mfxmfxmd..',
+    '.mmffeffmdm.',
+    'mllmmmmmmdmm',
+    'm.lmfmfmd..m',
+    '...lmmmd....',
+    '....e.e.....',
+  ]], { spd: 3 });                     // alas arriba / alas abajo, sin prisa
   pet(10, 'Loro', [X(P.green, { e: '#ffd34a', f: '#e8343c', c: '#3a7ad8' }), X(P.red, { e: '#ffd34a', f: '#3a7ad8', c: '#4ab04a' }), X(P.blue, { e: '#ffd34a', f: '#e8343c', c: '#4ab04a' })], true, [[
     '....lmm..',
     '...lmmxe.',
