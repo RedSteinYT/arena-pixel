@@ -389,6 +389,8 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   charco donde aterriza). Ruby: **¡OBRA MAESTRA!** (brocha gigante; si falla deja una mancha) y el Ultimate
   **GALERÍA DE ARTE** (cae un lienzo con caballete sobre el rival, lo pinta a brochazos con su retrato, lo
   enmarca en dorado y estalla en una lluvia de colores). Todos los colores salen de `g.frame` (iguales en línea).
+  El lienzo se mide con los píxeles reales del rival en su pose de selección (sombreros, alas, máscaras,
+  el tamaño de Coloso) y el retrato va a tamaño 1:1; con lienzos altos, el Pintor sube a una escalera de tijera.
   Fondo de selección: estudio en una buhardilla con la ventana al atardecer.
 - Motor: **zonas en el suelo** (`g.zones`, `g.addZone`, `ZONE_DRAW`): quien pisa la zona de otro resbala
   (`fric`/`acc`) o va lento (`walk`/`jump`); se sincronizan en línea. `wait` = la zona aún va cayendo.

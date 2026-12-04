@@ -842,46 +842,73 @@ DUO_ANIMS['ult:tinyme_luchador'] = {
 //  y el cuadro estalla en una lluvia de colores.
 DUO_ANIMS['ult:tinyme_pintor'] = {
   name: 'GALERÍA DE ARTE', len: 174,
-  CW: 36, CH: 46,
+  // el rival en su pose de la selección, dibujado aparte; devuelve dónde están de verdad sus píxeles
+  // (así cabe todo: sombreros altos, alas, capas, el tamaño de Coloso…)
+  sprite(D) {
+    const v = D.v, tmp = this._tc || (this._tc = mkCanvas(SPR, SPR)), tx = tmp.getContext('2d');
+    const keep = { x: v.x, y: v.y, st: v.st, animT: v.animT, dir: v.dir, move: v.move, moveName: v.moveName, flash: v.flash, scarf: v.scarf };
+    // la bufanda/capa colgando tranquila detrás (sus puntos están en coordenadas del mundo)
+    if (v.scarf) v.scarf = v.scarf.map((q, i) => [OX + D.side * (3 + i * 2), OY - v.S.hh * 0.62 + i * 1.5]);
+    tx.clearRect(0, 0, SPR, SPR); v.x = OX; v.y = OY; v.st = 'select'; v.animT = 0; v.dir = -D.side; v.move = null; v.moveName = null; v.flash = 0;
+    renderFighter(tx, v, 0);
+    Object.assign(v, keep);
+    const d = tx.getImageData(0, 0, SPR, SPR).data;
+    let x0 = SPR, y0 = SPR, x1 = -1, y1 = -1;
+    for (let y = 0; y < SPR; y++) for (let x = 0; x < SPR; x++) if (d[(y * SPR + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) { x0 = OX - 10; x1 = OX + 10; y0 = OY - 30; y1 = OY; }
+    return { tmp, x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  },
   setup(g, D) {
-    const a = D.a, v = D.v, P = D.plat || STAGE.main, half = this.CW / 2 + 30;
+    const a = D.a, v = D.v, P = D.plat || STAGE.main;
     D.side = sgn(v.x - a.x) || a.dir;
+    // el lienzo se hace a la medida del rival (dibujado 1:1, sin estirar los píxeles)
+    const S = this.sprite(D);
+    D.CW = Math.max(36, S.w + 12 + (S.w % 2)); D.CH = Math.max(46, S.h + 18);
+    const half = D.CW / 2 + 30;
     D.vx = P.x2 - P.x1 > half * 2 ? clamp(v.x, P.x1 + half, P.x2 - half) : (P.x1 + P.x2) / 2;
     D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
-    D.seed = g.frame;                                                  // colores y cuadro: iguales en todas las pantallas
+    D.seed = g.frame;                                                  // colores: iguales en todas las pantallas
     D.cols = [0, 1, 2, 3, 4, 5, 6].map(i => (i * 3 + (Math.imul(g.frame + 11, 2654435761) >>> 16)) % 7);
     D.hideV = false; D.drops = [];
-    D.focus = { x: D.vx - D.side * 12, y: D.gy - 32, z: 1.7 };
+    const z = Math.min(1.7, 150 / (D.CH + 54));                        // con un rival enorme, la cámara se aleja un poco
+    D.focus = { x: D.vx - D.side * 12, y: D.gy - 8 - D.CH / 2 - 6, z };
   },
-  // dónde se pone el Pintor y cómo
+  // dónde se pone el Pintor
   pos(D, t) {
-    const s = D.side, paint = D.vx - s * (this.CW / 2 + 8), back = D.vx - s * (this.CW / 2 + 22);
+    const s = D.side, paint = D.vx - s * (D.CW / 2 + 8), back = D.vx - s * (D.CW / 2 + 22);
     if (t < 16) return D.ax0;
     if (t < 22) return dLerp(D.ax0, paint, dEase((t - 16) / 6));
     if (t < 106) return paint - s * (((t - 22) % 12) < 3 ? 2 : 0);
     if (t < 114) return dLerp(paint, back, dEase((t - 106) / 8));
     return back;
   },
+  // altura de la escalera de tijera (solo con lienzos altos): sube para llegar a la franja que pinta
+  liftFor(D, i) {
+    const bandY = D.gy - 8 - D.CH + (i + 0.5) * D.CH / 7, k = i / 6;
+    return Math.max(0, Math.round(D.gy - (bandY + 30 - 22 * k) - 22));
+  },
+  lift(D, t) {
+    if (t < 22 || t >= 114) return 0;
+    if (t >= 106) return dLerp(this.liftFor(D, 6), 0, dEase((t - 106) / 8));
+    const i = Math.floor((t - 22) / 12), p = (t - 22) % 12;
+    return p < 4 && i > 0 ? dLerp(this.liftFor(D, i - 1), this.liftFor(D, i), dEase(p / 4)) : this.liftFor(D, i);
+  },
   // el cuadro: un retrato del rival sobre un fondo de arcoíris (se hace una vez y se guarda)
   painting(D) {
-    const key = D.seed + ':' + D.v.slot;
+    const v = D.v, key = [D.seed, v.slot, v.ch.id, v.outfit || '', v.pal && v.pal.main, D.CW, D.CH].join(':');
     if (this._pk === key && this._pc) return this._pc;
-    const CW = this.CW, CH = this.CH, pc = this._pc || (this._pc = mkCanvas(CW, CH)), c = pc.getContext('2d');
+    const CW = D.CW, CH = D.CH;
+    if (!this._pc || this._pc.width !== CW || this._pc.height !== CH) this._pc = mkCanvas(CW, CH);
+    const pc = this._pc, c = pc.getContext('2d');
     const R = CHARACTERS.tinyme_pintor.art.RAIN, C = i => R[D.cols[i % 7]];
     c.clearRect(0, 0, CW, CH);
     sceneGrad(c, 0, 0, CW, CH, [C(0).l, C(0).m, C(1).l, C(1).m]);                       // cielo de dos colores
-    for (let r = 4; r > 0; r--) rect(c, CW - 11 - r, 7 - Math.round(Math.sqrt(16 - (r - 0.5) * (r - 0.5))), r * 2, Math.round(Math.sqrt(16 - (r - 0.5) * (r - 0.5))) * 2, C(2).m);   // sol
+    for (let r = 4; r > 0; r--) { const h = Math.round(Math.sqrt(16 - (r - 0.5) * (r - 0.5))); rect(c, CW - 11 - r, 7 - h, r * 2, h * 2, C(2).m); }   // sol
     rect(c, 0, CH - 13, CW, 13, C(3).m); rect(c, 0, CH - 13, CW, 2, C(3).l); rect(c, 0, CH - 3, CW, 3, C(3).d);   // suelo
     for (let y = 2; y < CH - 14; y += 3) for (let x = (y * 7) % 5; x < CW; x += 9) rect(c, x, y, 4, 1, (y >> 1) % 2 ? C(0).l : C(1).l, 0.5);   // pinceladas
-    // el retrato: el rival en su pose de la selección
-    const v = D.v, tmp = this._tc || (this._tc = mkCanvas(SPR, SPR)), tx = tmp.getContext('2d');
-    const keep = { x: v.x, y: v.y, st: v.st, animT: v.animT, dir: v.dir, move: v.move };
-    tx.clearRect(0, 0, SPR, SPR); v.x = OX; v.y = OY; v.st = 'select'; v.animT = 0; v.dir = -D.side; v.move = null;
-    renderFighter(tx, v, 0);
-    Object.assign(v, keep);
-    const sh = Math.ceil(v.S.hh * 1.7 + 10), sc = Math.min(1, (CH - 8) / sh), w = Math.round(64 * sc), h = Math.round(sh * sc);
-    c.imageSmoothingEnabled = false;
-    c.drawImage(tmp, OX - 32, OY - sh + 3, 64, sh, Math.round(CW / 2 - w / 2), CH - 4 - h, w, h);
+    // el retrato, a tamaño real y centrado, con los pies en el suelo del cuadro
+    const S = this.sprite(D);
+    c.drawImage(S.tmp, S.x0, S.y0, S.w, S.h, Math.round(CW / 2 - S.w / 2), CH - 5 - S.h, S.w, S.h);
     for (let i = 0; i < 4; i++) rect(c, CW - 9 + i * 2, CH - 6 + (i % 2), 2, 1, OUTLINE);   // la firma
     this._pk = key; return pc;
   },
@@ -895,7 +922,7 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
     if (t === 4) Sfx.whoosh();
     if (t === 16) { Sfx.hit(7); Sfx.land(); g.shake = Math.max(g.shake, 4); g.burst(D.vx - 12, gy, 4, 'dust'); g.burst(D.vx + 12, gy, 4, 'dust'); }
     // el Pintor
-    duoPlace(a, this.pos(D, t), gy, s);
+    duoPlace(a, this.pos(D, t), gy - Math.round(this.lift(D, t)), s);
     a._ultBrush = t >= 16 && t < 106 ? 1 : 0;
     if (t < 16) duoPose(a, 'rubyUlt', 'rec', t / 16);
     else if (t < 22) { duoStand(a); a.animT = t * 4; }
@@ -905,8 +932,8 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
       duoPose(a, 'ultPaint', 'act');
       if ((t - 22) % 12 === 0) { Sfx.brush(); if (i % 2) Sfx.splat(0.4); }
       if ((t - 22) % 3 === 0) {                                          // gotitas que saltan del lienzo
-        const y = gy - 8 - this.CH + 3 + i * this.CH / 7;
-        g.fx.push({ kind: 'part', ptype: 'spark', x: D.vx + (i % 2 ? 1 : -1) * (this.CW / 2 - k * this.CW), y, vx: -s * 0.6, vy: -0.6, t: 0, life: 16, size: 1, col: R[D.cols[i % 7]].m });
+        const y = gy - 8 - D.CH + 3 + i * D.CH / 7;
+        g.fx.push({ kind: 'part', ptype: 'spark', x: D.vx + (i % 2 ? 1 : -1) * (D.CW / 2 - k * D.CW), y, vx: -s * 0.6, vy: -0.6, t: 0, life: 16, size: 1, col: R[D.cols[i % 7]].m });
       }
     }
     else if (t < 150) { duoPose(a, 'ultFrame', 'act'); }
@@ -917,18 +944,18 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
     if (t === 150) {                                                     // ¡el cuadro estalla en una lluvia de colores!
       D.flash = 9; g.shake = 16; v.flash = 6;
       Sfx.splat(1.6); Sfx.boom(); Sfx.hit(18);
-      const cy = gy - 8 - this.CH / 2;
+      const cy = gy - 8 - D.CH / 2;
       duoRadial(g, D.vx, cy, 28, R.map(r => r.m), 3.2);
       for (let i = 0; i < 46; i++) {
         const ang = -Math.PI * (0.05 + 0.9 * ((i * 29) % 46) / 45), sp = 1.6 + ((i * 17) % 9) * 0.35;
-        D.drops.push({ x: D.vx + ((i * 13) % 31) - 15, y: cy + ((i * 7) % 21) - 10, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1, c: D.cols[i % 7] });
+        D.drops.push({ x: D.vx + (((i * 13) % 31) - 15) * D.CW / 36, y: cy + (((i * 7) % 21) - 10) * D.CH / 46, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1, c: D.cols[i % 7] });
       }
     }
     for (const d of D.drops) { d.x += d.vx; d.y += d.vy; d.vy = Math.min(4, d.vy + 0.14); d.vx *= 0.99; }
     D.drops = D.drops.filter(d => d.y < gy + 2);
   },
   draw(c, g, D, layer) {
-    const t = D.t - D.pre, gy = D.gy, CW = this.CW, CH = this.CH, R = CHARACTERS.tinyme_pintor.art.RAIN;
+    const t = D.t - D.pre, gy = D.gy, CW = D.CW, CH = D.CH, R = CHARACTERS.tinyme_pintor.art.RAIN;
     if (layer === 'back') {
       if (t < 4 || t >= 150) return;
       const drop = t < 16 ? Math.round((1 - dEase((t - 4) / 12)) * 220) : 0;
@@ -964,6 +991,14 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
         }
         const sp = (t >> 2) % 4;                                          // destellos en el marco
         px(c, X - 3 + sp * Math.round(CW / 3), y0 - 4, '#ffffff'); px(c, X + CW + 2, y0 + 4 + sp * 9, '#ffffff');
+      }
+      // la escalera de tijera del pintor (si el lienzo es alto)
+      const L = Math.round(this.lift(D, t));
+      if (L > 2) {
+        const lx = Math.round(D.a.x), top = gy - L, W0 = '#8a5a2e', W1 = '#c8904e';
+        pline(c, lx - 7, gy, lx - 3, top, 2, W0); pline(c, lx + 7, gy, lx + 3, top, 2, W0);
+        for (let y = gy - 6; y > top + 2; y -= 7) { const k = (gy - y) / L, hw = Math.round(7 - k * 4); rect(c, lx - hw, y, hw * 2 + 1, 1, W1); }
+        rect(c, lx - 5, top - 1, 11, 2, W1); rect(c, lx - 5, top + 1, 11, 1, W0);
       }
       // grietas antes de estallar
       if (t >= 136) {
