@@ -415,7 +415,12 @@
   .panel button:hover, .panel button.focus { filter: brightness(1.25); outline: none; }
   /* ---------- en línea ---------- */
   #charScr.remote .pquit, #charScr.remote .prow, #charScr.remote .pjoin b { display: none; }
-  #charScr.remote .cpanel.mine .prow.teamrow { display: flex; }
+  #charScr.remote .cpanel.mine .prow.teamrow, #charScr.remote .cpanel.mine .prow.stylerow { display: flex; }
+  /* TinyME: elegir el estilo de pelea en el propio panel */
+  .stylerow { align-items: center; flex-wrap: nowrap; margin-top: .3em; }
+  .stylerow .sarr { padding: .45em .8em; font-size: 1.15em; }
+  .pstyle { font-size: .8em; color: #cfc8f0; white-space: nowrap; }
+  .pstyle b { color: var(--gold); }
   #online .panel { width: min(560px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
   #onlBody { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
   #onlBody button { width: 100%; }
@@ -985,6 +990,7 @@
 <script src="js/characters/tinyme_sueltas_2.js"></script>
 <script src="js/tinypets.js"></script>
 <script src="js/characters/tinyme_pillo.js"></script>
+<script src="js/characters/tinyme_luchador.js"></script>
 <script src="js/characters/dummy.js"></script>
 <script src="js/items/common.js"></script>
 <script src="js/items/armas.js"></script>

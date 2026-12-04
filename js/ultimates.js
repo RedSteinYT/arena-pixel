@@ -729,3 +729,109 @@ DUO_ANIMS['ult:tinyme_pillo'] = {
   text(tx, g, D, t) { if (t >= 34 && t < 110) tx.text('¿CUÁL ES EL REAL?', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center'); },
   launch(D) { return { lead: D.a, dir: D.side, h: { d: 32, b: 7.0, g: 2.3, ang: 42 } }; },
 };
+
+// ======================= TinyME · Luchador: SÚPER SUPLEX ESTELAR =======================
+//  Lo agarra en carrera. Se le esconden la Cabeza y la Cara y se pone su máscara de lucha; suena la
+//  campana y aparecen las cuerdas del ring. Lo levanta, corre, rebota en las cuerdas, salta con él
+//  fuera de la pantalla… y cae en un suplex que hace temblar la arena. Cuenta de tres y se quita la máscara.
+DUO_ANIMS['ult:tinyme_luchador'] = {
+  name: 'SÚPER SUPLEX ESTELAR', len: 200,
+  setup(g, D) {
+    const a = D.a, v = D.v, P = a.plat || STAGE.main;
+    D.side = sgn(v.x - a.x) || a.dir;
+    const half = Math.min(96, Math.floor((P.x2 - P.x1) / 2) - 6);       // el ring siempre cabe sobre la plataforma
+    D.cx = clamp((a.x + v.x) / 2, P.x1 + half + 6, P.x2 - half - 6);
+    D.x1 = D.cx - half; D.x2 = D.cx + half;
+    D.ax0 = a.x; D.vx0 = v.x; D.vy0 = v.y;
+    D.mask = 0; D.bend = 0;
+    D.focus = { x: D.cx, y: D.gy - 40, z: 1.5 };
+  },
+  // dónde está el Luchador en cada momento (y hacia dónde mira)
+  pos(D, t) {
+    const s = D.side, gy = D.gy, start = D.cx - s * 10, rope = D.cx + s * (D.x2 - D.cx - 16), jx = D.cx - s * 22;
+    if (t < 12) return { x: dLerp(D.ax0, start, dEase(t / 12)), y: gy, dir: s };
+    if (t < 30) return { x: start, y: gy, dir: s };
+    if (t < 52) return { x: dLerp(start, rope, dEase((t - 30) / 22)), y: gy, dir: s, run: true };
+    if (t < 62) return { x: rope + s * Math.round(Math.sin((t - 52) / 10 * Math.PI) * 9), y: gy, dir: s };
+    if (t < 84) return { x: dLerp(rope, jx, dEase((t - 62) / 22)), y: gy, dir: -s, run: true };
+    if (t < 92) return { x: jx, y: gy, dir: -s, crouch: true };
+    if (t < 112) return { x: jx, y: gy - 260 * dEase((t - 92) / 20), dir: -s };
+    if (t < 130) return { x: jx, y: gy - 260, dir: -s };
+    if (t < 140) { const k = (t - 130) / 10; return { x: jx, y: gy - 260 * (1 - k * k), dir: -s }; }
+    return { x: jx, y: gy, dir: -s };
+  },
+  step(g, D, t) {
+    const a = D.a, v = D.v, gy = D.gy, s = D.side, P = this.pos(D, t);
+    duoPlace(a, P.x, P.y, P.dir);
+    a._ultRun = !!P.run; a._ultCrouch = !!P.crouch;
+    // el Luchador
+    if (t < 12) duoPose(a, 'rubyUlt', 'act');
+    else if (t < 140) duoPose(a, 'ultLift', 'act');
+    else if (t < 178) duoPose(a, 'ultBridge', 'act');
+    else { duoStand(a, 'win'); a.animT = 40 + (t - 178); }
+    // el rival: delante, luego en alto sobre su cabeza, y al final de cabeza contra la lona (detrás)
+    if (t < 12) { duoPlace(v, P.x + s * 13, gy, -s); }
+    else if (t < 24) { const k = dEase((t - 12) / 12); duoPlace(v, dLerp(P.x + s * 13, P.x, k), dLerp(gy, gy - 25, k), -s); }
+    else if (t < 130) duoPlace(v, P.x, P.y - 25, -P.dir);
+    else if (t < 140) { const k = (t - 130) / 10; duoPlace(v, P.x + s * 14 * k, P.y - 25 * (1 - k), -P.dir); }
+    else duoPlace(v, P.x + s * 15, gy, -s);
+    duoStand(v, 'hitstun');
+    D.hideV = t >= 140 && t < 186;                                     // de cabeza contra la lona (se dibuja aparte, al revés)
+    // ¡se pone la máscara! (se esconden sus piezas de Cabeza y Cara)
+    if (t === 12) { a._tinyHide = 1; D.mask = 1; Sfx.smokePuff(); g.burst(a.x, a.y - 22, 8, 'smoke'); }
+    if (t === 18) Sfx.bell(2);
+    if (t === 24) Sfx.grab();
+    if (t === 52) { Sfx.boing(); g.shake = Math.max(g.shake, 3); }
+    D.bend = t >= 52 && t < 62 ? s * Math.round(Math.sin((t - 52) / 10 * Math.PI) * 9) : 0;
+    if (t === 62) Sfx.whoosh();
+    if (t === 92) { Sfx.whoosh(); g.burst(P.x, gy, 10, 'dust'); g.shake = Math.max(g.shake, 5); }
+    if (t === 118) Sfx.lunarChime();
+    if (t === 130) Sfx.whoosh();
+    if (t === 140) {                                                   // ¡SUPLEX!
+      D.flash = 9; g.shake = 18; v.flash = 6;
+      Sfx.slam(); Sfx.hit(21); Sfx.brk(); Sfx.crowd();
+      for (const d of [-1, 1]) for (let i = 0; i < 4; i++) g.burst(P.x + s * 15 + d * (10 + i * 14), gy, 4, 'dust');
+      duoRadial(g, P.x + s * 15, gy - 6, 26, [RUBY_COL.l, '#ffd34a', '#ffffff'], 3);
+    }
+    if (t === 152 || t === 164) Sfx.blip();
+    if (t === 176) { Sfx.bell(3); Sfx.crowd(); }
+    if (t === 182) { a._tinyHide = 0; D.mask = 0; Sfx.smokePuff(); g.burst(a.x, a.y - 22, 8, 'smoke'); }   // se quita la máscara
+  },
+  draw(c, g, D, layer) {
+    const t = D.t - D.pre, a = D.a, art = CHARACTERS.tinyme_luchador.art;
+    if (layer === 'back') {                                            // las cuerdas del ring
+      if (t < 18) return;
+      const al = Math.min(1, (t - 18) / 8, (196 - t) / 10);
+      if (al > 0) art.drawRing(c, Math.round(D.x1), Math.round(D.x2), D.gy, al, D.bend, a.x);
+      return;
+    }
+    if (layer !== 'front') return;
+    // el rival, clavado de cabeza en la lona con las piernas al aire (su propio sprite, al revés)
+    if (D.hideV) {
+      const v = D.v, tc = this.tmpC || (this.tmpC = mkCanvas(SPR, SPR)), tx = tc.getContext('2d');
+      const ox = v.x, oy = v.y; tx.clearRect(0, 0, SPR, SPR);
+      const sc = v.scarf; if (sc) v.scarf = sc.map(q => [q[0] - ox + OX, q[1] - oy + OY]);   // la bufanda viaja con él
+      v.x = OX; v.y = OY; renderFighter(tx, v, t); v.x = ox; v.y = oy; v.scarf = sc;
+      const top = Math.round(v.S.hh + 4), sink = t < 140 ? 0 : Math.min(5, t - 139);
+      c.save(); c.beginPath(); c.rect(Math.round(v.x) - 100, D.gy - 200, 200, 200); c.clip();       // lo que se hunde no se ve
+      c.translate(Math.round(v.x), D.gy + sink - top); c.scale(1, -1); c.drawImage(tc, -OX, -OY); c.restore();
+      for (const d of [-1, 1]) { rect(c, Math.round(v.x) + d * 5 - 2, D.gy - 2, 5, 3, OUTLINE); rect(c, Math.round(v.x) + d * 5 - 1, D.gy - 1, 3, 1, '#d8dcef'); }   // la lona agrietada
+    }
+    // la máscara de lucha (utilería, encima de la cabeza)
+    if (D.mask && a._pose) art.drawMask(c, Math.round(a.x) + a.dir * Math.round(a._pose.head[0]), Math.round(a.y) + Math.round(a._pose.head[1]), a.dir);
+    // allá arriba, fuera de la pantalla: un destello de estrella
+    if (t >= 108 && t < 130) {
+      const k = (t - 108) / 22, r = Math.round(2 + Math.sin(k * Math.PI) * 9), x = Math.round(D.cx - D.side * 22), y = Math.round(D.gy - 118);
+      withAlpha(c, Math.sin(k * Math.PI), () => {
+        rect(c, x - r, y, r * 2 + 1, 1, '#ffffff'); rect(c, x, y - r, 1, r * 2 + 1, '#ffffff');
+        rect(c, x - 1, y - 1, 3, 3, '#fff08c'); rect(c, x - (r >> 1), y - 1, r + 1, 3, '#ffd34a', 0.5); rect(c, x - 1, y - (r >> 1), 3, r + 1, '#ffd34a', 0.5);
+      });
+    }
+  },
+  text(tx, g, D, t) {
+    if (t >= 94 && t < 132) tx.text('¡¡SÚPER SUPLEX ESTELAR!!', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center');
+    const n = t >= 176 ? '¡3!' : t >= 164 ? '2…' : t >= 152 ? '1…' : null;
+    if (n && t < 192) tx.text(n, W / 2, 46, 16, t >= 176 ? '#ffd34a' : '#ffffff', 'center');
+  },
+  launch(D) { D.a._tinyHide = 0; D.a._ultRun = D.a._ultCrouch = false; return { lead: D.a, dir: D.side, h: { d: 34, b: 7.2, g: 2.4, ang: 62 } }; },
+};

@@ -374,4 +374,13 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   cualquier Ultimate Rubí, para volver al terminar. Varios conjuntos ya traen la suya (Pirata → loro, Mago → búho…).
 - Hecho también: el **test de oro** (971 casos). Las 919 piezas y conjuntos que existían antes de las mascotas
   se dibujan idénticos a como se dibujaban antes.
-- Siguiente: los otros 4 estilos (Luchador, Pintor, Constructor, Rockero). Correr el test de oro tras cada cambio.
+- Hecho también: el estilo **Luchador** (`js/characters/tinyme_luchador.js`). Pesado y lento, gana con agarres:
+  el especial neutro es un agarre de comando (rompe-espaldas), el lateral una embestida con armadura contra
+  golpes débiles, el de arriba un giro desde la tercera cuerda y el de abajo una plancha (en el aire es un
+  pincho, porque no hay mecánica de enterrar). Ruby: **¡LAZO DE CAMPEÓN!** y el Ultimate **SÚPER SUPLEX
+  ESTELAR** (se pone la máscara, sale un ring, rebota en las cuerdas, sube hasta las estrellas y clava al
+  rival de cabeza en la lona con cuenta de tres). El ring siempre cabe sobre la plataforma. Fondo de selección:
+  arena con pantalla gigante, público, focos y flashes.
+- En la selección, los TinyME tienen una fila **◀ ESTILO ▶** para cambiar de estilo en cada pelea; la CPU
+  elige uno al azar. Los agarres de comando usan `cmdGrab:'movimiento'` (al atrapar empieza ese movimiento).
+- Siguiente: los otros 3 estilos (Pintor, Constructor, Rockero). Correr el test de oro tras cada cambio.

@@ -207,6 +207,8 @@ const Select = (() => {
           + `<span class="pquit" data-act="remove:${i}">✕ QUITAR</span>`;
         stage = `<canvas class="pfig"></canvas><div class="ptools">${S.remote ? '' : tools}</div>`;
         info = `<div class="pname">${ch.name.toUpperCase()}<small>${ch.role}</small></div>`;
+        if (isTiny(s.char) && (!S.remote || s.mine)) info += `<div class="prow stylerow"><span class="pbtn sarr" data-act="style:${i}:-1">◀</span>`
+          + `<span class="pstyle">ESTILO <b>${TINY_STYLES[tinyIds().indexOf(s.char)].toUpperCase()}</b></span><span class="pbtn sarr" data-act="style:${i}:1">▶</span></div>`;
         if (s.type === 'cpu') {
           // elegido el luchador: la dificultad en columna, y al pulsar una queda bloqueada
           if (s.picked && !s.locked && !S.remote) stage += `<div class="plevels" data-block><b>DIFICULTAD</b>${['easy', 'normal', 'hard'].map(l =>
@@ -236,7 +238,7 @@ const Select = (() => {
     const m = mode();
     for (let i = 0; i < m.cap; i++) {
       const s = S.slots[i]; if (!s || !(s.locked || s.picked)) continue;
-      const tile = document.querySelector(`#cGrid .ctile[data-act="char:${s.char}"]`); if (!tile) continue;
+      const tile = document.querySelector(`#cGrid .ctile[data-act="char:${gridId(s.char)}"]`); if (!tile) continue;
       let box = tile.querySelector('.cstamps'); if (!box) { box = document.createElement('div'); box.className = 'cstamps'; tile.appendChild(box); }
       const st = document.createElement('span'); st.className = 'cstamp';
       st.style.setProperty('--sc', m.teams ? (slotTeam(i) ? '#3d7ef2' : '#e8443f') : PCOL[i]);
@@ -310,6 +312,7 @@ const Select = (() => {
       // lo que se muestra: lo que señala el puntero de quien elige (humano o quien edita la CPU)
       let charId = s.char;
       if (!s.locked && !s.picked) charId = hoverOf(i) || s.char;
+      if (isTiny(charId) && isTiny(s.char)) charId = s.char;                 // TinyME: con el estilo que ya eligió
       const ch = charId === 'random' ? MYSTERY : CHARACTERS[charId], pal = palOf(i), key = i + ':' + charId + ':' + pal;
       const nm = cv.parentNode.querySelector('.pname');
       if (nm && nm.dataset.char !== charId) { nm.dataset.char = charId; nm.innerHTML = `${ch.name.toUpperCase()}<small>${ch.role}</small>`; }
@@ -353,7 +356,13 @@ const Select = (() => {
     for (const d in S.cur) { if (S.cur[d].carry === i) S.cur[d].carry = -1; if (S.cur[d].slot === i) S.cur[d].slot = -1; }
     S.slots[i] = null; Sfx.blip();
   }
-  const randomChar = () => CHAR_ORDER[Math.random() * CHAR_ORDER.length | 0];
+  // TinyME: un solo retrato en la cuadrícula, pero cada panel elige su estilo (◀ ▶)
+  const isTiny = id => !!(CHARACTERS[id] && CHARACTERS[id].tinyme);
+  const tinyIds = () => TINY_STYLES.map(st => 'tinyme_' + st);
+  const gridId = id => isTiny(id) ? tinyIds()[0] : id;                       // el retrato que lo representa
+  const randomStyle = () => { const ids = tinyIds(); return ids[Math.random() * ids.length | 0]; };
+  const withStyle = (s, id) => isTiny(id) ? (s && isTiny(s.style) ? s.style : (s && s.type === 'cpu' ? randomStyle() : id)) : id;
+  const randomChar = () => { const id = CHAR_ORDER[Math.random() * CHAR_ORDER.length | 0]; return isTiny(id) ? randomStyle() : id; };
 
   // ============================================================
   //  Acciones (puntero elige algo)
@@ -426,8 +435,9 @@ const Select = (() => {
       if (a === 'back') { Net.leave(); return; }               // VOLVER = salir de la sala
       if (a === 'controls') return openControls();
       const i = mySlot(), s = S.slots[i]; if (!s || !a) return;
+      if (a.startsWith('style:')) { cycleStyle(s, +a.split(':')[2]); pushMine(); renderPanels(); return; }
       if (a.startsWith('char:')) {
-        const id = a.slice(5);
+        const id = withStyle(s, a.slice(5));
         if (s.locked && s.char === id) { s.locked = false; Sfx.blip(); } else { s.char = id; s.locked = true; Sfx.join(); }   // el mismo otra vez: quitar el sello
       }
       else if (a === 'team:' + i && mode().teams) { s.team = 1 - slotTeam(i); Sfx.blip(); }
@@ -440,18 +450,19 @@ const Select = (() => {
       if (a === 'fight') { if (ready().ok) start(); else Sfx.blip(); return; }
       if (!a) { if (c.slot < 0) { join(dev); renderPanels(); } return; }      // atacar en vacío = unirse
       const [kind, p1, p2] = a.split(':'), i = +p1;
-      if (kind === 'char') {
-        const id = p1;                                   // 'random' se resuelve al empezar la pelea
+      if (kind === 'style') { const s = S.slots[i]; if (s && isTiny(s.char)) cycleStyle(s, +p2); }
+      else if (kind === 'char') {
+        const id0 = p1;                                  // 'random' se resuelve al empezar la pelea
         if (c.carry >= 0 && S.slots[c.carry] && S.slots[c.carry].type === 'cpu') {
-          const s = S.slots[c.carry];
+          const s = S.slots[c.carry], id = withStyle(s, id0);
           if (s.picked && s.char === id) { s.picked = false; Sfx.blip(); }                  // el mismo otra vez: quitar el sello
           else { s.char = id; s.picked = true; s.locked = false; Sfx.join(); }              // ahora, la dificultad
         } else if (c.slot >= 0) {
-          const s = S.slots[c.slot];
+          const s = S.slots[c.slot], id = withStyle(s, id0);
           if (s.locked && s.char === id) { s.locked = false; Sfx.blip(); }                  // el mismo otra vez: quitar el sello
           else { s.char = id; s.locked = true; Sfx.join(); }
         }
-        else join(dev, id);
+        else join(dev, id0);
       } else if (kind === 'addcpu') {
         if (!S.slots[i]) { S.slots[i] = { type: 'cpu', char: randomChar(), level: 'normal', locked: false, picked: false, team: mode().teams ? (i < 2 ? 0 : 1) : null }; c.carry = i; Sfx.join(); }
       } else if (kind === 'panel') {
@@ -481,6 +492,10 @@ const Select = (() => {
       else if (kind === 'team') { const s = S.slots[i]; if (s) { s.team = 1 - slotTeam(i); Sfx.blip(); } }
       renderPanels();
     }
+  }
+  function cycleStyle(s, d) {
+    const ids = tinyIds(), i = Math.max(0, ids.indexOf(s.char));
+    s.char = s.style = ids[(i + d + ids.length) % ids.length]; Sfx.blip();
   }
   // botón ◀ VOLVER: siempre a la pantalla anterior
   function backScreen() {

@@ -300,6 +300,10 @@ const Sfx = (() => {
     smokePuff() { noise(0.3, 0.35, 0, 0, { lp: 1400, wet: 0.5 }); sub(120, 60, 0.25, 0.15); },
     boing() { tone(180, 'triangle', 0.12, 0.3, 720, 0, 0.2); tone(360, 'sine', 0.05, 0.25, 1080, 0.02, 0.2); },
     peel() { tone(520, 'triangle', 0.06, 0.08, 260); noise(0.06, 0.05, 2500); },
+    // TinyME · Luchador
+    slam() { sub(120, 40, 0.7, 0.35); crunch(180, 0.14, 0.25); noise(0.3, 0.3, 0, 0, { lp: 900, wet: 0.4 }); },          // ¡contra la lona!
+    bell(n = 2) { for (let i = 0; i < n; i++) ring([[1175, 0.07, 1.4], [2349, 0.05, 1.1], [3520, 0.03, 0.8], [1568, 0.03, 1.2]], i * 0.22, 0.5); },   // ¡ding, ding!
+    crowd() { noise(0.2, 1.6, 0, 0, { sweep: [700, 1600], q: 0.8, wet: 0.7, att: 0.15 }); noise(0.12, 1.2, 2500, 0.1, { wet: 0.6, att: 0.2 }); },   // el público ruge
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },
     // siseo y burbujeo de la lava
     lavaHiss() { noise(0.12, 0.7, 1800, 0, { wet: 0.3 }); for (let i = 0; i < 3; i++) sub(90 + Math.random() * 60, 50, 0.12, 0.12, Math.random() * 0.4); },

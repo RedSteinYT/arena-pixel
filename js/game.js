@@ -292,6 +292,7 @@ class Game {
   }
 
   grab(a, d) {
+    const cmd = a.move && a.move.cmdGrab;                // agarre de comando: sigue solo con su lanzamiento propio
     a.holding = d; d.heldBy = a; a.move = null; a.setSt('hold');
     if (d.holding) d.releaseHeld();
     d.move = null; d.setSt('grabbed'); d.mash = 0;
@@ -299,6 +300,7 @@ class Game {
     a.placeHeld();
     this.spark(d.x, d.y - d.S.hh * 0.5, 7, '#ffffff');
     Sfx.grab();
+    if (cmd) { a.startMove(cmd, this); a.holding = d; }
   }
   throwHit(a, v, h) {
     a.holding = null; v.heldBy = null;
