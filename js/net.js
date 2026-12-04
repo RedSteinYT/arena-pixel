@@ -6,7 +6,11 @@
 //    navegadores, sin servidores propios.
 //  · El anfitrión manda: simula la pelea y envía el estado 60 veces por
 //    segundo (solo lo que cambió). Los invitados envían sus botones.
-//  · Hasta 4 jugadores (anfitrión + 3 amigos). Quien sobre, mira.
+//  · Hasta 4 jugadores (anfitrión + 3 amigos). Basta con anfitrión + 1 para empezar.
+//  · Reglas de la sala: cada uno elige su casilla (nadie entra solo); el anfitrión quita a
+//    cualquiera, expulsa, pone CPU y empieza la pelea; un invitado solo puede quitarse a sí mismo.
+//    El invitado sin casilla mira la pelea. Si un invitado abandona la pelea, su luchador explota
+//    y pierde todas sus vidas. Sin invitados la sala se cierra; si se va el anfitrión, también.
 // ============================================================
 const Net = (() => {
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
@@ -22,7 +26,9 @@ const Net = (() => {
   const hostHist = new Map();       // frame -> { v, s }
   let sentFx = new WeakSet(), sndBuf = [], rec = false;
   // invitado
-  let hostCtl = null, hostSt = null, myNum = 0, hostStatus = null, hostPaused = false;
+  let hostCtl = null, hostSt = null, myNum = 0, hostStatus = null, hostPaused = false, spectating = false;
+  // salas: ¿ya se empezó (selección de arena/luchadores)? · quiénes abandonaron la pelea en curso
+  let started = false, leftDevs = new Set(), noteNames = [], noteT = 0;
   const cliHist = new Map(); let latest = -1, applied = -1, pendFx = [], pendSnd = [], inSeq = 0;
 
   const stats = { on: false, n: 0, bytes: 0, full: 0 };
@@ -185,7 +191,7 @@ const Net = (() => {
       c.send({ t: 'welcome', n: P.n, code });
       lastStatus = '';                                     // que reciba el estado actual
       if (fighting && lastCfg) c.send({ t: 'start', cfg: lastCfg, late: true });
-      if (Select.screen === 'chars') Select.netJoin('net:' + pid);
+      if (Select.screen === 'chars') Select.refresh();
       Sfx.join(); renderUI();
     });
   }
@@ -194,9 +200,42 @@ const Net = (() => {
     delete peers[pid];
     const dev = 'net:' + pid;
     Select.netLeave(dev);
-    if (typeof game !== 'undefined' && game) for (const f of game.fighters) if (f.device === dev) { f.cpu = true; f.level = 'normal'; }
     try { P.ctl && P.ctl.close(); P.st && P.st.close(); } catch (e) {}
     Sfx.blip(); renderUI();
+    if (role !== 'host') return;
+    // en plena pelea: su luchador explota y pierde todas sus vidas (los demás siguen jugando)
+    const inFight = fighting && lastCfg && lastCfg.players.some(p => p.device === dev);
+    if (inFight) { leftDevs.add(dev); noteNames.push(P.name); noteT = 45; }
+    else if (fighting) toast(P.name + ' salió de la sala');
+    else if (!P.expelled) toast(P.name + ' salió de la sala');
+    checkAlone();
+  }
+  // sin invitados ya no hay sala (mínimo anfitrión + 1): en la selección se cierra al momento,
+  // en la pelea se termina y se cierra al salir de los resultados
+  function checkAlone() {
+    if (role !== 'host' || !started || Object.keys(peers).length) return;
+    if (screen === 'stageScr' || screen === 'charScr') toTitle('Sala cerrada. Todos tus invitados se fueron.');
+  }
+  // expulsar: el invitado vuelve a la portada con un aviso
+  function expel(dev) {
+    const pid = dev.slice(4), P = peers[pid]; if (!P) return;
+    P.expelled = true;
+    if (P.ctl && P.ctl.open) P.ctl.send({ t: 'expelled' });
+    toast(P.name + ' fue expulsado de la sala');
+    setTimeout(() => drop(pid), 300);                    // tiempo para que le llegue el aviso
+  }
+  // anfitrión: los que abandonaron la pelea explotan y quedan fuera (también si se fueron en la pantalla VS)
+  function applyLeft(g) {
+    if (noteT > 0 && --noteT === 0 && noteNames.length) {     // un solo aviso para los que se van casi a la vez
+      const n = noteNames.splice(0), txt = (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] + ' abandonaron' : n[0] + ' abandonó') + ' la partida a mitad de la pelea.';
+      showNote(txt); sendAll({ t: 'note', text: txt });
+    }
+    if (!leftDevs.size || g.phase === 'end') return;
+    for (const f of g.fighters) {
+      if (!leftDevs.has(f.device) || f.out) continue;
+      if (f.st === 'dead' || f.st === 'respawn' || f.x < -500) { f.stocks = 0; f.out = true; f.st = 'dead'; f.x = f.y = -999; g.placing.push(f); }
+      else { g.burst(f.x, f.y - 12, 26, 'fire'); f.stocks = 1; f.lastHitBy = null; g.ko(f); }
+    }
   }
   function onHostData(pid, d) {
     const P = peers[pid]; if (!P || !d) return;
@@ -249,6 +288,7 @@ const Net = (() => {
   }
   // tras simular: estado de la pelea para cada invitado (solo lo que cambió desde lo que confirmó)
   function hostSend(g) {
+    applyLeft(g);
     if (!Object.keys(peers).length) { sndBuf.length = 0; return; }
     const snap = snapshot(g);
     hostHist.set(g.frame, snap);
@@ -282,7 +322,7 @@ const Net = (() => {
     const t = setTimeout(() => { if (ui === 'connecting') fail({ type: 'peer-unavailable' }); }, 15000);
     hostCtl.on('open', () => clearTimeout(t));
     for (const ch of [hostCtl, hostSt]) ch.on('data', onClientData);
-    hostCtl.on('close', () => { if (role === 'client') lost('Se perdió la conexión con el anfitrión.'); });
+    hostCtl.on('close', () => { if (role === 'client') toTitle('Sala cerrada. El anfitrión se retiró.'); });
   }
   function onClientData(d) {
     if (!d) return;
@@ -290,9 +330,11 @@ const Net = (() => {
     if (d.t === 'curs') { if (Select.screen === 'chars' || Select.screen === 'stage') Pointer.setGhosts(ghostList(d.c, '')); return; }
     if (d.t === 'welcome') { myNum = d.n; setUI('client'); return; }
     if (d.t === 'full') return fail({ type: 'full', cap: d.cap });
-    if (d.t === 'closed') return lost('El anfitrión cerró la sala.');
+    if (d.t === 'closed') return toTitle('Sala cerrada. El anfitrión se retiró.');
+    if (d.t === 'expelled') return toTitle('El anfitrión te sacó de la sala.');
+    if (d.t === 'note') return showNote(String(d.text || '').slice(0, 160));
     if (d.t === 'kicked') { const c = code; lost(`El anfitrión cambió el modo de la sala. Vuelve a entrar con el mismo código: ${c}`); lastCode = c; renderUI(); return; }
-    if (d.t === 'start') { checkTiny(d.cfg); Select.leaveRemote(); cliHist.clear(); latest = applied = -1; pendFx = []; pendSnd = []; startFight(d.cfg, { late: !!d.late, remote: true }); return; }
+    if (d.t === 'start') { spectating = !(d.cfg.players || []).some(p => p.device === 'net:' + peer.id); checkTiny(d.cfg); Select.leaveRemote(); cliHist.clear(); latest = applied = -1; pendFx = []; pendSnd = []; startFight(d.cfg, { late: !!d.late, remote: true }); return; }
     if (d.t === 'status') {
       hostStatus = d; hostPaused = d.paused;
       if (d.scr === 'chars') Select.remoteSel(d.sel, 'net:' + peer.id);
@@ -331,12 +373,32 @@ const Net = (() => {
     close(true); setUI('menu', why);
     if (screen !== 'online') { Select.leaveRemote(); go('online'); }
   }
+  // la sala se cerró (o te sacaron): a la portada, con el aviso bien visible
+  function toTitle(why) {
+    close(true); Select.leaveRemote(); game = null; paused = false; spectating = false;
+    Pointer.detach(); setUI('menu'); go('title'); notice(why);
+  }
+  let noticeT = 0;
+  function notice(msg) {
+    const el = $('netNotice'); if (!el) return;
+    el.querySelector('b').textContent = msg; el.classList.add('on'); Sfx.blip();
+    clearTimeout(noticeT); noticeT = setTimeout(() => el.classList.remove('on'), 7000);
+    el.onclick = () => el.classList.remove('on');
+  }
+  // aviso arriba a la derecha durante la pelea
+  let noteTimer = 0;
+  function showNote(txt) {
+    const el = $('netNote'); if (!el) return;
+    el.textContent = txt; el.classList.add('on');
+    clearTimeout(noteTimer); noteTimer = setTimeout(() => el.classList.remove('on'), 6000);
+  }
   function lost(why) {
     close(true); Select.leaveRemote(); game = null; paused = false;
     setUI('menu', why); Pointer.detach(); go('online');
   }
   function close(quiet) {
     if (role === 'host') { sendAll({ t: 'closed' }); for (const pid in peers) delete peers[pid]; }
+    started = false; leftDevs.clear(); noteNames = []; noteT = 0;
     if (role === 'client' && hostCtl && hostCtl.open) hostCtl.send({ t: 'bye' });
     const p = peer; peer = null; role = null; hostCtl = hostSt = null; hostHist.clear(); cliHist.clear();
     if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, 300);
@@ -377,18 +439,18 @@ const Net = (() => {
     } else if (ui === 'connecting') {
       h = `<p class="onlInfo blink">${uiMsg}</p><button id="oCancel">CANCELAR</button>`;
     } else if (ui === 'host') {
-      const n = 1 + Object.keys(peers).length, full = n >= roomCap;
+      const n = 1 + Object.keys(peers).length, full = n >= roomCap, can = n >= 2;
       h = `<p class="onlInfo">Comparte este código con tus amigos:</p>
         <div class="onlCode">${code}</div>
         <div class="row onlRow"><button id="oCopy">COPIAR CÓDIGO</button><button id="oLink">COPIAR ENLACE</button></div>
         ${roomTags(roomInfo())}
         <p class="onlCount${full ? ' full' : ''}">Jugadores: <b>${n} / ${roomCap}</b></p>
         ${playerList()}
-        <p class="onlHint">${uiMsg || (full ? '¡Sala llena! Ya podéis empezar.' : `${roomCap - n === 1 ? 'Falta 1 jugador' : 'Faltan ' + (roomCap - n) + ' jugadores'} para empezar: la sala tiene que estar llena.`)}</p>
-        <div class="row onlRow"><button class="go" id="oGo"${full ? '' : ' disabled'}>EMPEZAR ▶</button><button id="oOpts">CAMBIAR MODO</button><button id="oClose">CERRAR SALA</button></div>`;
+        <p class="onlHint">${uiMsg || (full ? '¡Sala llena! Ya podéis empezar.' : can ? 'Ya podéis empezar: las casillas libres se pueden llenar con CPU.' : 'Falta al menos 1 amigo para empezar.')}</p>
+        <div class="row onlRow"><button class="go" id="oGo"${can ? '' : ' disabled'}>EMPEZAR ▶</button><button id="oOpts">CAMBIAR MODO</button><button id="oClose">CERRAR SALA</button></div>`;
     } else if (ui === 'client') {
       const R = hostStatus && hostStatus.room;
-      const what = { mode: 'El anfitrión está cambiando el modo…', stage: 'El anfitrión está eligiendo la arena…' }[hostStatus && hostStatus.scr] || (R && (hostStatus.players || []).length >= R.cap ? '¡Sala llena! Esperando a que el anfitrión empiece…' : 'Esperando a que la sala se llene…');
+      const what = { mode: 'El anfitrión está cambiando el modo…', stage: 'El anfitrión está eligiendo la arena…' }[hostStatus && hostStatus.scr] || 'Esperando a que el anfitrión empiece…';
       h = `<p class="onlInfo">Estás en la sala</p><div class="onlCode">${code}</div>${R ? roomTags(R) : ''}
         ${R ? `<p class="onlCount">Jugadores: <b>${(hostStatus.players || []).length} / ${R.cap}</b></p>` : ''}${playerList()}
         <p class="onlHint blink">${what}</p><button id="oLeave">SALIR DE LA SALA</button>`;
@@ -401,7 +463,7 @@ const Net = (() => {
     on('oCancel', () => close());
     on('oCopy', () => copy(code, 'Código copiado'));
     on('oLink', () => copy(link, 'Enlace copiado: tus amigos solo tienen que abrirlo'));
-    on('oGo', () => { if (1 + Object.keys(peers).length >= roomCap) Select.openStage(); });
+    on('oGo', () => { if (Object.keys(peers).length) { started = true; Select.openStage(); } });
     on('oOpts', () => Select.openOnlineSetup());
     on('oClose', () => close());
     on('oLeave', () => close());
@@ -470,7 +532,11 @@ const Net = (() => {
     stats,
     // abrir la pantalla "EN LÍNEA" (si ya hay sala, vuelve a su sala)
     open() { if (!role) setUI('menu'); else renderUI(); go('online'); },
-    showLobby() { Pointer.detach(); go('online'); renderUI(); },
+    showLobby() {
+      if (role === 'host' && started && !Object.keys(peers).length) return toTitle('Sala cerrada. Todos tus invitados se fueron.');
+      started = false; Pointer.detach(); go('online'); renderUI();
+    },
+    expel,
     joinCode: join,
     leave() { Select.leaveRemote(); close(); go('online'); },
     peerDevs: () => Object.keys(peers).filter(pid => peers[pid].ctl && peers[pid].ctl.open).map(pid => 'net:' + pid),
@@ -478,12 +544,13 @@ const Net = (() => {
     inputs() { const o = {}; for (const pid in peers) o['net:' + pid] = peers[pid].inp; return o; },
     padKey,
     tick() {
-      if (role === 'host') hostTick(); if (role) cursorsTick();
+      if (role === 'host') { hostTick(); checkAlone(); } if (role) cursorsTick();
+      const sp = $('specTag'); if (sp) sp.classList.toggle('on', role === 'client' && spectating && (screen === 'game' || screen === 'vs'));
       if (!role && ui === 'menu' && screen === 'online' && (padShown !== !!Nav.padMode || (padShown && kindShown !== lastPadKind))) renderUI();   // mando ↔ ratón, o cambio de mando
     },
     record(v) { rec = v; },
     hostSend, clientFrame,
-    sendStart(cfg) { lastCfg = cfg; sentFx = new WeakSet(); hostHist.clear(); for (const pid in peers) peers[pid].ack = -1; sendAll({ t: 'start', cfg }); },
+    sendStart(cfg) { lastCfg = cfg; leftDevs.clear(); noteNames = []; noteT = 0; sentFx = new WeakSet(); hostHist.clear(); for (const pid in peers) peers[pid].ack = -1; sendAll({ t: 'start', cfg }); },
     sendSlot(d) { if (hostCtl && hostCtl.open) hostCtl.send(Object.assign({ t: 'slot' }, d)); },
     sendVote(id) { if (hostCtl && hostCtl.open) hostCtl.send({ t: 'vote', s: id }); },
     create,

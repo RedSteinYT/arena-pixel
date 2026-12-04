@@ -232,11 +232,19 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 ## 🌐 Jugar en línea
 
 1. El anfitrión entra en **EN LÍNEA → CREAR SALA**, elige el **modo** y las **opciones de combate** (vidas, tiempo, objetos, rubí y cómo se elige la arena) y recibe un código de 5 letras (o el enlace, con **COPIAR ENLACE**).
-2. Los demás entran en **EN LÍNEA**, escriben ese código y pulsan **ENTRAR**. La sala admite justo los jugadores del modo (2 en 1 contra 1, 3 en Triple amenaza, 4 en el resto).
-3. Con la sala llena, el anfitrión pulsa **EMPEZAR** y se elige la arena:
+2. Los demás entran en **EN LÍNEA**, escriben ese código y pulsan **ENTRAR**. Caben tantos como jugadores tiene el modo (2 en 1 contra 1, 3 en Triple amenaza, 4 en el resto).
+3. Con el anfitrión y **al menos 1 amigo**, el anfitrión ya puede pulsar **EMPEZAR** (no hace falta llenar la sala) y se elige la arena:
    - **Elige el anfitrión:** todos ven su puntero y la arena que va mirando, en vivo.
    - **Votación:** cada uno deja su sello en la arena que quiere; gana la más votada y, si hay empate, se sortea entre las empatadas.
-4. Cada uno elige su luchador y a pelear.
+4. **Cada uno elige su casilla** y su luchador. Las casillas libres se llenan con **CPU** (con su dificultad), y cuando todas están listas el anfitrión empieza la pelea.
+
+**Reglas de la sala**
+
+- **Solo el anfitrión** pone CPU, empieza la pelea, puede **✕ QUITAR** a cualquiera de su casilla y **🚫 EXPULSAR** a un amigo de la sala. Un invitado solo puede quitarse a sí mismo (por ejemplo, si se va un momento: lo cambiáis por una CPU y vuelve después).
+- El anfitrión es el único que tiene que pelear sí o sí. Un invitado sin casilla **mira la pelea** en vivo.
+- Si un amigo **abandona a mitad de la pelea**, sale un aviso y su luchador explota y pierde todas sus vidas: los demás siguen jugando.
+- Si se van **todos los invitados**, la sala se cierra (en plena pelea, al terminarla). Si se va **el anfitrión**, la sala se cierra al momento para todos.
+- Una CPU TinyME lleva el TinyME del anfitrión; cada amigo que elige TinyME lleva el suyo.
 
 La conexión va directa entre vuestros navegadores (WebRTC con [PeerJS](https://peerjs.com/)): no hay servidor del juego ni cuentas. Pon tu nombre en el recuadro de arriba a la derecha para que tus amigos sepan quién eres.
 
@@ -286,7 +294,7 @@ js/stages/          un archivo por arena
 js/items/           armas, lanzables y poderes
 js/modes/           práctica y tutorial
 docs/TINYME.md      diseño de los TinyME (reglas, estilos, código del disfraz)
-pruebas/            pruebas de los TinyME (local, en línea y test de oro)
+pruebas/            pruebas: TinyME (local, en línea y test de oro) y la sala en línea (test_sala.html)
 ```
 
 ---

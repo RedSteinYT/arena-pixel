@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba de la SALA en línea · Arena Píxel</title>
+<style>
+  body { background: #14121f; color: #e8e4ff; font: 14px/1.5 monospace; margin: 16px; }
+  h1 { font-size: 18px; color: #ffd84a; }
+  #log div { white-space: pre-wrap; }
+  .ok { color: #7dffa0; } .bad { color: #ff6b6b; font-weight: bold; } .info { color: #9a94c0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; } .row div { text-align: center; color: #9a94c0; }
+  iframe { width: 384px; height: 216px; border: 1px solid #333; display: block; }
+</style>
+</head>
+<body>
+<h1>Prueba de la sala en línea (3 juegos conectados por PeerJS de verdad)</h1>
+<p class="info">Anfitrión + 2 invitados (Ana y Beto). Casillas a elección, QUITAR, EXPULSAR, CPU, espectador, abandonos y cierres de sala.
+Necesita internet (el servicio de salas de PeerJS). Sin sonido.</p>
+<div class="row"><div>ANFITRIÓN<iframe id="h" src="../index.html?host"></iframe></div><div>ANA<iframe id="c1" src="../index.html?guest1"></iframe></div><div>BETO<iframe id="c2" src="../index.html?guest2"></iframe></div></div>
+<div id="log"></div>
+<script>
+'use strict';
+const log = (t, cls = 'info') => { const d = document.createElement('div'); d.className = cls; d.textContent = t; document.getElementById('log').appendChild(d); console.log(t); };
+const sleep = ms => new Promise(r => { const t0 = performance.now(), ch = new MessageChannel(); ch.port1.onmessage = () => { if (performance.now() - t0 >= ms) r(); else ch.port2.postMessage(0); }; ch.port2.postMessage(0); });
+const until = async (fn, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(100); } throw new Error('tiempo agotado esperando: ' + what); };
+const X = w => w.__X || (w.__X = w.eval('({ Net, Select, Sfx, TinyMine, TinyCode, get game() { return game; }, get screen() { return screen; } })'));
+const H = document.getElementById('h').contentWindow;
+const A = document.getElementById('c1').contentWindow, B = document.getElementById('c2').contentWindow;
+let bad = 0, ok = 0;
+const check = (cond, msg) => { if (cond) { ok++; log('✓ ' + msg, 'ok'); } else { bad++; log('✗ ' + msg, 'bad'); } return cond; };
+window.RESULT = null;
+function pace(w) {
+  w.eval(`(function () {
+    const ch = new MessageChannel(), q = new Set(); let last = performance.now();
+    ch.port1.onmessage = () => { const now = performance.now(); if (now - last >= 16.6 && q.size) { last = now; const cbs = [...q]; q.clear(); for (const c of cbs) c(now); } ch.port2.postMessage(0); };
+    window.requestAnimationFrame = cb => { q.add(cb); return 1; };
+    ch.port2.postMessage(0); requestAnimationFrame(frame);
+  })()`);
+}
+const HX = () => X(H), AX = () => X(A), BX = () => X(B);
+const slots = () => HX().Select.state.slots.slice(0, HX().Select.MODES[HX().Select.state.mode].cap);
+const slotOf = dev => slots().findIndex(s => s && s.dev === dev);
+const mine = w => X(w).Select.state.slots.findIndex(s => s && s.mine);
+const notice = w => w.document.querySelector('#netNotice.on b') ? w.document.querySelector('#netNotice b').textContent : '';
+const note = w => w.document.querySelector('#netNote.on') ? w.document.querySelector('#netNote').textContent : '';
+const peers = () => Object.keys(HX().Net._test.peers());
+let devA = null, devB = null;
+
+async function openRoom(mode) {
+  HX().Select.state.mode = mode; HX().Select.state.arenaVote = false;
+  HX().Net.create();
+  return until(() => HX().Net.isHost && HX().Net.code, 20000, 'la sala');
+}
+async function enter(w, room) {
+  const before = new Set(peers());
+  X(w).Net.joinCode(room);
+  const pid = await until(() => { const P = HX().Net._test.peers(); return Object.keys(P).find(k => !before.has(k) && P[k].st && P[k].st.open); }, 25000, 'que entre un invitado');
+  return 'net:' + pid;
+}
+async function toChars(stage = 'hielo') {
+  H.document.getElementById('oGo').click();
+  await until(() => HX().Select.screen === 'stage', 5000, 'la pantalla de arenas');
+  HX().Select._test.act('stage:' + stage);
+  await until(() => HX().Select.screen === 'chars', 5000, 'la selección del anfitrión');
+}
+
+async function main() {
+  await until(() => [H, A, B].every(w => w.startFight && w.tinyPixelHash), 20000, 'que carguen los juegos');
+  for (const w of [H, A, B]) { pace(w); try { X(w).Sfx.output().disconnect(); } catch (e) {} }
+  const codeH = HX().TinyCode.encode(H.tinyRandomOutfit(() => 0.37)); HX().TinyMine.code = () => codeH;
+  AX().Net.setNick('Ana'); BX().Net.setNick('Beto');
+
+  // ---------- 1. sala para 3: con 1 invitado ya se puede empezar ----------
+  log('— 1. Sala para 3 (Triple amenaza)');
+  const room = await openRoom('3ffa');
+  check(H.document.getElementById('oGo').disabled, 'sin invitados, EMPEZAR está desactivado');
+  devA = await enter(A, room);
+  await until(() => !H.document.getElementById('oGo').disabled, 3000, 'EMPEZAR activo').catch(() => {});
+  check(!H.document.getElementById('oGo').disabled, 'con anfitrión + 1 invitado (sala no llena), EMPEZAR ya está activo');
+  devB = await enter(B, room);
+
+  // ---------- 2. nadie entra solo en una casilla ----------
+  log('— 2. Selección de luchadores');
+  await toChars();
+  await until(() => [A, B].every(w => X(w).Select.screen === 'chars' && X(w).Select.state.remote), 10000, 'que los invitados lleguen a la selección');
+  await sleep(500);
+  check(slots().every(s => !s), 'al empezar, todas las casillas están vacías (nadie entra solo, tampoco los invitados)');
+  check(mine(A) < 0 && mine(B) < 0, 'los invitados no tienen casilla hasta que la eligen');
+
+  // ---------- 3. cada uno elige su casilla ----------
+  HX().Select._test.act('char:redstein');
+  AX().Select._test.act('char:brisa');
+  await until(() => slotOf(devA) >= 0 && mine(A) >= 0, 5000, 'que Ana tenga casilla');
+  check(slots()[0] && slots()[0].dev === 'kb1' && slots()[0].char === 'redstein', 'el anfitrión eligió su casilla (J1, RedStein)');
+  check(slots()[slotOf(devA)].char === 'brisa' && slots()[slotOf(devA)].locked, 'Ana pidió casilla eligiendo a Brisa y quedó lista');
+
+  // ---------- 4. QUITAR: el invitado solo puede quitarse a sí mismo ----------
+  const iA = slotOf(devA);
+  AX().Select._test.act('remove:0');                                       // intenta quitar al anfitrión
+  await sleep(600);
+  check(slots()[0] && slots()[0].dev === 'kb1', 'Ana NO puede quitar al anfitrión de su casilla');
+  check(!!A.document.querySelector('#charScr .cpanel.mine .pquit') && !A.document.querySelector('#charScr .cpanel:not(.mine) .pquit'), 'Ana ve ✕ QUITAR solo en su propio panel');
+  AX().Select._test.act('remove:' + iA);
+  await until(() => slotOf(devA) < 0 && mine(A) < 0, 5000, 'que Ana deje su casilla');
+  check(true, 'Ana se quitó de su casilla ella misma');
+  AX().Select._test.act('panel:2');
+  await until(() => slotOf(devA) === 2 && mine(A) === 2, 5000, 'que Ana vuelva (panel 3)');
+  check(true, 'Ana volvió eligiendo el panel 3');
+
+  // ---------- 5. QUITAR del anfitrión ya no expulsa ----------
+  HX().Select._test.act('remove:2');
+  await until(() => slotOf(devA) < 0 && mine(A) < 0, 5000, 'que el anfitrión quite a Ana');
+  check(peers().length === 2, 'el anfitrión quitó a Ana de la casilla, pero sigue en la sala');
+  AX().Select._test.act('char:brisa');
+  await until(() => slotOf(devA) >= 0, 5000, 'que Ana elija otra vez').catch(() => {});
+  check(slotOf(devA) >= 0, 'después de QUITAR, Ana puede volver a elegir casilla');
+  check(!!H.document.querySelector(`#charScr .cpanel:nth-child(${slotOf(devA) + 1}) .pkick`), 'el anfitrión ve 🚫 EXPULSAR junto a QUITAR en el panel de Ana');
+  check(!A.document.querySelector('#charScr .pkick'), 'Ana no ve ningún botón de expulsar');
+
+  // ---------- 6. CPU: solo el anfitrión; con dificultad; si es TinyME, el del anfitrión ----------
+  const free = slots().findIndex(s => !s);
+  BX().Select._test.act('addcpu:' + free);
+  await sleep(500);
+  check(!slots()[free], 'Beto (invitado) no puede añadir CPU');
+  check(!B.document.querySelector('#charScr [data-act^="addcpu"]') || getComputedStyle(B.document.querySelector('#charScr [data-act^="addcpu"]').closest('.prow')).display === 'none', 'los invitados no ven + AÑADIR CPU');
+  HX().Select._test.act('addcpu:' + free);
+  HX().Select._test.act('char:tinyme_pillo');
+  check(slots()[free].type === 'cpu' && !slots()[free].locked && !!H.document.querySelector('.plevels'), 'el anfitrión añade una CPU y elige su luchador: sale la DIFICULTAD');
+  HX().Select._test.act(`level:${free}:hard`);
+  check(slots()[free].locked && slots()[free].level === 'hard', 'la CPU queda lista en DIFÍCIL');
+  await until(() => { const s = AX().Select.state.slots[free]; return s && s.type === 'cpu' && s.locked; }, 5000, 'que Ana vea la CPU');
+  check(AX().Select.state.slots[free].tiny === codeH, 'la CPU TinyME lleva el TinyME del anfitrión (y así la ven los invitados)');
+  check(HX().Select._test.ready().ok, 'casillas llenas (anfitrión, Ana y CPU) con Beto sin casilla: ya se puede pelear');
+  await until(() => AX().Select._test.ready().ok, 3000, 'Ana: todos listos').catch(() => {});
+  check(/ESPERANDO A QUE EL ANFITRIÓN/.test(A.document.getElementById('readyBar').textContent), 'a los invitados les dice que espera a que el anfitrión empiece');
+  AX().Select._test.act('fight');
+  await sleep(500);
+  check(!AX().game && HX().Select.screen === 'chars', 'un invitado no puede empezar la pelea');
+
+  // ---------- 7. la pelea: Beto mira ----------
+  log('— 3. La pelea (Beto mira)');
+  HX().Select._test.act('fight');
+  await until(() => [H, A, B].every(w => X(w).game && X(w).game.phase === 'play'), 60000, 'que empiece la pelea en los 3');
+  const G = HX().game;
+  check(G.fighters.length === 3 && !G.fighters.some(f => f.device === devB), 'pelean 3 (anfitrión, Ana y la CPU); Beto no tiene luchador');
+  check(B.document.getElementById('specTag').classList.contains('on') && !A.document.getElementById('specTag').classList.contains('on'), 'a Beto le sale «ESTÁS MIRANDO LA PELEA» (a Ana no)');
+  check(BX().game.fighters.length === 3, 'Beto ve la pelea en vivo');
+  await sleep(1500);
+
+  // ---------- 8. Ana se va a mitad de la pelea ----------
+  const fA = G.fighters.find(f => f.device === devA);
+  AX().Net.leave();
+  await until(() => fA.out, 8000, 'que el luchador de Ana explote');
+  check(fA.out && fA.stocks === 0, 'el luchador de Ana explota y pierde todas sus vidas de golpe');
+  await until(() => note(H) && note(B), 5000, 'el aviso del abandono').catch(() => {});
+  check(/Ana abandonó la partida a mitad de la pelea/.test(note(H)), 'el anfitrión ve el aviso: «' + note(H) + '»');
+  check(/Ana abandonó la partida a mitad de la pelea/.test(note(B)), 'Beto también ve el aviso');
+  await sleep(800);
+  check(HX().game === G && G.phase === 'play', 'la pelea sigue (anfitrión contra la CPU)');
+
+  // ---------- 9. volver a la selección y EXPULSAR a Beto (el último invitado) ----------
+  log('— 4. Expulsar');
+  H.document.getElementById('bQuit').click();
+  await until(() => BX().Select.screen === 'chars' && HX().Select.screen === 'chars', 10000, 'volver a la selección');
+  check(peers().length === 1, 'con Beto todavía en la sala, el anfitrión sigue en su sala');
+  BX().Select._test.act('char:runa');
+  await until(() => slotOf(devB) >= 0, 5000, 'que Beto elija');
+  HX().Select._test.act('kick:' + slotOf(devB));
+  await until(() => BX().screen === 'title', 8000, 'que Beto vuelva a la portada');
+  check(/El anfitrión te sacó de la sala/.test(notice(B)), 'Beto vuelve a la portada con «' + notice(B) + '»');
+  await until(() => HX().screen === 'title', 8000, 'que se cierre la sala del anfitrión');
+  check(/Sala cerrada\. Todos tus invitados se fueron/.test(notice(H)), 'sin invitados, la sala se cierra: «' + notice(H) + '»');
+
+  // ---------- 10. el anfitrión se retira ----------
+  log('— 5. El anfitrión se retira');
+  const room2 = await openRoom('1v1');
+  devA = await enter(A, room2);
+  await sleep(500);
+  HX().Net.leave();
+  await until(() => AX().screen === 'title', 10000, 'que Ana vuelva a la portada');
+  check(/Sala cerrada\. El anfitrión se retiró/.test(notice(A)), 'Ana vuelve a la portada con «' + notice(A) + '»');
+
+  // ---------- 11. todos los invitados se van en plena pelea ----------
+  log('— 6. Todos los invitados se van en plena pelea');
+  const room3 = await openRoom('1v1');
+  devA = await enter(A, room3);
+  await toChars('cielo');
+  await until(() => AX().Select.screen === 'chars', 10000, 'Ana en la selección');
+  HX().Select._test.act('char:coloso'); AX().Select._test.act('char:runa');
+  await until(() => HX().Select._test.ready().ok, 5000, 'todos listos');
+  HX().Select._test.act('fight');
+  await until(() => HX().game && HX().game.phase === 'play' && AX().game && AX().game.phase === 'play', 60000, 'la pelea');
+  await sleep(1000);
+  AX().Net.leave();
+  await until(() => HX().screen === 'results', 30000, 'los resultados');
+  check(HX().game.fighters.find(f => f.device === 'kb1').out === false, 'gana el anfitrión (el último que queda)');
+  check(HX().screen === 'results', 'la pelea termina y salen los resultados');
+  H.document.getElementById('bLobby').click();
+  await until(() => HX().screen === 'title', 8000, 'que se cierre la sala');
+  check(/Sala cerrada\. Todos tus invitados se fueron/.test(notice(H)), 'al salir de los resultados: «' + notice(H) + '»');
+
+  log(`${bad ? '✗' : '✓'} ${ok} comprobaciones bien, ${bad} mal`, bad ? 'bad' : 'ok');
+  window.RESULT = { ok, bad };
+}
+let loaded = 0;
+const go = () => { if (++loaded === 3) main().catch(e => { log('✗ ' + e.message, 'bad'); window.RESULT = { ok, bad: bad + 1 }; }); };
+for (const id of ['h', 'c1', 'c2']) document.getElementById(id).onload = go;
+</script>
+</body>
+</html>

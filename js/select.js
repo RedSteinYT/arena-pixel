@@ -203,9 +203,11 @@ const Select = (() => {
         head = `<span class="ptag">${who}</span><span class="pdev">${dev}</span>`
           + (carrier && !s.locked ? `<span class="pcarry" title="La está editando ${info_(carrier).label}">✎ ${info_(carrier).label}</span>` : '');
         // botones arriba, dentro del espacio del luchador (no apretados en la cabecera)
-        const tools = (s.type === 'cpu' && s.locked ? `<span class="plvl" data-act="relevel:${i}">⚙ DIFICULTAD</span>` : '')   // solo si ya está elegida (si no, no hay nada que cambiar)
-          + `<span class="pquit" data-act="remove:${i}">✕ QUITAR</span>`;
-        stage = `<canvas class="pfig"></canvas><div class="ptools">${S.remote ? '' : tools}</div>`;
+        const tools = S.remote ? (s.mine ? `<span class="pquit" data-act="remove:${i}">✕ QUITAR</span>` : '')   // invitado: solo puede quitarse a sí mismo
+          : (s.type === 'cpu' && s.locked ? `<span class="plvl" data-act="relevel:${i}">⚙ DIFICULTAD</span>` : '')   // solo si ya está elegida (si no, no hay nada que cambiar)
+          + `<span class="pquit" data-act="remove:${i}">✕ QUITAR</span>`
+          + (Net.isHost && s.type === 'human' && s.dev.startsWith('net:') ? `<span class="pquit pkick" data-act="kick:${i}" title="Expulsar de la sala">🚫</span>` : '');
+        stage = `<canvas class="pfig"></canvas><div class="ptools">${tools}</div>`;
         info = `<div class="pname">${ch.name.toUpperCase()}<small>${ch.role}</small></div>`;
         if (isTiny(s.char) && (!S.remote || s.mine)) info += styleRow(i, s);
         if (s.type === 'cpu') {
@@ -227,7 +229,7 @@ const Select = (() => {
     const r = ready();
     $('readyBar').classList.toggle('on', r.ok);
     $('readyBar').textContent = S.remote ? '¡TODOS LISTOS! · ESPERANDO A QUE EL ANFITRIÓN EMPIECE' : '¡LISTOS PARA PELEAR! · PULSA START / ENTER O HAZ CLIC AQUÍ';
-    $('cMsg').textContent = r.ok ? '' : r.msg;
+    $('cMsg').textContent = S.remote && mySlot() < 0 ? 'Pulsa ATACAR o elige un panel libre para pelear · si no, mirarás la pelea' : r.ok ? '' : r.msg;
     $('charScr').classList.toggle('remote', !!S.remote);
   }
   const info_ = dev => info(dev);
@@ -340,6 +342,9 @@ const Select = (() => {
       const t = [0, 0]; for (let i = 0; i < m.cap; i++) t[slotTeam(i)]++;
       if (!t[0] || !t[1]) return { ok: false, msg: 'Cada equipo necesita al menos un luchador' };
     }
+    // en línea, el anfitrión es el único que tiene que pelear sí o sí (los invitados pueden quedarse mirando)
+    const hostIn = s => s && s.type === 'human' && (S.remote ? s.dev === 'net:host' : !s.dev.startsWith('net:'));
+    if ((Net.isHost || S.remote) && !S.slots.slice(0, m.cap).some(hostIn)) return { ok: false, msg: 'El anfitrión tiene que elegir su luchador' };
     return { ok: true };
   }
   function freeSlot() { for (let i = 0; i < mode().cap; i++) if (!S.slots[i]) return i; return -1; }
@@ -454,7 +459,18 @@ const Select = (() => {
     if (S.screen === 'chars' && S.remote) {
       if (a === 'back') { Net.leave(); return; }               // VOLVER = salir de la sala
       if (a === 'controls') return openControls();
-      const i = mySlot(), s = S.slots[i]; if (!s || !a) return;
+      const i = mySlot(), s = S.slots[i];
+      // sin casilla: atacar en vacío, un panel libre o un retrato = pedirle una casilla al anfitrión
+      if (!s) {
+        if (!a) Net.sendSlot({ join: -1 });
+        else if (a.startsWith('panel:') && !S.slots[+a.slice(6)]) Net.sendSlot({ join: +a.slice(6) });
+        else if (a.startsWith('char:')) Net.sendSlot({ join: -1, char: a.slice(5) });
+        else return;
+        Sfx.join(); return;
+      }
+      if (!a) return;
+      if (a === 'remove:' + i) { Net.sendSlot({ leave: true }); Sfx.blip(); return; }               // dejar su casilla (p. ej. para ir al baño)
+      if (a.startsWith('panel:') && !S.slots[+a.slice(6)]) { Net.sendSlot({ join: +a.slice(6) }); Sfx.join(); return; }   // cambiarse a otro panel libre
       if (a.startsWith('style:')) { cycleStyle(s, +a.split(':')[2]); pushMine(); renderPanels(); return; }
       if (a.startsWith('char:')) {
         const id = withStyle(s, a.slice(5));
@@ -509,6 +525,7 @@ const Select = (() => {
       } else if (kind === 'lock') {
         const s = S.slots[i]; if (s) { s.locked = true; if (c.carry === i) c.carry = -1; for (const d in S.cur) if (S.cur[d].carry === i) S.cur[d].carry = -1; Sfx.join(); }
       } else if (kind === 'remove') removeSlot(i);
+      else if (kind === 'kick') { const s = S.slots[i]; if (s && s.dev && s.dev.startsWith('net:')) { removeSlot(i); Net.expel(s.dev); } }
       else if (kind === 'team') { const s = S.slots[i]; if (s) { s.team = 1 - slotTeam(i); Sfx.blip(); } }
       renderPanels();
     }
@@ -572,7 +589,7 @@ const Select = (() => {
   function openChars(keep = false) {
     S.remote = null;
     if (!keep) { S.slots = [null, null, null, null]; S.cur = {}; }      // entrada normal: empieza vacía
-    if (Net.isHost) for (const d of Net.peerDevs()) if (!S.slots.some(x => x && x.dev === d)) join(d);
+    // en línea nadie entra solo en una casilla: cada uno elige la suya (el anfitrión también)
     for (let i = mode().cap; i < 4; i++) if (S.slots[i]) removeSlot(i);
     go('charScr');
     const st = S.stage === 'random' ? 'ARENA ALEATORIA' : STAGES[S.stage].name.toUpperCase();
@@ -617,15 +634,11 @@ const Select = (() => {
   // ============================================================
   const mySlot = () => S.slots.findIndex(x => x && x.mine);
   // Código del TinyME de cada panel (docs/TINYME.md §10): el tuyo en este navegador, el del amigo en línea,
-  // y para una CPU en línea uno al azar (lo decide el anfitrión y viaja con la selección)
+  // y las CPU siempre llevan el de este navegador (en línea solo el anfitrión pone CPU: llevan el suyo)
   function slotTiny(s) {
     if (!s) return null;
     if (S.remote) return s.mine ? TinyMine.code() : s.tiny || null;
-    if (s.type === 'cpu') {
-      if (!Net.online) return TinyMine.code();
-      if (!s.tinyRand) s.tinyRand = TinyCode.encode(tinyRandomOutfit());
-      return s.tinyRand;
-    }
+    if (s.type === 'cpu') return TinyMine.code();
     if (s.dev && s.dev.startsWith('net:')) return Net.tinyOf(s.dev);
     return TinyMine.code();
   }
@@ -653,6 +666,18 @@ const Select = (() => {
   function netJoin(dev) { if (S.screen !== 'chars' || S.slots.some(x => x && x.dev === dev)) return; join(dev); renderPanels(); }
   function netLeave(dev) { const i = S.slots.findIndex(x => x && x.dev === dev); if (i >= 0) { removeSlot(i); if (S.screen === 'chars') renderPanels(); } }
   function netSlot(dev, d) {
+    if (S.screen !== 'chars') return;
+    if (d.leave) return netLeave(dev);
+    if (typeof d.join === 'number') {
+      const c = cs(dev), at = d.join | 0, char = d.char === 'random' || CHARACTERS[d.char] ? d.char : null;
+      if (c.slot < 0) { if (join(dev, char, at) >= 0) renderPanels(); }
+      else if (at >= 0 && at < mode().cap && !S.slots[at]) {                    // ya tenía casilla: se cambia a ese panel libre
+        const me = S.slots[c.slot]; S.slots[c.slot] = null; S.slots[at] = me; c.slot = at;
+        if (mode().teams) me.team = at < 2 ? 0 : 1;
+        Sfx.join(); renderPanels();
+      }
+      return;
+    }
     const s = S.slots.find(x => x && x.dev === dev); if (!s) return;
     const before = JSON.stringify([s.char, s.locked, s.team]);
     if (d.char === 'random' || CHARACTERS[d.char]) s.char = d.char;
@@ -809,5 +834,6 @@ const Select = (() => {
     stageState, remoteStage, netVote,
     openOnlineSetup() { S.onlineSetup = true; openMode(); },
     refresh() { if (S.screen === 'chars') renderPanels(); },
-    reattach() { if (S.screen) attach(S.screen); } };
+    reattach() { if (S.screen) attach(S.screen); },
+    _test: { act: (a, dev = 'kb1') => act(dev, null, a), ready } };   // (para pruebas/test_sala.html)
 })();

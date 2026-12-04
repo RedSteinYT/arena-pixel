@@ -378,8 +378,9 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   disfraz**. Cada uno puede escoger **su propio estilo**: el estilo se elige en la selección de
   personaje para cada pelea y no forma parte del disfraz.
 - **CPU local:** si una CPU elige TinyME, lleva el disfraz de ese navegador; su estilo sale al azar.
-- **CPU en línea** (si alguna vez existe): disfraz y estilo al azar con **semilla compartida** de la
-  sala, para que todas las pantallas vean lo mismo.
+- **CPU en línea:** solo el anfitrión puede poner CPU, así que una CPU TinyME lleva **el TinyME del
+  anfitrión** (su código viaja con la selección, como el de cualquier jugador). Ya no hace falta azar
+  con semilla.
 - **Jugador en línea:** lleva el disfraz de **su** navegador; su código viaja a los demás al entrar a
   la sala (ver §7).
 - **Vistas previas con bots** (fondo del menú de inicio y selección de arena): **no salen TinyMEs**.

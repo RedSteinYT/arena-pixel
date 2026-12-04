@@ -414,7 +414,7 @@
   .panel button.go { background: linear-gradient(180deg, #ff5a4a, #c01c30); }
   .panel button:hover, .panel button.focus { filter: brightness(1.25); outline: none; }
   /* ---------- en línea ---------- */
-  #charScr.remote .pquit, #charScr.remote .prow, #charScr.remote .pjoin b { display: none; }
+  #charScr.remote .prow { display: none; }                          /* invitado: sin AÑADIR CPU */
   #charScr.remote .cpanel.mine .prow.teamrow, #charScr.remote .cpanel.mine .prow.stylerow { display: flex; }
   /* TinyME: elegir el estilo de pelea en el propio panel */
   .stylerow { align-items: stretch; flex-wrap: nowrap; margin-top: .35em; gap: .35em; }
@@ -497,6 +497,25 @@
     font-size: clamp(8px, 1cqw, 16px); color: #fff; background: #120d24; border: .25em solid var(--gold); padding: .7em 1.2em; white-space: nowrap;
     box-shadow: 0 .3em 0 rgba(0,0,0,.5); transition: opacity .25s, transform .25s; }
   #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  /* en línea: expulsar (solo el anfitrión) */
+  .ptools .pkick { padding: .45em .7em; background: linear-gradient(180deg, #3a3450, #1a1428); box-shadow: inset 0 0 0 .18em #ff5a4a; }
+  /* en línea: la sala se cerró / te sacaron (en la portada) */
+  #netNotice { position: absolute; left: 50%; top: 16%; z-index: 90; transform: translate(-50%, -30%); opacity: 0; pointer-events: none; cursor: pointer;
+    font-size: clamp(9px, 1.15cqw, 18px); color: #fff; text-align: center; background: linear-gradient(180deg, #2a1d52, #120d24);
+    border: .28em solid #ff5a4a; padding: 1em 1.6em .9em; box-shadow: 0 .4em 0 rgba(0,0,0,.55), 0 0 2em rgba(255,90,74,.35); transition: opacity .3s, transform .3s, visibility .3s; visibility: hidden; }
+  #netNotice.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; visibility: visible; }
+  #netNotice i { display: block; font-style: normal; font-size: 1.6em; margin-bottom: .35em; }
+  #netNotice b { display: block; color: var(--gold); line-height: 1.5; }
+  #netNotice small { display: block; margin-top: .7em; font-size: .6em; color: #9a90c8; }
+  /* en línea: alguien abandonó la pelea (arriba a la derecha) */
+  #netNote { position: absolute; right: 2%; top: 13%; z-index: 70; max-width: 34%; opacity: 0; transform: translateX(30%); pointer-events: none;
+    font-size: clamp(7px, .85cqw, 14px); line-height: 1.5; color: #fff; background: rgba(18,13,36,.92); border-left: .4em solid #ff5a4a;
+    padding: .7em 1em; box-shadow: 0 .3em 0 rgba(0,0,0,.45); transition: opacity .3s, transform .3s; }
+  #netNote.on { opacity: 1; transform: none; }
+  /* en línea: invitado sin casilla, mirando la pelea */
+  #specTag { position: absolute; left: 50%; top: 1.5%; z-index: 70; transform: translateX(-50%); display: none; pointer-events: none;
+    font-size: clamp(7px, .8cqw, 13px); color: #fff; background: rgba(18,13,36,.85); border: .2em solid #5aa0ff; padding: .45em .9em; }
+  #specTag.on { display: block; }
   #nickBox { position: absolute; top: 3.5%; right: 2.5%; display: flex; flex-direction: column; gap: .35em; z-index: 5;
     font-size: clamp(7px, .95cqw, 15px); padding: .7em 2.4em .7em 1em; cursor: text;
     background: linear-gradient(135deg, rgba(40,28,90,.85), rgba(18,13,36,.85)); border: .2em solid #6c5aff;
@@ -969,6 +988,9 @@
   <div id="cursors"></div>
   <div id="crtLayer" aria-hidden="true"></div>
   <div id="toast"></div>
+  <div id="netNotice"><i>📡</i><b></b><small>clic para cerrar</small></div>
+  <div id="netNote"></div>
+  <div id="specTag">👁 ESTÁS MIRANDO LA PELEA</div>
 </div>
 
 <script src="js/core.js"></script>

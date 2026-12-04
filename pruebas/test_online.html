@@ -160,7 +160,7 @@ async function main() {
   // ---------- 3. una ronda ----------
   async function round(rd) {
     const n = rd.players.length, cpuCodes = {};
-    const outfitOf = (pl, i) => pl.who === 'H' ? HX.TinyMine.code() : pl.who === 'CPU' ? (cpuCodes[i] = H.TT.randCode(4444 + i)) : HX.Net.tinyOf(G[pl.who].dev);
+    const outfitOf = (pl, i) => pl.who === 'H' ? HX.TinyMine.code() : pl.who === 'CPU' ? (cpuCodes[i] = HX.TinyMine.code()) : HX.Net.tinyOf(G[pl.who].dev);   // la CPU lleva el TinyME del anfitrión
     const players = rd.players.map((pl, i) => {
       const code = outfitOf(pl, i);
       return { device: pl.who === 'H' ? 'test1' : pl.who === 'CPU' ? 'cpu' : G[pl.who].dev, pal: i, team: rd.teams ? rd.teams[i] : i, char: 'tinyme_' + pl.s,
@@ -180,7 +180,7 @@ async function main() {
       const gg = gs.X.game, okO = gg.fighters.every((f, i) => f.outfit && gs.X.TinyCode.encode(f.outfit) === players[i].outfit);
       check(okO, `${tag}: el invitado ${gs.i + 1} ve los ${n} disfraces correctos`);
     }
-    if (Object.keys(cpuCodes).length) check(Object.keys(cpuCodes).every(i => cpuCodes[i] !== codeH && !G.some(g => g.code2 === cpuCodes[i])), `${tag}: la CPU lleva un disfraz al azar (no el de nadie)`);
+    if (Object.keys(cpuCodes).length) check(guests.every(gs => Object.keys(cpuCodes).every(i => gs.X.TinyCode.encode(gs.X.game.fighters[i].outfit) === codeH)), `${tag}: la CPU lleva el TinyME del anfitrión (y así la ven los invitados)`);
     await until(() => R.ults.every(x => x) && R.play > R.ultEnd + 60, 240000, 'todos los Ultimates');
     await sleep(300);
     for (const gs of guests) {
