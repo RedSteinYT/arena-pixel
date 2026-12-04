@@ -16,6 +16,7 @@ const Music = (() => {
   let moodLP = null, cineBus = null, cineVerb = null, tempoMul = 1, mood = null, drone = null, pulseT = 0, lastStab = 0;
   // eventos de arena: la canción acelera y entra una capa propia de cada evento
   let evMul = 1, evId = null, evLayer = null;
+  let hushG = null, hushed = false;                  // silencio total (corte seco) y vuelta con fundido
 
   // ---------- notas ----------
   const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -138,7 +139,7 @@ const Music = (() => {
     const comp = ac.createDynamicsCompressor();
     comp.threshold.value = -20; comp.ratio.value = 3.5; comp.attack.value = 0.01; comp.release.value = 0.2;
     userGain = ac.createGain(); userGain.gain.value = userLevel; userGain.connect(Sfx.output() || ac.destination);   // por el limitador final
-    comp.connect(userGain);
+    hushG = ac.createGain(); comp.connect(hushG).connect(userGain);   // (el Ultimate del Rockero calla la arena de golpe)
     bus = ac.createGain(); bus.gain.value = 0;
     moodLP = ac.createBiquadFilter(); moodLP.type = 'lowpass'; moodLP.frequency.value = 20000; moodLP.Q.value = 0.7;
     bus.connect(moodLP).connect(comp);                 // la canción pasa por un filtro que se cierra en las técnicas
@@ -488,6 +489,13 @@ const Music = (() => {
     setLevel(v) { userLevel = v; if (userGain) userGain.gain.setTargetAtTime(v, ac.currentTime, 0.03); },
     // estado de ánimo de la música: null · 'slow' (cámara lenta final) · 'duo' · 'ult'
     setMood(m) { setMood(m || null); },
+    // la arena se calla de golpe (on) y vuelve poco a poco (off): Ultimate del Rockero
+    hush(on) {
+      on = !!on; if (!ac || !hushG || on === hushed) return; hushed = on;
+      const t = ac.currentTime; hushG.gain.cancelScheduledValues(t);
+      if (on) { hushG.gain.setValueAtTime(hushG.gain.value, t); hushG.gain.linearRampToValueAtTime(0, t + 0.02); }
+      else hushG.gain.setTargetAtTime(1, t, 0.6);
+    },
     // evento de arena en curso (null si ninguno): cambia el tempo y añade su capa
     setEvent(id) { setEvent(id || null); },
     get mood() { return mood; },

@@ -1200,3 +1200,123 @@ function dustPuff(c, x, y, r) {
     if (dy < -r * 0.2) rect(c, x - w, y + dy, Math.max(1, w), 1, '#ece4d6');
   }
 }
+
+// ======================= TinyME · Rockero: CONCIERTO FINAL =======================
+//  Guitarrazo. Si acierta: la música de la arena se calla de golpe, se apaga todo, se encienden
+//  reflectores, suben dos torres de altavoces y el Rockero toca un solo que lanza ondas contra el rival;
+//  remata con un salto y el último acorde, y termina de rodillas con la guitarra en alto.
+//  (El solo son efectos de sonido: respetan el volumen de efectos y llegan a los invitados en línea.)
+DUO_ANIMS['ult:tinyme_rockero'] = {
+  name: 'CONCIERTO FINAL', len: 236,
+  MEL: [0, 2, 3, 4, 5, 4, 3, 5, 6, 7, 8, 7, 6, 8, 9, 10, 9, 8, 9, 10],       // el solo (grados de la pentatónica de mi menor)
+  PENTA: [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24],
+  setup(g, D) {
+    const a = D.a, v = D.v, P = D.plat || STAGE.main;
+    D.side = sgn(v.x - a.x) || a.dir;
+    const s = D.side, wide = P.x2 - P.x1 > 120;
+    D.vx = Math.round(wide ? clamp(v.x, P.x1 + 50, P.x2 - 50) : (P.x1 + P.x2) / 2 + s * 18);
+    D.ax = Math.round(clamp(D.vx - s * 38, P.x1 + 5, P.x2 - 5));
+    D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x; D.px1 = P.x1; D.px2 = P.x2;
+    D.sp = [Math.round(D.ax - s * 30), Math.round(D.vx + s * 34)];            // las dos torres de altavoces
+    D.waves = []; D.notes = []; D.dark = 0; D.hush = 1;
+    D.focus = { x: (D.ax + D.vx) / 2, y: D.gy - 44, z: 1.75 };
+  },
+  step(g, D, t) {
+    const a = D.a, v = D.v, gy = D.gy, s = D.side, art = CHARACTERS.tinyme_rockero.art;
+    D.dark = t < 6 ? t / 6 : t >= 196 ? Math.max(0, 1 - (t - 196) / 20) : 1;
+    D.hush = t < 200 ? 1 : 0;                                                  // la arena calla… y vuelve
+    // el rival: aturdido; el solo lo va empujando y el último acorde lo echa atrás
+    let vx = D.vx;
+    if (t < 10) vx = dLerp(D.vx0, D.vx, dEase(t / 10));
+    else if (t < 166) vx = D.vx + s * Math.min(8, Math.max(0, t - 50) * 0.08) + (D.jolt && t - D.jolt < 3 ? s * 2 : 0);
+    else vx = D.vx + s * (8 + 20 * dEase(Math.min(1, (t - 166) / 14)));
+    vx = clamp(vx, D.px1 + 4, D.px2 - 4);
+    duoPlace(v, vx, t < 10 ? dLerp(D.vy0, gy, dEase(t / 10)) : gy, -s); duoStand(v, 'hitstun');
+    // el Rockero
+    if (t < 10) { duoPlace(a, dLerp(D.ax0, D.ax, dEase(t / 10)), gy, s); duoPose(a, 'rubyUlt', 'rec', t / 10); }
+    else if (t < 50) { duoPlace(a, D.ax, gy, s); duoStand(a); a.animT = t; }
+    else if (t < 150) { duoPlace(a, D.ax, gy, s); a._ultK = t < 84 ? 0 : t < 118 ? 1 : 2; a._ultS = (t >> 1) % 2; duoPose(a, 'ultSolo', 'act'); }
+    else if (t < 166) { const k = (t - 150) / 16; duoPlace(a, D.ax + s * 10 * k, gy - Math.sin(k * Math.PI) * 36, s); duoPose(a, 'ultJump', 'act'); }
+    else { duoPlace(a, D.ax + s * 10, gy, s); a._ultK = (t >> 4) % 2; duoPose(a, 'ultKneel', 'act'); }
+    // luces y altavoces
+    if (t === 0) Sfx.powerDown();
+    if (t === 10 || t === 18) Sfx.spotOn();
+    if (t === 26) { Sfx.slam(); g.shake = Math.max(g.shake, 3); }
+    if (t === 44) Sfx.feedback();
+    // EL SOLO: una nota cada 5 frames; ondas desde la guitarra y desde los altavoces
+    if (t >= 50 && t < 150) {
+      if ((t - 50) % 5 === 0) {
+        const i = (t - 50) / 5, m = this.PENTA[this.MEL[i]], last = i === this.MEL.length - 1;
+        Sfx.gtrNote(329.6 * Math.pow(2, m / 12), last ? 0.45 : i % 4 === 3 ? 0.22 : 0.13);
+      }
+      const gx = a.x + s * 8, gyy = gy - 16;
+      if ((t - 50) % 10 === 0) D.waves.push({ x: gx, y: gyy, s, t0: t, col: (t >> 3) % 2 ? art.NEON.c : art.NEON.p, to: v.x });
+      if ((t - 50) % 15 === 0) for (const [k, x] of D.sp.entries()) { const ss = sgn(v.x - x) || s; D.waves.push({ x: x + ss * 8, y: gy - 26, s: ss, t0: t, col: art.NEON.y, to: v.x, big: 1 }); }
+      if ((t - 50) % 6 === 0) D.notes.push({ x: gx, y: gyy - 8, vx: s * (0.2 + ((t * 7) % 5) * 0.08), vy: -0.7 - ((t * 3) % 4) * 0.12, t0: t, col: [art.NEON.c, art.NEON.p, art.NEON.y][(t / 6 | 0) % 3] });
+    }
+    for (const w of D.waves) if (!w.hit && Math.abs(w.x + w.s * (t - w.t0) * 4 - w.to) < 4) {   // la onda llega: ¡zas!
+      w.hit = 1; D.jolt = t;
+      if (w.big) { Sfx.hit(5); g.shake = Math.max(g.shake, 2); v.flash = 2; }
+      duoRadial(g, v.x, v.y - v.S.hh * 0.5, 5, [w.col, '#ffffff'], 1.6, 'spark', 14);
+    }
+    D.waves = D.waves.filter(w => t - w.t0 < 40);
+    for (const n of D.notes) { n.x += n.vx; n.y += n.vy; n.vy *= 0.985; }
+    D.notes = D.notes.filter(n => t - n.t0 < 46);
+    if (t === 150) Sfx.whoosh();
+    if (t === 166) {                                                          // ¡EL ÚLTIMO ACORDE!
+      D.flash = 9; g.shake = 16; v.flash = 6; D.chordT = t;
+      Sfx.powerChord(2, 73.4); Sfx.boom(); Sfx.crowd();
+      duoRadial(g, a.x + s * 10, gy - 18, 28, [art.NEON.y, art.NEON.c, art.NEON.p, '#ffffff'], 3.2);
+      for (let i = 0; i < 4; i++) g.burst(a.x + s * (10 + i * 8), gy, 3, 'dust');
+    }
+    if (t === 182 || t === 206) Sfx.crowd();
+  },
+  draw(c, g, D, layer) {
+    const t = D.t - D.pre, gy = D.gy, s = D.side, art = CHARACTERS.tinyme_rockero.art, N = art.NEON;
+    if (layer === 'back') {
+      // se apaga todo
+      if (D.dark > 0) rect(c, -W, -H, W * 3, H * 3, '#04030a', 0.84 * D.dark);
+      // reflectores
+      const spot = (x, col, a) => withAlpha(c, a, () => {
+        const top = gy - 170, x0 = Math.round(x + s * 30);
+        for (let y = top; y < gy; y += 1) { const k = (y - top) / (gy - top), w = 2 + k * 15, xx = dLerp(x0, x, k); rect(c, Math.round(xx - w), y, Math.round(w * 2), 1, col, 0.16); }
+        for (let dy = -3; dy <= 3; dy++) { const w = Math.round(18 * Math.sqrt(1 - (dy / 3.5) ** 2)); rect(c, Math.round(x - w), gy + dy - 1, w * 2, 1, col, 0.22); }
+      });
+      const cols = [N.p, N.c, N.y, '#ff6a9a'], party = t >= 166 && t < 200;
+      if (t >= 10 && t < 214) spot(D.a.x, party ? cols[(t >> 3) % 4] : '#fff4d0', Math.min(1, (t - 10) / 3) * (t >= 196 ? 1 - (t - 196) / 18 : 1));
+      if (t >= 18 && t < 214) spot(D.v.x, party ? cols[((t >> 3) + 2) % 4] : '#d0f0ff', Math.min(1, (t - 18) / 3) * (t >= 196 ? 1 - (t - 196) / 18 : 1));
+      // las torres de altavoces suben del suelo
+      if (t >= 26 && t < 216) {
+        const up = dEase(Math.min(1, (t - 26) / 18)), al = t >= 196 ? Math.max(0, 1 - (t - 196) / 18) : 1;
+        const pump = t >= 50 && t < 170 && (t - 50) % 15 < 4 ? 1 : t >= 166 && t < 172 ? 1 : 0;
+        for (const x of D.sp) withAlpha(c, al, () => {
+          c.save(); c.beginPath(); c.rect(x - 30, gy - 200, 60, 200); c.clip();
+          const off = Math.round((1 - up) * 64), onP = x > D.px1 + 2 && x < D.px2 - 2;
+          if (!onP) { rect(c, x - 2, gy, 4, H, '#1a1a26'); }
+          art.drawAmp(c, x, gy + off, pump, t, 2); art.drawAmp(c, x, gy - 29 + off, pump, t + 7, 2);
+          c.restore();
+        });
+      }
+      return;
+    }
+    if (layer !== 'front') return;
+    // las ondas del solo
+    for (const w of D.waves) {
+      const k = t - w.t0, r = k * 4, maxR = Math.abs(w.to - w.x) + 6; if (r > maxR || r < 2) continue;
+      art.soundArc(c, w.x, w.y, r, w.s, OUTLINE, 0.5, w.big ? 0.6 : 0.45);
+      art.soundArc(c, w.x, w.y, r - 0.6, w.s, w.col, 1 - r / (maxR + 10), w.big ? 0.6 : 0.45);
+    }
+    for (const n of D.notes) art.drawNote(c, n.x, n.y, n.col, Math.min(1, (46 - (t - n.t0)) / 12));
+    // el último acorde: anillos enormes
+    if (D.chordT && t - D.chordT < 24) {
+      const k = t - D.chordT;
+      for (let i = 0; i < 3; i++) { const r = 6 + k * 5 - i * 8; if (r > 2) for (const ss of [-1, 1]) art.soundArc(c, D.a.x + s * 10, gy - 16, r, ss, [N.y, N.c, N.p][i], 1 - k / 24, 1.2); }
+      if (k < 6) art.drawBolt(c, D.a.x + s * 10 - 3, gy - 64, 3);
+    }
+  },
+  text(tx, g, D, t) {
+    if (t >= 50 && t < 150) tx.text('¡¡CONCIERTO FINAL!!', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center');
+    if (t >= 170 && t < 206) tx.text('¡GRACIAS, ARENA!', W / 2, 46, 14, (t >> 2) % 2 ? '#5af0ff' : '#ffffff', 'center');
+  },
+  launch(D) { const a = D.a; a._ultK = a._ultS = 0; D.hush = 0; return { lead: a, dir: D.side, h: { d: 32, b: 7.2, g: 2.4, ang: 48 } }; },
+};

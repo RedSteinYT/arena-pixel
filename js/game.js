@@ -315,6 +315,7 @@ class Game {
     if (ItemSys.absorbs(d, this, hx, hy)) { a.landedHit = true; a.landedAt = a.t; a.hitlag = 3; return; }   // burbuja / invencible
     if (d !== a && d.st === 'attack' && d.move && d.move.counter && d.move.counter(d, a, this, h)) return;   // contraataque (el Cambiazo del Pillo)
     EventSys.onHit(this, a, d);                          // (¡PAPA CALIENTE!: la bomba pasa al golpeado)
+    if (a.ch && a.ch.hitMul) mult *= a.ch.hitMul(a, this, h);    // (el Rockero pega más en el pulso)
     if (a.buffs && a.buffs.power > 0) { mult *= 1.35; h = Object.assign({}, h, { burn: Math.max(h.burn || 0, 70) }); }   // aura de fuego
     // combo: golpes seguidos mientras el rival no se ha recuperado
     // (con un pequeño margen: si acaba de recuperarse, el golpe aún cuenta para el combo)
@@ -412,6 +413,7 @@ class Game {
       z.t++; z.life--;
       if (z.plat) z.y = z.plat.y;
       if (z.wait > 0) { z.wait--; z.life++; continue; }        // todavía cayendo: aún no está en el suelo
+      if (ZONE_STEP[z.kind]) ZONE_STEP[z.kind](this, z);
       if (!z.fric && !z.walk) continue;
       for (const f of this.fighters) {
         if (f === z.owner || !f.alive() || !f.grounded || this.allies(z.owner, f)) continue;
@@ -467,6 +469,7 @@ class Game {
     for (const p of this.projectiles) {
       if (p.delay > 0) { p.delay--; continue; }                // espera antes de aparecer
       if (p.fire && this.frame % 2 === 0) this.burst(p.x, p.y, 1, 'fire');
+      if (PROJ_STEP[p.kind]) PROJ_STEP[p.kind](this, p);    // (el Acorde del Rockero crece y se debilita)
       p.t++; p.vy += p.grav; p.x += p.vx; p.y += p.vy + (p.wave ? Math.cos(p.t * 0.15) * p.wave : 0); p.life--;
       if (p.rest && p.vy >= 0 && !p.rested) {                   // se queda quieto donde cae (la cáscara del Pillo)
         const s = surfaceBelow(p.x, p.y - p.vy - 2);

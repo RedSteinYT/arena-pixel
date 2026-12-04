@@ -410,4 +410,19 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   suelo: queda clavado, se dibuja hundido con un montón de tierra y sale de un salto). Todo se sincroniza en línea.
 - La primera versión tenía una pared de 3 bloques como especial neutral; se quitó (casi no estorbaba en un
   juego donde todos saltan) y con ella el motor de paredes.
-- Siguiente: el último estilo (Rockero). Correr el test de oro tras cada cambio.
+- Hecho también: el estilo **Rockero** (`js/characters/tinyme_rockero.js`), el último de los 5. Guitarra
+  eléctrica en V dibujada píxel a píxel en cualquier ángulo (en bandolera, tocando o agarrada del mástil para
+  los guitarrazos). Reposo: cabecea al ritmo y a ratos hace los cuernos. **Ritmo**: un pulso cada 30 frames de
+  la partida; sus golpes normales pegan un 20 % más en el pulso (salen notas) y una notita sobre su cabeza marca
+  el pulso. Acorde (onda que crece y se debilita: 8 de daño cerca, ~4 lejos; en el pulso, dorada y de 11),
+  deslizada de rodillas (arrastra al rival por delante y lo lanza al final), salto de escenario (altavoz bajo
+  los pies, estallido que golpea cerca, ~118 px de subida) y amplificador (retumba en cada pulso ~4 s y empuja a
+  los rivales cercanos; uno a la vez; la CPU lo pone como trampa). Ruby: **¡ACORDE DE PODER!** (24 de daño;
+  si falla suena igual) y el Ultimate **CONCIERTO FINAL** (la música se calla de golpe, se apaga todo,
+  reflectores, dos torres de altavoces, solo de 20 notas con ondas, salto y último acorde, de rodillas con la
+  guitarra en alto; la música vuelve con fundido). Fondo de selección: escenario de concierto.
+- Motor: `PROJ_STEP[kind]` (proyectiles que cambian cada frame), `ZONE_STEP[kind]` (zonas con efecto propio),
+  `ch.hitMul(a, g, h)` (multiplicador de daño por luchador; `h.noBeat` lo evita), `Music.hush(on)` (activado
+  con `D.hush` en una técnica), sonidos de guitarra con distorsión (`Sfx.powerChord`, `gtrNote`…) y el gancho
+  `mid` de `tinyDraw` (utilería entre el cuerpo y el brazo delantero).
+- Los 5 estilos están hechos. Correr el test de oro tras cada cambio.

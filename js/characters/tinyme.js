@@ -63,7 +63,7 @@ function tinyTorso(c, hip, neck) {
 // Dibuja el TinyME en su pose (lienzo del sprite, mirando a la derecha).
 // Orden de capas (docs/TINYME.md §6): espalda · brazo trasero · cuerpo · ropa · cara · cabeza · brazo delantero
 // Las ranuras de ropa se enchufarán aquí cuando exista el catálogo.
-function tinyDraw(c, f, p, A) {
+function tinyDraw(c, f, p, A, mid) {                                          // mid: utilería entre el cuerpo y el brazo delantero
   const B = TINY_BODY;
   const hip = A(p.hip), neck = A(p.neck), hd = A(p.head);
   const fh = A(p.fh), bh = A(p.bh), ff = A(p.ff), bf = A(p.bf);
@@ -87,6 +87,7 @@ function tinyDraw(c, f, p, A) {
   const headDef = R && R.head && R.head.def;
   if (!hide && !(headDef && headDef.tapaCara)) tinyLayer(c, P, R, 'face', 'draw');
   if (!hide) tinyLayer(c, P, R, 'head', 'draw');
+  if (mid) mid();
   tinyDrawArm(c, P, false, R);                                                 // brazo delantero
 }
 

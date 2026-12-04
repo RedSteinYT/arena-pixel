@@ -138,6 +138,24 @@ const Sfx = (() => {
   }
   // parciales metálicos / de cristal (campanas, hojas, rubí)
   function ring(parts, delay = 0, wet = 0.5) { for (const [f, v, d] of parts) tone(f, 'sine', v, d, f * 0.996, delay, wet, 0.002); }
+  // guitarra eléctrica con distorsión: varias cuerdas (frecuencias) -> saturación -> filtro -> envolvente
+  let fuzzCurve = null;
+  function dist(freqs, vol, dur, delay = 0, o = {}) {
+    if (api.muted) return;
+    const a = ctx(); if (!a) return;
+    if (!fuzzCurve) { fuzzCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 1023 * 2 - 1; fuzzCurve[i] = Math.tanh(7 * x) * 0.8; } }
+    const t = a.currentTime + delay, pre = a.createGain(), sh = a.createWaveShaper(), lp = a.createBiquadFilter(), g = a.createGain();
+    pre.gain.value = 0.5; sh.curve = fuzzCurve; lp.type = 'lowpass'; lp.frequency.value = o.lp || 3200; lp.Q.value = 1.2;
+    for (const f of freqs) for (const det of [-6, 7]) {
+      const os = a.createOscillator(); os.type = 'sawtooth'; os.detune.value = det; os.frequency.setValueAtTime(f, t);
+      if (o.slide) os.frequency.exponentialRampToValueAtTime(f * o.slide, t + dur);
+      if (o.vib) { const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 6.5; lg.gain.value = f * 0.012; lfo.connect(lg).connect(os.frequency); lfo.start(t); lfo.stop(t + dur + 0.05); }
+      os.connect(pre); os.start(t); os.stop(t + dur + 0.05);
+    }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (o.att || 0.005));
+    g.gain.setValueAtTime(vol, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    pre.connect(sh).connect(lp).connect(g); route(g, o.wet ?? 0.3, o.pan || 0);
+  }
 
   const api = {
     muted: false,
@@ -312,7 +330,21 @@ const Sfx = (() => {
     brick() { sub(150, 70, 0.28, 0.12); crunch(260, 0.08, 0.12); noise(0.1, 0.08, 0, 0, { lp: 1600 }); },                                       // bloque que cae / se rompe
     squeak() { tone(1250, 'triangle', 0.035, 0.09, 1550); tone(1550, 'triangle', 0.03, 0.08, 1150, 0.09); },                                   // rueda de la carretilla
     whistle() { tone(1900, 'sine', 0.05, 0.12, 2500); tone(2500, 'sine', 0.05, 0.16, 1700, 0.13); },                                    // ¡fiu-fiuu! (llama a la grúa)
-    beep() { tone(1650, 'square', 0.06, 0.08); },                                                                                         // detonador
+    beep() { tone(1650, 'square', 0.06, 0.08); },
+    // TinyME · Rockero
+    powerChord(k = 1, root = 82.4) {                                                                                                     // ¡ACORDE! quinta + octava, con púa
+      dist([root, root * 1.498, root * 2], 0.1 * Math.min(1.6, k), 0.45 + 0.45 * k, 0, { lp: 2600 + 600 * k, wet: 0.35 });
+      noise(0.12 * k, 0.04, 2800); sub(110, 45, 0.35 * Math.min(1.5, k), 0.2 + 0.15 * k);
+      if (k > 1.2) crunch(110, 0.12, 0.5);
+    },
+    gtrNote(f = 659, dur = 0.16) { dist([f], 0.07, dur, 0, { lp: 4200, wet: 0.45, vib: dur > 0.25 }); noise(0.04, 0.02, 3500); },      // una nota del solo
+    kneeSlide() { dist([330], 0.06, 0.55, 0, { slide: 0.25, lp: 3000 }); noise(0.12, 0.45, 1200, 0, { sweep: [2500, 900], q: 0.9 }); },   // deslizada (¡bajada de cuerda!)
+    ampThump() { sub(75, 38, 0.4, 0.2); dist([55, 82.4], 0.05, 0.22, 0, { lp: 700, wet: 0.2 }); },                                       // el amplificador retumba
+    speakerBoom() { sub(95, 30, 0.6, 0.35); noise(0.35, 0.3, 0, 0, { lp: 900, wet: 0.4 }); dist([98, 147], 0.07, 0.3, 0, { lp: 1800 }); },  // ¡estallido del altavoz!
+    feedback() { tone(1320, 'sine', 0.045, 0.9, 1480, 0, 0.4, 0.2); tone(2640, 'triangle', 0.015, 0.8, 2960, 0.1, 0.4, 0.25); },        // acople: iiiiiii
+    powerDown() { tone(240, 'sawtooth', 0.07, 0.55, 35); sub(90, 30, 0.35, 0.3); noise(0.2, 0.06, 1500); },                                // ¡se va la luz!
+    spotOn() { sub(120, 60, 0.3, 0.1); noise(0.18, 0.05, 2200); tone(60, 'sawtooth', 0.025, 0.35, 60, 0.03); },                            // ¡clonc! se enciende un reflector
+                                                                                         // detonador
     crowd() { noise(0.2, 1.6, 0, 0, { sweep: [700, 1600], q: 0.8, wet: 0.7, att: 0.15 }); noise(0.12, 1.2, 2500, 0.1, { wet: 0.6, att: 0.2 }); },   // el público ruge
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },
     // siseo y burbujeo de la lava

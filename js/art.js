@@ -398,6 +398,8 @@ function drawBuryMound(c, x, gy, hw, T) {
   if (T % 20 < 10) { px(c, x - hw - 1, gy - 2 - (T % 10 >> 2), M); px(c, x + hw + 1, gy - 1 - (T % 10 >> 2), L); }   // tierrita que salta (forcejea)
 }
 const PLAT_DRAW = {};                                   // plataformas temporales (game.addPlat), por tipo
+const PROJ_STEP = {};                                   // qué hace cada frame un proyectil propio (el Acorde del Rockero crece), por tipo
+const ZONE_STEP = {};                                   // qué hace cada frame una zona propia (el amplificador del Rockero), por tipo
 const PROJ_END = {};                                    // qué pasa cuando se rompe un proyectil propio, por tipo
 const PROJ_DRAW = {};
 function drawProjectile(c, pr, frame) {
