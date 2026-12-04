@@ -279,8 +279,9 @@ function sceneGrad(c, x0, y0, w, h, pal) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { c.fillStyle = sceneDither(pal, y / h, x0 + x, y0 + y); c.fillRect(x0 + x, y0 + y, 1, 1); }
 }
 // W, H: tamaño del panel en píxeles de escena · gy: altura de la plataforma
+// (charId también puede ser una escena suelta { id, base, anim, platform, front }, como la tienda del editor TinyME)
 function drawSelectScene(c, charId, frame, W, H, gy, drawFighterFn) {
-  const sc = CHARACTERS[charId].scene, key = `${charId}:${W}x${H}:${gy}`;
+  const own = typeof charId === 'object', sc = own ? charId : CHARACTERS[charId].scene, key = `${own ? sc.id : charId}:${W}x${H}:${gy}`;
   if (!sceneCache[key]) {
     const cv = mkCanvas(W, H), x = cv.getContext('2d');
     if (sc && sc.base) sc.base(x, W, H, gy); else sceneGrad(x, 0, 0, W, H, ['#120f2c', '#241f4a', '#3a3470']);

@@ -457,3 +457,7 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   con `D.hush` en una técnica), sonidos de guitarra con distorsión (`Sfx.powerChord`, `gtrNote`…) y el gancho
   `mid` de `tinyDraw` (utilería entre el cuerpo y el brazo delantero).
 - Los 5 estilos están hechos. Correr el test de oro tras cada cambio.
+- El editor (👕 TU TINYME) tiene su propia escena: una **tienda de disfraces** (probador, estantes de sombreros,
+  espejo con destello y tarima de terciopelo), para no confundirse con el fondo de ningún estilo. `drawSelectScene`
+  acepta también una escena suelta `{ id, base, anim, platform }`. Las mascotas pueden llevar `spd` (el pez cambia de
+  cuadro más despacio y ya no salta de un lado a otro de la pecera; su entrada del test de oro se actualizó).

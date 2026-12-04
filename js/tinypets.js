@@ -4,7 +4,8 @@
 //  · Solo decorativas: sin colisión, no golpean ni las golpean.
 //  · Su posición se calcula en la simulación a partir de su dueño (igual en todas las pantallas).
 //  · Durante cualquier Ultimate / ¡¡¡DUPLA!!! en curso se esfuman con un puf de humo y reaparecen al terminar.
-//  Cada mascota: { id, name, vars, fly, frames: [matrizA, matrizB], h } (mirando a la derecha, pies abajo)
+//  Cada mascota: { id, name, vars, fly, frames: [matrizA, matrizB], h, spd } (mirando a la derecha, pies abajo;
+//  spd: cada 2^spd frames cambia de cuadro)
 // ============================================================
 (() => {
   const P = TP, X = TX;
@@ -233,21 +234,21 @@
     '..ssssss..',
     '.sw.....s.',
     'sc.....w.s',
-    'sclmm..cCs',
-    'scmmmxmcCs',
-    'sclmmd.cCs',
+    'scl.lmm.Cs',
+    'scmmmmxmCs',
+    'scd.dmm.Cs',
     '.sccccCCs.',
     '..ssssss..',
   ], [
     '..ssssss..',
-    '.sw..w..s.',
+    '.sw...w.s.',
     'sc.......s',
-    'sc..lmm.Cs',
-    'scmxmmmcCs',
-    'sc..dmm.Cs',
+    'sc.llmm.Cs',
+    'sc.mmmxmCs',
+    'sc.ddmm.Cs',
     '.sccccCCs.',
     '..ssssss..',
-  ]]);
+  ]], { spd: 4 });                     // más pausado: el pez mueve la cola despacio
   pet(15, 'Mini-dron', [X(P.silver, { e: '#3ec0b0', f: '#e8343c' }), X(P.yellow, { e: '#3a7ad8', f: '#e8343c' }), X(P.black, { e: '#5ee08a', f: '#e8343c' })], true, [[
     'kkk....kkk',
     '..k....k..',
@@ -296,7 +297,7 @@ const petCv = mkCanvas(32, 32), petCtx = petCv.getContext('2d');
 const petOl = mkCanvas(32, 32), petOlCtx = petOl.getContext('2d');
 // dibuja la mascota con los pies en (x, y); dir 1 = mirando a la derecha
 function tinyDrawPet(c, def, C, x, y, dir, t, moving) {
-  const fr = def.frames[(moving || def.fly ? (t >> (def.fly ? 2 : 3)) : 0) & 1], w = fr[0].length, h = fr.length;
+  const fr = def.frames[(moving || def.fly ? (t >> (def.spd || (def.fly ? 2 : 3))) : 0) & 1], w = fr[0].length, h = fr.length;
   petCtx.clearRect(0, 0, 32, 32);
   tinyStamp(petCtx, fr, 16 - (w >> 1), 30 - h, C);
   petOlCtx.clearRect(0, 0, 32, 32);

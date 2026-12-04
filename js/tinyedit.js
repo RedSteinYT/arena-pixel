@@ -174,7 +174,102 @@ const TinyEdit = (() => {
   function renderPoses() { document.querySelectorAll('#tinyPoses button').forEach(b => b.classList.toggle('sel', b.dataset.pose === pose)); }
   function renderAll() { renderTabs(); renderGrid(); renderVars(); renderPoses(); }
 
-  // ---------- vista previa animada (con el escenario del estilo) ----------
+  // ---------- escena del editor: TIENDA DE DISFRACES (probador, estantes de sombreros y espejo) ----------
+  // (propia del editor: así no se confunde con el fondo de ningún estilo)
+  const HATS = [
+    { r: ['.kkkk.', '.kKkk.', '.kKkk.', '.rrrr.', 'kkkkkk'], p: { k: '#24203a', K: '#4a4466', r: '#e8343c' } },           // chistera
+    { r: ['y..y..y', 'yy.y.yy', 'YyyyyyY', 'yrybyry', 'YYYYYYY'], p: { y: '#ffd34a', Y: '#c8901e', r: '#e8343c', b: '#3a7ad8' } },   // corona
+    { r: ['...bbb...', '..bBBBb..', '..bnnnb..', 'bbbbbbbbb', '.b.....b.'], p: { b: '#8a5a30', B: '#b07a44', n: '#3d2818' } },      // vaquero
+    { r: ['.cccc..', 'cCcccc.', 'cccccccc', '....ddd.'], p: { c: '#3d7ef2', C: '#8ab8ff', d: '#263f9c' } },                         // gorra
+    { r: ['..p..', '.pwp.', '.ppp.', 'pwppp', 'ppppp'], p: { p: '#c07aff', w: '#ffd34a' } },                                       // gorro de mago
+    { r: ['.ggggg.', 'gGgGgGg', 'g.....g', 'ggggggg'], p: { g: '#e8443f', G: '#ffffff' } },                                         // sombrerera
+  ];
+  const SHOP = {
+    id: 'tinyme_tienda',
+    base(c, W, H, gy) {
+      const fy = gy - 4;
+      // papel tapiz a rayas con florecitas
+      sceneGrad(c, 0, 0, W, fy, ['#2a1840', '#3a2052', '#4a2860', '#56306a']);
+      for (let x = 0; x < W; x += 8) { rect(c, x, 0, 3, fy, '#5e3674'); rect(c, x + 3, 0, 1, fy, '#25153a'); }
+      for (let x = 5, i = 0; x < W; x += 8, i++) for (let y = 7 + (i % 2) * 6; y < fy; y += 12) { px(c, x + 1, y, '#e88ab8'); px(c, x, y + 1, '#b85a90'); px(c, x + 2, y + 1, '#b85a90'); px(c, x + 1, y + 2, '#b85a90'); }
+      // moldura de arriba y zócalo de madera
+      rect(c, 0, 0, W, 3, '#1a0e26'); rect(c, 0, 3, W, 1, '#d8a84a');
+      const wy = fy - Math.max(8, Math.round(fy * 0.18));
+      rect(c, 0, wy, W, fy - wy, '#3a2232'); rect(c, 0, wy, W, 1, '#d8a84a'); rect(c, 0, wy + 1, W, 1, '#6a4050');
+      for (let x = 2; x < W - 6; x += 12) { rect(c, x, wy + 3, 9, fy - wy - 5, '#2a1624'); rect(c, x + 1, wy + 4, 7, fy - wy - 7, '#4a2c3c'); }
+      // probador (izquierda): cabina oscura con gancho y cortina turquesa recogida
+      const cw = Math.max(13, Math.round(W * 0.21));
+      rect(c, 0, 4, cw, wy - 4, '#170c22'); rect(c, cw, 4, 1, fy - 4, '#0e0716');
+      pline(c, 3, 9, 3, 12, 1, '#8a8fb8'); rect(c, 1, 12, 5, 1, '#8a8fb8');                        // gancho con una prenda colgada
+      rect(c, 0, 13, 7, 12, OUTLINE); rect(c, 1, 13, 5, 11, '#ffd34a'); rect(c, 4, 13, 2, 11, '#c8901e'); rect(c, 1, 16, 5, 1, '#e8343c');
+      rect(c, 0, 5, cw + 2, 2, '#c9c1e8'); rect(c, 0, 5, cw + 2, 1, '#ffffff');                        // barra
+      for (let x = 0; x < cw - 2; x++) {
+        const fold = x % 4, col = fold < 2 ? '#2fb0a8' : fold < 3 ? '#1f8a86' : '#14605e';
+        const tie = Math.round(fy * 0.5), open = Math.round(cw * 0.55);
+        for (let y = 7; y < fy; y++) {
+          const edge = y < tie ? cw - 2 - Math.round((y - 7) / (tie - 7) * (cw - 2 - open)) : open + Math.round((y - tie) * 0.35);
+          if (x < Math.min(cw - 2, edge)) px(c, x, y, y === 7 && fold === 0 ? '#7af0e0' : col);
+        }
+        if (fold === 0) px(c, x, 6, '#d8a84a');                                                      // argollas
+      }
+      const ty = Math.round(fy * 0.5);
+      rect(c, 0, ty, Math.round(cw * 0.55) + 1, 2, '#ffd34a'); px(c, Math.round(cw * 0.55) + 1, ty + 2, '#c8901e'); px(c, Math.round(cw * 0.55) + 1, ty + 3, '#ffd34a');
+      // espejo de cuerpo entero (derecha), con marco dorado
+      const mw = Math.max(11, Math.round(W * 0.17)), mx = W - mw - 2, my = 9;
+      rect(c, mx - 1, my - 1, mw + 2, fy - my + 1, OUTLINE);
+      rect(c, mx, my, mw, fy - my, '#d8a84a'); rect(c, mx, my, mw, 1, '#fff08c'); rect(c, mx + mw - 1, my, 1, fy - my, '#a8782a');
+      sceneGrad(c, mx + 2, my + 2, mw - 4, fy - my - 4, ['#c4f0ff', '#8ac8f4', '#5a8ac8', '#3a5a9c']);
+      px(c, mx + Math.round(mw / 2), my - 2, '#ffd34a'); px(c, mx + Math.round(mw / 2) - 1, my - 3, '#ffd34a'); px(c, mx + Math.round(mw / 2) + 1, my - 3, '#ffd34a');
+      // estantes con sombreros (al fondo, entre el probador y el espejo)
+      const sx0 = cw + 4, sx1 = mx - 4;
+      [Math.round(fy * 0.27), Math.round(fy * 0.52)].forEach((sy, row) => {
+        if (sx1 - sx0 < 10) return;
+        rect(c, sx0, sy, sx1 - sx0, 2, '#b07a44'); rect(c, sx0, sy, sx1 - sx0, 1, '#d8a066'); rect(c, sx0, sy + 2, sx1 - sx0, 1, '#2a1624');
+        for (const bx of [sx0 + 2, sx1 - 4]) { rect(c, bx, sy + 2, 2, 3, '#5a3418'); }
+        for (let x = sx0 + 2, i = row * 3; ; i++) {
+          const h = HATS[i % HATS.length], w = h.r[0].length;
+          if (x + w > sx1 - 1) break;
+          tinyMatrix(c, h.r, x, sy - h.r.length, h.p);
+          x += w + 3;
+        }
+      });
+      // suelo de baldosas en damero
+      rect(c, 0, fy, W, 1, '#0e0716');
+      for (let y = fy + 1, r = 0; y < H; y += 3, r++) for (let x = -(r % 2) * 4; x < W; x += 8) {
+        rect(c, x, y, 4, 3, '#6a4a8a'); rect(c, x + 4, y, 4, 3, '#3e2758'); rect(c, x, y, 4, 1, '#8a6aa8');
+      }
+    },
+    anim(c, W, H, gy, T) {
+      const fy = gy - 4, mw = Math.max(11, Math.round(W * 0.17)), mx = W - mw - 2, my = 9;
+      // destello que cruza el espejo de vez en cuando
+      const t = T % 200;
+      if (t < 40) {
+        const d = Math.round(t / 40 * (fy - my + mw));
+        for (let i = 0; i < 3; i++) for (let y = my + 2; y < fy - 2; y++) {
+          const x = mx + 2 + (d - (y - my) + i * 2);
+          if (x >= mx + 2 && x < mx + mw - 2) px(c, x, y, i === 1 ? '#ffffff' : '#e8fbff');
+        }
+      }
+      // brillitos sobre los estantes
+      const cw = Math.max(13, Math.round(W * 0.21)), sx0 = cw + 4, sx1 = mx - 4;
+      for (let i = 0; i < 4; i++) {
+        const ph = (T + i * 47) % 120; if (ph > 18 || sx1 - sx0 < 10) continue;
+        const x = sx0 + 3 + (i * 17) % Math.max(1, sx1 - sx0 - 6), y = Math.round(fy * (i % 2 ? 0.52 : 0.27)) - 6 - (i % 3);
+        const s = ph < 6 || ph > 12 ? 1 : 2;
+        px(c, x, y, '#ffffff'); if (s > 1) { px(c, x - 1, y, '#fff08c'); px(c, x + 1, y, '#fff08c'); px(c, x, y - 1, '#fff08c'); px(c, x, y + 1, '#fff08c'); }
+      }
+    },
+    platform(c, cx, gy, T, W) {
+      // tarima redonda de terciopelo para probarse el disfraz
+      const w = Math.min(50, W - 8), x0 = Math.round(cx - w / 2);
+      const ins = [3, 1, 0, 0, 0, 1, 2];
+      ins.forEach((d, i) => rect(c, x0 + d - 1, gy - 1 + i, w - 2 * d + 2, 1, OUTLINE));
+      [[2, '#ffd34a'], [0, '#c02848'], [0, '#a01c3c'], [0, '#d8a84a'], [1, '#a8782a']].forEach(([d, col], i) => rect(c, x0 + d + (i === 0 ? 1 : 0), gy + i, w - 2 * d - (i === 0 ? 2 : 0), 1, col));
+      for (let x = x0 + 4; x < x0 + w - 4; x += 6) px(c, x, gy + 3, (T >> 4) % 2 ? '#fff08c' : '#ffd34a');   // bombillitas
+    },
+  };
+
+  // ---------- vista previa animada ----------
   function tick(frame) {
     const cv = $('tinyPrev'); if (!cv || !o) return;
     // el lienzo se ajusta a su caja con una escala entera (píxeles nítidos y TinyME grande)
@@ -188,7 +283,7 @@ const TinyEdit = (() => {
     const W = cv.width, H = cv.height, gy = H - 12;
     const ex = pose === 'run' ? { vx: 3, animT: frame } : pose === 'air' ? { st: 'air', grounded: false, vy: Math.sin(frame * 0.05) * 4, animT: frame }
       : pose === 'win' ? { st: 'win', animT: frame } : { st: 'ground', animT: frame };
-    drawSelectScene(c, 'tinyme_pillo', frame, W, H, gy, () => {
+    drawSelectScene(c, SHOP, frame, W, H, gy, () => {
       const pt = tinyPetOf(o);                                     // la mascota sigue al TinyME (detrás)
       if (pt) tinyDrawPet(c, pt.def, pt.C, Math.round(W / 2 - 17), pt.def.fly ? gy - 30 + Math.round(Math.sin(frame * 0.08) * 3) : gy, 1, frame, pose === 'run');
       tc.clearRect(0, 0, SPR, SPR);
