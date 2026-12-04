@@ -245,6 +245,10 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 - Si un amigo **abandona a mitad de la pelea**, sale un aviso y su luchador explota y pierde todas sus vidas: los demás siguen jugando.
 - Si se van **todos los invitados**, la sala se cierra (en plena pelea, al terminarla). Si se va **el anfitrión**, la sala se cierra al momento para todos.
 - Una CPU TinyME lleva el TinyME del anfitrión; cada amigo que elige TinyME lleva el suyo.
+- **No hace falta mirar la ventana:** aunque el anfitrión (o un invitado) minimice o tape su navegador, la pelea sigue para todos (eso sí, el navegador solo recibe teclado y mando en la ventana que tienes delante).
+- Si alguien **deja de responder** (pestaña cerrada de golpe, PC dormida, internet caído), a los 6 s se le da por ido: nadie se queda con la imagen congelada. Al cerrar la pestaña, los demás se enteran al momento.
+
+> Arena Píxel está hecho para el navegador de una **PC o laptop**. En un celular o tablet sale un aviso (con un enlace discreto para continuar de todos modos).
 
 La conexión va directa entre vuestros navegadores (WebRTC con [PeerJS](https://peerjs.com/)): no hay servidor del juego ni cuentas. Pon tu nombre en el recuadro de arriba a la derecha para que tus amigos sepan quién eres.
 

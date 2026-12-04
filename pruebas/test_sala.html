@@ -32,7 +32,7 @@ window.RESULT = null;
 function pace(w) {
   w.eval(`(function () {
     const ch = new MessageChannel(), q = new Set(); let last = performance.now();
-    ch.port1.onmessage = () => { const now = performance.now(); if (now - last >= 16.6 && q.size) { last = now; const cbs = [...q]; q.clear(); for (const c of cbs) c(now); } ch.port2.postMessage(0); };
+    ch.port1.onmessage = () => { const now = performance.now(); if (!window.__oculta && now - last >= 16.6 && q.size) { last = now; const cbs = [...q]; q.clear(); for (const c of cbs) c(now); } ch.port2.postMessage(0); };
     window.requestAnimationFrame = cb => { q.add(cb); return 1; };
     ch.port2.postMessage(0); requestAnimationFrame(frame);
   })()`);
@@ -44,6 +44,27 @@ const mine = w => X(w).Select.state.slots.findIndex(s => s && s.mine);
 const notice = w => w.document.querySelector('#netNotice.on b') ? w.document.querySelector('#netNotice b').textContent : '';
 const note = w => w.document.querySelector('#netNote.on') ? w.document.querySelector('#netNote').textContent : '';
 const peers = () => Object.keys(HX().Net._test.peers());
+// ventana oculta: el navegador deja de llamar a requestAnimationFrame (solo queda el reloj de fondo)
+const hide = (w, v = true) => { w.__oculta = v; };
+// pestaña congelada del todo (PC dormida, pestaña en suspensión): ni dibujo ni reloj de fondo
+const freeze = w => { hide(w); w.eval('if (bgWorker) bgWorker.terminate(); bgWorker = null; bgOn = true;'); };
+const thaw = w => { hide(w, false); w.eval('bgOn = false;'); };
+async function fight1v1(stage) {
+  const room = await openRoom('1v1');
+  const dev = await enter(A, room);
+  await toChars(stage);
+  await until(() => AX().Select.screen === 'chars', 10000, 'Ana en la selección');
+  HX().Select._test.act('char:coloso'); AX().Select._test.act('char:runa');
+  await until(() => HX().Select._test.ready().ok, 5000, 'todos listos');
+  HX().Select._test.act('fight');
+  await until(() => HX().game && HX().game.phase === 'play' && AX().game && AX().game.phase === 'play', 60000, 'la pelea');
+  return dev;
+}
+async function backToTitle() {
+  for (const w of [H, A]) { thaw(w); if (X(w).Net.online) X(w).Net.leave(); }
+  for (const w of [H, A]) if (X(w).screen !== 'title') w.eval("game = null; paused = false; go('title')");
+  await sleep(500);
+}
 let devA = null, devB = null;
 
 async function openRoom(mode) {
@@ -198,6 +219,51 @@ async function main() {
   H.document.getElementById('bLobby').click();
   await until(() => HX().screen === 'title', 8000, 'que se cierre la sala');
   check(/Sala cerrada\. Todos tus invitados se fueron/.test(notice(H)), 'al salir de los resultados: «' + notice(H) + '»');
+
+  // ---------- 12. ventanas ocultas: la pelea sigue ----------
+  log('— 7. Ventanas ocultas, minimizadas o tapadas');
+  await backToTitle();
+  devA = await fight1v1('hielo');
+  hide(H); hide(A);
+  const fh0 = HX().game.frame, fa0 = AX().game.frame;
+  await sleep(2000);
+  const dh = HX().game.frame - fh0, da = AX().game.frame - fa0;
+  check(dh > 90, `con la ventana del anfitrión oculta, la pelea sigue simulándose (${dh} cuadros en 2 s)`);
+  check(da > 90, `y a Ana (también oculta) le siguen llegando los cuadros (${da} en 2 s)`);
+  hide(H, false); hide(A, false);
+  await sleep(300);
+  const f1 = HX().game.frame; await sleep(500);
+  check(HX().game.frame - f1 < 45, 'al volver a la ventana no hay acelerón para «ponerse al día»');
+
+  // ---------- 13. un invitado se queda callado (pestaña congelada): el latido lo saca ----------
+  log('— 8. Latido de la conexión');
+  const fA2 = HX().game.fighters.find(f => f.device === devA);
+  freeze(A);
+  const t0 = performance.now();
+  await until(() => fA2.out, 12000, 'que el anfitrión dé por ido a Ana');
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  check(fA2.out && fA2.stocks === 0, `Ana dejó de responder: a los ${secs} s su luchador explota y queda fuera`);
+  await until(() => note(H), 5000, 'el aviso').catch(() => {});
+  check(/Ana abandonó la partida/.test(note(H)), 'y sale el aviso del abandono');
+  await backToTitle();
+
+  // ---------- 14. el anfitrión se queda callado: los invitados no se quedan congelados ----------
+  devA = await fight1v1('cielo');
+  freeze(H);
+  const t1 = performance.now();
+  await until(() => AX().screen === 'title', 12000, 'que Ana vuelva a la portada');
+  check(/Sala cerrada\. El anfitrión se retiró/.test(notice(A)), `el anfitrión dejó de responder: a los ${((performance.now() - t1) / 1000).toFixed(1)} s Ana vuelve a la portada con «${notice(A)}»`);
+  await backToTitle();
+
+  // ---------- 15. cerrar la pestaña del anfitrión: aviso al momento ----------
+  const room6 = await openRoom('1v1');
+  devA = await enter(A, room6);
+  await sleep(300);
+  const t2 = performance.now();
+  H.dispatchEvent(new H.PageTransitionEvent('pagehide'));
+  await until(() => AX().screen === 'title', 8000, 'que Ana vuelva a la portada');
+  const s2 = (performance.now() - t2) / 1000;
+  check(s2 < 3 && /Sala cerrada\. El anfitrión se retiró/.test(notice(A)), `al cerrar la pestaña del anfitrión, Ana vuelve a la portada en ${s2.toFixed(1)} s con «${notice(A)}»`);
 
   log(`${bad ? '✗' : '✓'} ${ok} comprobaciones bien, ${bad} mal`, bad ? 'bad' : 'ok');
   window.RESULT = { ok, bad };

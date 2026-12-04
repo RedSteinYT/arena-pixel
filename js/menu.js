@@ -417,13 +417,46 @@ function padUI() {
 // ============================================================
 let last = performance.now(), acc = 0, uiFrame = 0;
 const STEP = 1000 / FPS;
+let rafAt = performance.now(), bgFrame = false;
 function frame(now) {
   requestAnimationFrame(frame);          // primero: aunque algo falle, el juego nunca se congela
+  rafAt = performance.now();
+  bgSync();
   try { frameBody(now); }
   catch (e) { console.error('Error en un frame (el juego sigue):', e); }
   // marco ambiente: una miniatura del juego que el navegador estira y difumina detrás
   if (uiFrame % 3 === 0) actx.drawImage(buf, 0, 0, ambient.width, ambient.height);
 }
+// Reloj de fondo: con la ventana oculta, minimizada o tapada, el navegador deja de llamar a
+// requestAnimationFrame y frena los temporizadores. En línea eso congelaba a todos: el anfitrión dejaba
+// de simular y de enviar, y el invitado de contestar. Un Worker no se frena así: mientras haya sala y
+// la pantalla no se dibuje, él marca el paso (se simula y se envía, pero sin dibujar nada).
+let bgWorker = null, bgOn = false;
+function bgSync() {
+  const want = Net.online;
+  if (want === bgOn) return;
+  bgOn = want;
+  try {
+    if (!bgWorker) {
+      const src = 'let t=0;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(0),' + Math.round(STEP) + ')}';
+      bgWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      bgWorker.onmessage = bgTick;
+    }
+    bgWorker.postMessage(want);
+  } catch (e) { bgOn = false; }        // sin Workers (raro): como antes
+}
+function bgTick() {
+  const now = performance.now();
+  if (now - rafAt < 120) return;       // la pantalla se está dibujando: manda requestAnimationFrame
+  bgFrame = true;
+  try { frameBody(now); }
+  catch (e) { console.error('Error en un frame de fondo (el juego sigue):', e); }
+  bgFrame = false;
+  bgSync();                             // (si la sala se cerró estando oculto, se para)
+}
+// al cerrar o recargar la pestaña, avisar a la sala al momento
+addEventListener('pagehide', () => Net.goodbye());
+
 function frameBody(now) {
   Input.update();
   const dt = Math.max(0, Math.min(100, now - last)); last = now;   // nunca negativo (relojes que retroceden)
@@ -465,6 +498,7 @@ function frameBody(now) {
     if (!Net.isClient) for (const dev of Input.devices()) if (Input.pressed(dev, 'atk') || Input.pressed(dev, 'start') || Input.pressed(dev, 'jump')) skip = true;
     while (acc >= STEP && screen === 'vs') { VS.step(skip); skip = false; acc -= STEP; }
     if (screen === 'vs') {
+      if (bgFrame) return;
       VS.render(bctx);
       const sh = VS.shake, ox = sh ? Math.round((Math.random() * 2 - 1) * sh) * S : 0, oy = sh ? Math.round((Math.random() * 2 - 1) * sh) * S : 0;
       dctx.fillStyle = OUTLINE; dctx.fillRect(0, 0, disp.width, disp.height);
@@ -474,7 +508,7 @@ function frameBody(now) {
     }
   }
 
-  const active = (screen === 'game' || screen === 'results' || (screen === 'controls' && ctrlReturn === 'pause')) && game ? game : demo;
+  const active = (screen === 'game' || screen === 'results' || (screen === 'controls' && ctrlReturn === 'pause')) && game ? game : bgFrame ? null : demo;   // (la demo de fondo no corre si nadie mira)
   const frozen = active === game && (paused || screen !== 'game' && screen !== 'results');
   if (active && !frozen && Net.isClient && active === game) {
     // invitado: no simula, muestra lo que manda el anfitrión y le envía sus botones
@@ -502,6 +536,7 @@ function frameBody(now) {
     if (active === demo) for (const f of demo.fighters) if (f.out) { f.out = false; f.stocks = 99; f.respawn(); }
   } else acc = 0;
   if (screen === 'game' && game && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) showResults();
+  if (bgFrame) return;                  // reloj de fondo: nadie mira, no se dibuja
 
   // dibujo
   const act = (screen === 'game' || screen === 'results' || (screen === 'controls' && ctrlReturn === 'pause')) && game ? game : active;

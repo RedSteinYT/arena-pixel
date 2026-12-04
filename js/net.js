@@ -29,6 +29,10 @@ const Net = (() => {
   let hostCtl = null, hostSt = null, myNum = 0, hostStatus = null, hostPaused = false, spectating = false;
   // salas: ¿ya se empezó (selección de arena/luchadores)? · quiénes abandonaron la pelea en curso
   let started = false, leftDevs = new Set(), noteNames = [], noteT = 0;
+  // latido: cada uno avisa "sigo aquí" cada segundo; quien calla demasiado se da por ido
+  // (pestaña cerrada de golpe, PC dormida, conexión caída: así nadie se queda congelado)
+  const HB_EVERY = 1000, HB_LOST = 6000;
+  let hbSent = 0, hostSeen = 0;
   const cliHist = new Map(); let latest = -1, applied = -1, pendFx = [], pendSnd = [], inSeq = 0;
 
   const stats = { on: false, n: 0, bytes: 0, full: 0 };
@@ -179,7 +183,7 @@ const Net = (() => {
     if (!peers[pid]) {
       if (Object.keys(peers).length >= Math.min(MAX_GUESTS, roomCap - 1)) { c.on('open', () => { c.send({ t: 'full', cap: roomCap }); setTimeout(() => c.close(), 400); }); return; }
       const used = new Set(Object.values(peers).map(p => p.n)); let n = 2; while (used.has(n)) n++;   // el número libre más bajo
-      peers[pid] = { n, inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo', tiny: cleanTiny(c.metadata && c.metadata.tiny) };
+      peers[pid] = { n, seen: performance.now(), inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo', tiny: cleanTiny(c.metadata && c.metadata.tiny) };
     }
     const P = peers[pid];
     P[c.label === 'st' ? 'st' : 'ctl'] = c;
@@ -188,6 +192,7 @@ const Net = (() => {
     c.on('error', () => drop(pid));
     c.on('open', () => {
       if (c.label === 'st') return;
+      P.seen = performance.now();
       c.send({ t: 'welcome', n: P.n, code });
       lastStatus = '';                                     // que reciba el estado actual
       if (fighting && lastCfg) c.send({ t: 'start', cfg: lastCfg, late: true });
@@ -239,6 +244,8 @@ const Net = (() => {
   }
   function onHostData(pid, d) {
     const P = peers[pid]; if (!P || !d) return;
+    P.seen = performance.now();
+    if (d.t === 'hb') return;
     if (d.t === 'i') { if (d.s > P.seq) { P.seq = d.s; P.inp = unpackInput(d.i); P.ack = d.a; } }
     else if (d.t === 'slot') Select.netSlot('net:' + pid, d);
     else if (d.t === 'tiny') { P.tiny = cleanTiny(d.code); lastStatus = ''; if (Select.screen === 'chars') Select.refresh(); }
@@ -273,6 +280,26 @@ const Net = (() => {
       const list = mine.slice(); for (const q in others) if (q !== pid) list.push(...others[q]);
       ch.send({ t: 'curs', c: list });
     }
+  }
+  function heartbeat() {
+    const now = performance.now();
+    if (role === 'host') {
+      if (now - hbSent >= HB_EVERY) { hbSent = now; sendAll({ t: 'hb' }); }
+      for (const pid in peers) { const Q = peers[pid]; if (Q.ctl && Q.ctl.open && now - Q.seen > HB_LOST) drop(pid); }   // (aún conectándose no cuenta)
+    } else if (role === 'client' && myNum) {
+      if (now - hbSent >= HB_EVERY && hostCtl && hostCtl.open) { hbSent = now; hostCtl.send({ t: 'hb' }); }
+      if (hostSeen && now - hostSeen > HB_LOST) toTitle('Sala cerrada. El anfitrión se retiró.');
+    }
+  }
+  // la pestaña se cierra (o se recarga): avisar al momento en vez de dejar a los demás esperando
+  function goodbye() {
+    if (!role) return;
+    try {
+      if (role === 'host') sendAll({ t: 'closed' });
+      else if (hostCtl && hostCtl.open) hostCtl.send({ t: 'bye' });
+    } catch (e) {}
+    const p = peer; peer = null; role = null;
+    try { p && p.destroy(); } catch (e) {}                 // cierra los canales: al otro lado le llega el 'close'
   }
   function hostTick() {
     const scr = hostScreen();
@@ -315,7 +342,7 @@ const Net = (() => {
     setUI('connecting', 'Conectando con la sala ' + c + '…');
     try { await loadLib(); peer = await openPeer(null); }
     catch (e) { return fail(e); }
-    role = 'client'; code = c; cliHist.clear(); latest = applied = -1;
+    role = 'client'; code = c; cliHist.clear(); latest = applied = -1; myNum = 0; hostSeen = 0;
     peer.on('error', e => { if (e.type === 'peer-unavailable') fail({ type: 'peer-unavailable' }); else console.warn('Red:', e.type || e); });
     hostCtl = peer.connect(PREFIX + c, { label: 'ctl', reliable: true, serialization: 'json', metadata: { name: nick, tiny: TinyMine.code() } });
     hostSt = peer.connect(PREFIX + c, { label: 'st', reliable: false, serialization: 'json' });
@@ -326,9 +353,11 @@ const Net = (() => {
   }
   function onClientData(d) {
     if (!d) return;
+    hostSeen = performance.now();
+    if (d.t === 'hb') return;
     if (d.t === 'snap') return onSnap(d);
     if (d.t === 'curs') { if (Select.screen === 'chars' || Select.screen === 'stage') Pointer.setGhosts(ghostList(d.c, '')); return; }
-    if (d.t === 'welcome') { myNum = d.n; setUI('client'); return; }
+    if (d.t === 'welcome') { myNum = d.n; hostSeen = performance.now(); setUI('client'); return; }
     if (d.t === 'full') return fail({ type: 'full', cap: d.cap });
     if (d.t === 'closed') return toTitle('Sala cerrada. El anfitrión se retiró.');
     if (d.t === 'expelled') return toTitle('El anfitrión te sacó de la sala.');
@@ -545,10 +574,12 @@ const Net = (() => {
     padKey,
     tick() {
       if (role === 'host') { hostTick(); checkAlone(); } if (role) cursorsTick();
+      if (role) heartbeat();
       const sp = $('specTag'); if (sp) sp.classList.toggle('on', role === 'client' && spectating && (screen === 'game' || screen === 'vs'));
       if (!role && ui === 'menu' && screen === 'online' && (padShown !== !!Nav.padMode || (padShown && kindShown !== lastPadKind))) renderUI();   // mando ↔ ratón, o cambio de mando
     },
     record(v) { rec = v; },
+    goodbye,
     hostSend, clientFrame,
     sendStart(cfg) { lastCfg = cfg; leftDevs.clear(); noteNames = []; noteT = 0; sentFx = new WeakSet(); hostHist.clear(); for (const pid in peers) peers[pid].ack = -1; sendAll({ t: 'start', cfg }); },
     sendSlot(d) { if (hostCtl && hostCtl.open) hostCtl.send(Object.assign({ t: 'slot' }, d)); },
