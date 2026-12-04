@@ -35,7 +35,7 @@ las de cualquier otro luchador (anticipación, rebote, movimiento secundario, po
 | 🎭 **Pillo** | escapista: rápido, tramposo, señuelos | caja sorpresa con "?" |
 | 🤼 **Luchador** | lucha libre: agarres, golpes pesados | cinturón de campeón |
 | 🎨 **Pintor** | artista: pintura, manchas en el suelo, distancia media | paleta con manchas |
-| 🧱 **Constructor** | obrero: bloques, paredes, golpes que agrietan | ladrillo con martillo cruzado |
+| 🧱 **Constructor** | obrero: bloques desde la grúa, andamios, golpes que agrietan | ladrillo con martillo cruzado |
 | 🎸 **Rockero** | guitarra: ondas de sonido, ritmo | guitarra con rayo |
 
 Los emblemas son **objetos**, nunca prendas (un casco de obra se confundiría con un casco puesto).
@@ -114,7 +114,7 @@ arriba es la recuperación de cada estilo.
 | 🎭 **Pillo** | **Cambiazo**: sacude la sábana; si lo golpean en ese instante deja un muñeco de cartón y aparece detrás del atacante con una patada | **Bomba de humo**: rueda a través del humo, intangible al empezar, golpecito al salir | **Caja sorpresa**: un resorte lo lanza arriba; la caja vacía cae y golpea abajo | **Cáscara**: deja una cáscara (una a la vez); el rival que la pisa resbala y cae, el Pillo la salta |
 | 🤼 **Luchador** | **Agarre de comando**: corto, no se escuda; quebradora y lanzamiento hacia adelante | **Placaje**: embiste aguantando golpes débiles; si toca, derriba y estrella | **Desde la tercera cuerda**: espiral hacia arriba con los brazos abiertos, varios golpes | **Plancha**: en suelo cae de panza con onda a los lados; en el aire cae en picada y entierra |
 | 🎨 **Pintor** | **Gota de pintura**: proyectil cargable (más carga, más grande); color del arcoíris con semilla | **Rodillo**: avanza dejando una franja **resbalosa** unos segundos | **Trazo veloz**: brochazo diagonal hacia arriba que lo impulsa y golpea | **Charco pegajoso**: los rivales caminan lento y solo dan saltitos diminutos dentro (pies pegados; el doble salto que sigue va a la mitad). Nunca se sale de la plataforma |
-| 🧱 **Constructor** | **Pared de bloques**: 3 bloques que detienen proyectiles y se rompen a golpes (una a la vez) | **Carretilla**: embiste y los ladrillos se desparraman al chocar | **Andamio**: lo sube rápido y queda unos segundos como plataforma para todos | **Martillazo**: en suelo saltan escombros a ambos lados; en el aire cae con el martillo y entierra |
+| 🧱 **Constructor** | **Bloque desde la grúa**: silba y cae un bloque de ladrillo delante (más lejos si lo carga); atraviesa plataformas finas, levanta al que está en el suelo y estrella hacia abajo al que está en el aire | **Carretilla**: embiste y los ladrillos se desparraman al chocar | **Andamio**: lo sube rápido y queda unos segundos como plataforma para todos | **Martillazo**: en suelo saltan escombros a ambos lados; en el aire cae con el martillo y entierra |
 | 🎸 **Rockero** | **Acorde**: onda que crece al avanzar y se debilita con la distancia; más fuerte en el pulso | **Deslizada de rodillas**: arrastra al rival | **Salto de escenario**: un altavoz lo lanza arriba con un estallido que golpea cerca | **Amplificador**: retumba al ritmo unos segundos y empuja a los cercanos (uno a la vez) |
 
 ## 3c. Ataques en dupla
@@ -396,8 +396,9 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   (`fric`/`acc`) o va lento (`walk`/`jump`); se sincronizan en línea. `wait` = la zona aún va cayendo.
   La CPU pone trampas con `aiDown: 'tipo'` en su especial abajo.
 - Hecho también: el estilo **Constructor** (`js/characters/tinyme_constructor.js`). Sólido y de golpes con
-  martillo (los fuertes, con mazo); en reposo se apoya en el martillo y a ratos mide con los dedos. Pared de
-  3 bloques (detiene proyectiles, nadie salvo él la atraviesa y cada golpe le quita un bloque; una a la vez),
+  martillo (los fuertes, con mazo); en reposo se apoya en el martillo y a ratos mide con los dedos. Bloque
+  desde la grúa (silba, una mira amarilla marca el sitio y cae un bloque de 44 a 120 px delante según la carga;
+  cae hasta la superficie señalada aunque haya plataformas finas en medio, 11 de daño, meteórico en el aire),
   carretilla que embiste y desparrama los ladrillos, andamio colgante que lo sube y queda ~5 s como plataforma
   para todos (uno cada 5 s; si no, un salto con el martillo en alto) y martillazo (en el suelo, cascotes a los
   dos lados; en el aire cae y **entierra** a quien esté en el suelo). Ruby: **¡DEMOLICIÓN!** (mazo enorme que
@@ -405,6 +406,8 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   levanta un edificio de bloques a la medida del rival, clava la bandera en la cima, aprieta el detonador y el
   edificio se derrumba en una nube de polvo). Fondo de selección: obra al atardecer con grúa y andamios.
 - Motor: **plataformas temporales** (`g.addPlat`, en `STAGE.tplats`, `PLAT_DRAW`; `ty`/`rise` para que suban),
-  **paredes** (`g.addWall`, `g.walls`, `WALL_DRAW`) y **enterrar** (golpe con `bury: frames` a quien está en el
+  **proyectiles que caen a un suelo concreto** (`p.landY`; al morir llaman a `PROJ_END[kind]`) y **enterrar** (golpe con `bury: frames` a quien está en el
   suelo: queda clavado, se dibuja hundido con un montón de tierra y sale de un salto). Todo se sincroniza en línea.
+- La primera versión tenía una pared de 3 bloques como especial neutral; se quitó (casi no estorbaba en un
+  juego donde todos saltan) y con ella el motor de paredes.
 - Siguiente: el último estilo (Rockero). Correr el test de oro tras cada cambio.

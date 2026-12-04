@@ -311,6 +311,7 @@ const Sfx = (() => {
     clank() { ring([[1760, 0.05, 0.25], [2637, 0.035, 0.2], [3951, 0.02, 0.15]], 0, 0.3); noise(0.12, 0.05, 3500); sub(160, 90, 0.12, 0.06); },   // ¡clanc! martillo contra metal
     brick() { sub(150, 70, 0.28, 0.12); crunch(260, 0.08, 0.12); noise(0.1, 0.08, 0, 0, { lp: 1600 }); },                                       // bloque que cae / se rompe
     squeak() { tone(1250, 'triangle', 0.035, 0.09, 1550); tone(1550, 'triangle', 0.03, 0.08, 1150, 0.09); },                                   // rueda de la carretilla
+    whistle() { tone(1900, 'sine', 0.05, 0.12, 2500); tone(2500, 'sine', 0.05, 0.16, 1700, 0.13); },                                    // ¡fiu-fiuu! (llama a la grúa)
     beep() { tone(1650, 'square', 0.06, 0.08); },                                                                                         // detonador
     crowd() { noise(0.2, 1.6, 0, 0, { sweep: [700, 1600], q: 0.8, wet: 0.7, att: 0.15 }); noise(0.12, 1.2, 2500, 0.1, { wet: 0.6, att: 0.2 }); },   // el público ruge
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },

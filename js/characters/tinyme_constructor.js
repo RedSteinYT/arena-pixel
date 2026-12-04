@@ -1,8 +1,8 @@
 'use strict';
 // ============================================================
 //  TinyME · CONSTRUCTOR — obrero trabajador y serio (docs/TINYME.md §2-3)
-//  Mide cosas con los dedos y se apoya en su martillo. Juego de obra: pared de bloques que
-//  detiene proyectiles, carretilla que embiste, andamio colgante que lo sube (y queda como
+//  Mide cosas con los dedos y se apoya en su martillo. Juego de obra: la grúa deja caer un bloque
+//  donde él señala, carretilla que embiste, andamio colgante que lo sube (y queda como
 //  plataforma para todos) y martillazo que en el aire entierra al rival.
 //  La utilería (martillo, mazo, bloques, carretilla, andamio, grúa, detonador) sale de la nada:
 //  nunca depende de la ropa del TinyME.
@@ -121,20 +121,20 @@
   const handW = f => { const p = f._pose; return p ? [f.x + f.dir * p.fh[0], f.y + p.fh[1]] : [f.x + f.dir * 8, f.y - 14]; };
 
   // ---------- obras en la arena ----------
-  // pared de bloques: los bloques caen uno sobre otro; con grietas según los golpes
-  WALL_DRAW.blocks = (c, w, frame) => {
-    const x0 = Math.round(w.x - w.bw / 2), fall = w.drop > 0 ? w.drop * 6 : 0, jit = w.chip > 6 ? ((frame >> 1) % 2 ? 1 : -1) : 0;
-    const blink = w.life < 60 && (frame >> 2) % 2;
-    if (blink) return;
-    for (let i = 0; i < w.n; i++) {
-      const land = i * 3 + 4, off = w.drop > 0 ? fall : Math.max(0, land - w.t) * 6;
-      if (w.drop <= 0 && w.t < i * 3) continue;
-      drawBlock(c, x0 + jit, Math.round(w.y - (i + 1) * w.bh - off), w.bw, w.bh);
+  // BLOQUE DESDE LA GRÚA: cae del cielo con su sombra en el suelo (avisa dónde va a caer)
+  PROJ_DRAW.brickDrop = (c, pr, frame) => {
+    const x = Math.round(pr.x), y = Math.round(pr.y), sy = pr.landY != null && pr.landY < 9000 ? pr.landY : null;
+    if (sy != null && sy - pr.y > 4) {                                             // sombra en su suelo, que crece al acercarse
+      const k = Math.max(0, 1 - (sy - pr.y) / 150), w = Math.round(3 + k * 5);
+      rect(c, x - w, Math.round(sy) - 1, w * 2 + 1, 2, '#000000', 0.25 + k * 0.3);
     }
-    if (w.n < 3 && w.drop <= 0) {                                                  // grietas del golpe
-      const ty = Math.round(w.y - w.n * w.bh);
-      pline(c, x0 + 2 + jit, ty + 1, x0 + 4 + jit, ty + 4, 1, OUTLINE); px(c, x0 + 5 + jit, ty + 5, OUTLINE); pline(c, x0 + 7 + jit, ty + 1, x0 + 6 + jit, ty + 3, 1, OUTLINE);
-    }
+    rect(c, x, y - 18, 1, 8, '#c8b088'); px(c, x - 1, y - 11, '#c8b088'); px(c, x + 1, y - 10, '#c8b088');   // la cuerda rota de la grúa
+    drawBlock(c, x - 5, y - 8, 10, 8);
+    if (pr.vy > 4) { px(c, x - 6, y - 12, '#ffffff', 0.6); px(c, x + 6, y - 14, '#ffffff', 0.6); }          // rayitas de velocidad
+  };
+  PROJ_END.brickDrop = (g, pr) => {                                                // ¡crac! se hace cascotes
+    rubble(g, pr.x, pr.y - 3, 10, 1.6); g.burst(pr.x, pr.y, 4, 'dust'); Sfx.brick();
+    g.shake = Math.max(g.shake, 2);
   };
   // andamio colgante: tablón con barandilla, colgado de dos cuerdas que suben fuera de la pantalla
   PLAT_DRAW.scaffold = (c, p, frame) => {
@@ -166,7 +166,7 @@
 
   defineTinyStyle('constructor', {
     role: 'Constructor · Trabajador',
-    desc: 'TinyME de obra: levanta paredes, embiste con la carretilla, sube en andamio y entierra a martillazos.',
+    desc: 'TinyME de obra: la grúa le lanza bloques, embiste con la carretilla, sube en andamio y entierra a martillazos.',
     stats: { weight: 104, hw: 6, hh: 24, walk: 2.3, airSpd: 2.0, aAcc: 0.2, jumpV: 6.3, djumpV: 5.9, fastFall: 6.9, grav: 0.31 },
     runRate: 0.38,
     bust: { k: 2, y: -28, h: 18, dx: 1 },
@@ -264,17 +264,32 @@
       dair:   { s: 8, a: 5, e: 17, air: true, land: 12, hit: [{ box: [-7, -6, 14, 13], d: 10, b: 2.4, g: 4.6, ang: -76 }], pose: { fh: [4, 3], bh: [-7, -18], ff: [3, -3], bf: [-3, -4] } },
 
       // ===== ESPECIALES (rápidos y sencillos) =====
-      // PARED DE BLOQUES: caen 3 bloques delante; detienen proyectiles y se rompen a golpes (una a la vez)
-      nspc:   { s: 9, a: 1, e: 18, air: true, land: 6, special: true, hit: [],
-                pose(p, f, k, t) { if (t < 9) { p.fh = [5, -27]; p.bh = [-3, -22]; } else { crouchPose(p, 2); p.fh = [14, -6]; p.bh = [-5, -12]; } },
+      // BLOQUE DESDE LA GRÚA: silba a la grúa y un bloque cae del cielo delante de él (mantén ESPECIAL
+      // para que caiga más lejos; en el suelo se ve dónde). Golpea hacia abajo: en el aire, hunde.
+      nspc:   { s: 8, a: 1, e: 20, air: true, land: 6, special: true, chargeSpc: true, maxCharge: 40, hit: [],
+                pose(p, f, k, t) {
+                  if (t < 8) { p.fh = [5, -31]; p.bh = [-2, -19]; p.head[1] -= 1; return; }      // llama a la grúa, mano en alto
+                  p.fh = [15, -16]; p.bh = [-5, -12]; p.neck[0] += 1; p.head[0] += 1;           // ¡ahí!
+                },
+                onStart(f) { if (!f.grounded) f.vy = Math.min(f.vy, 1); },
                 onFrame(f, t, g) {
-                  f.vx *= 0.7; if (!f.grounded) f.vy = Math.min(f.vy, 1);
-                  if (t !== 9) return;
-                  const cx = f.x + f.dir * 17, s = f.grounded && f.plat ? f.plat : surfaceBelow(cx, f.y - 2);
-                  if (!s || s.y - f.y > 170) { Sfx.toss(); return; }                     // nada debajo: los bloques se pierden
-                  const x = Math.round(clamp(cx, s.x1 + 6, s.x2 - 6)), drop = f.grounded ? 0 : Math.ceil(Math.max(0, s.y - f.y) / 6);
-                  g.addWall(f, { kind: 'blocks', x, y: s.y, plat: s, n: 3, bw: 10, bh: 8, life: 480, max: 1, drop });
-                  Sfx.brick(); if (f.grounded) { Sfx.clank(); g.burst(x, s.y, 4, 'dust'); }
+                  f.vx *= 0.7; if (!f.grounded) f.vy = Math.min(f.vy, 1.2);
+                  if (t === 2) Sfx.whistle();
+                  if (t !== 8) return;
+                  const k = Math.min(1, f.charge / 40);
+                  g.spawnProjectile(f, { kind: 'brickDrop', x: Math.round(44 + k * 76), y: -150, vx: 0, vy: 3, grav: 0.34, life: 140, r: 5, max: 1, silent: true, quiet: true,
+                    h: { d: 11, b: 2.6, g: 5.0, ang: -72 } });
+                  const pr = g.projectiles[g.projectiles.length - 1], s = surfaceBelow(pr.x, f.y - 2);
+                  pr.landY = s && s.y - f.y < 200 ? s.y : 9999;                               // cae hasta el suelo que él señaló
+                  Sfx.creak(0.5);
+                },
+                draw(c, f, t) {                                                         // dónde va a caer (mientras apunta)
+                  if (t >= 10) return;
+                  const k = Math.min(1, f.charge / 40), tx = Math.round(f.x + f.dir * (44 + k * 76)), s = surfaceBelow(tx, f.y - 2);
+                  if (!s || s.y - f.y > 200) return;
+                  const y = Math.round(s.y), b = (f.t >> 2) % 2;
+                  for (const d of [-1, 1]) { pline(c, tx + d * (4 + b), y - 3, tx + d * (2 + b), y - 1, 1, YEL.m); }
+                  rect(c, tx - 3, y, 7, 1, YEL.m, 0.7); px(c, tx, y - 2, '#ffffff');
                 } },
       // CARRETILLA: embiste; al chocar, los ladrillos se desparraman
       sspc:   { s: 6, a: 26, e: 14, air: true, land: 8, special: true, keepVel: true,

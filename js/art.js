@@ -398,7 +398,7 @@ function drawBuryMound(c, x, gy, hw, T) {
   if (T % 20 < 10) { px(c, x - hw - 1, gy - 2 - (T % 10 >> 2), M); px(c, x + hw + 1, gy - 1 - (T % 10 >> 2), L); }   // tierrita que salta (forcejea)
 }
 const PLAT_DRAW = {};                                   // plataformas temporales (game.addPlat), por tipo
-const WALL_DRAW = {};                                   // paredes de bloques (game.addWall), por tipo
+const PROJ_END = {};                                    // qué pasa cuando se rompe un proyectil propio, por tipo
 const PROJ_DRAW = {};
 function drawProjectile(c, pr, frame) {
   const x = Math.round(pr.x), y = Math.round(pr.y), pal = pr.pal;
