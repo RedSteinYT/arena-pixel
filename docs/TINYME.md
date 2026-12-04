@@ -383,4 +383,14 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   arena con pantalla gigante, público, focos y flashes.
 - En la selección, los TinyME tienen una fila **◀ ESTILO ▶** para cambiar de estilo en cada pelea; la CPU
   elige uno al azar. Los agarres de comando usan `cmdGrab:'movimiento'` (al atrapar empieza ese movimiento).
-- Siguiente: los otros 3 estilos (Pintor, Constructor, Rockero). Correr el test de oro tras cada cambio.
+- Hecho también: el estilo **Pintor** (`js/characters/tinyme_pintor.js`). Distancia media; siempre lleva su
+  pincel (y la paleta en la otra mano). Gota de pintura cargable (mantener ESPECIAL), rodillo que deja una franja
+  **resbalosa**, trazo veloz con estela de arcoíris y charco **pegajoso** (en el aire, la gota cae y se hace
+  charco donde aterriza). Ruby: **¡OBRA MAESTRA!** (brocha gigante; si falla deja una mancha) y el Ultimate
+  **GALERÍA DE ARTE** (cae un lienzo con caballete sobre el rival, lo pinta a brochazos con su retrato, lo
+  enmarca en dorado y estalla en una lluvia de colores). Todos los colores salen de `g.frame` (iguales en línea).
+  Fondo de selección: estudio en una buhardilla con la ventana al atardecer.
+- Motor: **zonas en el suelo** (`g.zones`, `g.addZone`, `ZONE_DRAW`): quien pisa la zona de otro resbala
+  (`fric`/`acc`) o va lento (`walk`/`jump`); se sincronizan en línea. `wait` = la zona aún va cayendo.
+  La CPU pone trampas con `aiDown: 'tipo'` en su especial abajo.
+- Siguiente: los otros 2 estilos (Constructor, Rockero). Correr el test de oro tras cada cambio.

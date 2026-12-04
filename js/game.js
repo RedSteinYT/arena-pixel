@@ -28,6 +28,7 @@ class Game {
     this.teams = cfg.teams;
     this.fighters = cfg.players.map((p, i) => new Fighter(i, p, cfg.stocks));
     this.projectiles = [];
+    this.zones = [];                                     // zonas en el suelo (ver stepZones)
     this.fx = [];
     this.frame = 0;
     this.phase = 'count';        // count -> play -> end
@@ -66,6 +67,7 @@ class Game {
     if (this.finalSlow && this.slow <= 0 && this.phase === 'play') this.finalSlow = false;   // se salvó: falsa alarma
     if (this.slow > 0) { this.slow--; if (this.slow % 3 !== 0) { this.stepFx(); return; } }
 
+    this.stepZones();
     for (const f of this.fighters) {
       if (f.out) continue;
       let inp = blankInput();
@@ -116,7 +118,7 @@ class Game {
   startSuddenDeath(top) {
     const M = STAGE.main, inSD = this.fighters.filter(f => !f.out && top.includes(this.sideOf(f)));
     for (const f of this.fighters) if (!f.out && !inSD.includes(f)) { f.out = true; f.st = 'dead'; this.placing.push(f); }
-    this.projectiles = []; this.items = [];
+    this.projectiles = []; this.items = []; this.zones = [];
     inSD.forEach((f, i) => {                                // separados a lo largo del escenario, mirando al centro
       const x = Math.round(M.x1 + (i + 1) * (M.x2 - M.x1) / (inSD.length + 1));
       if (f.holding) f.releaseHeld();
@@ -389,6 +391,30 @@ class Game {
     } else if (d.comboN >= 3) Sfx.combo(d.comboN);
   }
 
+  // ---------- zonas en el suelo ----------
+  // z: { kind, owner, x1, x2, y, plat, life, wait, fric, acc, walk, jump }: quien pisa la zona de otro
+  // (que no sea su aliado) resbala (fric/acc bajos) o va lento (walk/jump bajos) mientras está dentro.
+  addZone(f, z) {
+    if (z.max) { const mine = this.zones.filter(o => o.owner === f && o.kind === z.kind); if (mine.length >= z.max) mine[0].life = 0; }
+    z.owner = f; z.t = 0; this.zones.push(z); return z;
+  }
+  stepZones() {
+    for (const f of this.fighters) f.zFric = f.zAcc = f.zWalk = f.zJump = 1;
+    for (const z of this.zones) {
+      z.t++; z.life--;
+      if (z.plat) z.y = z.plat.y;
+      if (z.wait > 0) { z.wait--; z.life++; continue; }        // todavía cayendo: aún no está en el suelo
+      if (!z.fric && !z.walk) continue;
+      for (const f of this.fighters) {
+        if (f === z.owner || !f.alive() || !f.grounded || this.allies(z.owner, f)) continue;
+        if (f.x < z.x1 || f.x > z.x2 || Math.abs(f.y - z.y) > 3) continue;
+        if (z.fric) { f.zFric = Math.min(f.zFric, z.fric); f.zAcc = Math.min(f.zAcc, z.acc || 1); }
+        if (z.walk) { f.zWalk = Math.min(f.zWalk, z.walk); f.zJump = Math.min(f.zJump, z.jump || 1); }
+      }
+    }
+    this.zones = this.zones.filter(z => z.life > 0);
+  }
+
   // ---------- proyectiles ----------
   // spec: { x, y (desde los pies), vx, vy, grav, life, r, kind, h: golpe, max: máximo en pantalla }
   spawnProjectile(f, spec) {
@@ -500,6 +526,7 @@ class Game {
     c.drawImage(def.art.stage, 0, 0);
     if (def.renderMid) def.renderMid(c, st, this);
     EventSys.drawBack(c, this);
+    for (const z of this.zones) if (ZONE_DRAW[z.kind]) ZONE_DRAW[z.kind](c, z, this.frame);
 
     for (const f of this.fighters) if (f.st === 'respawn') drawRespawnPad(c, f, this.frame);
     ItemSys.drawGround(c, this);

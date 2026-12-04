@@ -303,6 +303,11 @@ const Sfx = (() => {
     // TinyME · Luchador
     slam() { sub(120, 40, 0.7, 0.35); crunch(180, 0.14, 0.25); noise(0.3, 0.3, 0, 0, { lp: 900, wet: 0.4 }); },          // ¡contra la lona!
     bell(n = 2) { for (let i = 0; i < n; i++) ring([[1175, 0.07, 1.4], [2349, 0.05, 1.1], [3520, 0.03, 0.8], [1568, 0.03, 1.2]], i * 0.22, 0.5); },   // ¡ding, ding!
+    // TinyME · Pintor
+    splat(k = 1) { noise(0.22 * k, 0.14, 0, 0, { sweep: [2200, 380], q: 1.2 }); sub(170, 70, 0.22 * k, 0.12); tone(300, 'sine', 0.05, 0.06, 140, 0.03); },   // ¡plaf! de pintura
+    brush() { noise(0.1, 0.11, 1800, 0, { sweep: [1800, 5200], q: 0.7 }); },                                                       // brochazo
+    goo() { sub(240, 90, 0.2, 0.2); noise(0.08, 0.18, 0, 0.02, { lp: 700 }); tone(140, 'triangle', 0.05, 0.12, 320, 0.08); },        // charco pegajoso
+    frame() { ring([[784, 0.06, 0.9], [1175, 0.05, 1], [1568, 0.04, 1.1], [2093, 0.03, 1.2]], 0, 0.6); },                         // ¡marco dorado!
     crowd() { noise(0.2, 1.6, 0, 0, { sweep: [700, 1600], q: 0.8, wet: 0.7, att: 0.15 }); noise(0.12, 1.2, 2500, 0.1, { wet: 0.6, att: 0.2 }); },   // el público ruge
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },
     // siseo y burbujeo de la lava

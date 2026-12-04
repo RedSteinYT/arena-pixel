@@ -220,7 +220,7 @@ class Fighter {
       case 'jumpsquat':
         this.vx *= 0.9;
         if (this.t >= 3) {
-          this.vy = -(I.jump ? this.S.jumpV : this.S.hopV); this.grounded = false; this.plat = null;
+          this.vy = -(I.jump ? this.S.jumpV : this.S.hopV) * (this.zJump ?? 1); this.grounded = false; this.plat = null;
           this.setSt('air'); g.burst(this.x, this.y, 3, 'dust'); Sfx.jump();
         }
         break;
@@ -261,7 +261,7 @@ class Fighter {
     this.t++;
   }
 
-  friction() { if (this.grounded) { const f = this.S.fric * (this.plat && this.plat.fric != null ? this.plat.fric : 1); this.vx = Math.abs(this.vx) <= f ? 0 : this.vx - sgn(this.vx) * f; } }
+  friction() { if (this.grounded) { const f = this.S.fric * (this.plat && this.plat.fric != null ? this.plat.fric : 1) * (this.zFric ?? 1); this.vx = Math.abs(this.vx) <= f ? 0 : this.vx - sgn(this.vx) * f; } }
 
   stGround(g) {
     const I = this.inp;
@@ -282,8 +282,8 @@ class Fighter {
       this.grounded = false; this.plat = null; this.dropT = 12; this.y += 1; this.setSt('air'); return;
     }
     if (Math.abs(I.mx) > 0.25 && I.my < 0.6) {
-      const target = I.mx * this.S.walk;
-      const acc = this.S.gAcc * (this.plat && this.plat.acc != null ? this.plat.acc : 1);
+      const target = I.mx * this.S.walk * (this.zWalk ?? 1);
+      const acc = this.S.gAcc * (this.plat && this.plat.acc != null ? this.plat.acc : 1) * (this.zAcc ?? 1);
       this.vx += clamp(target - this.vx, -acc, acc);
       if (sgn(I.mx) !== this.dir && Math.abs(I.mx) > 0.4) this.dir = sgn(I.mx);
       this.runT = (this.runT || 0) + 1;

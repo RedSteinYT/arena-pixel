@@ -835,3 +835,160 @@ DUO_ANIMS['ult:tinyme_luchador'] = {
   },
   launch(D) { D.a._tinyHide = 0; D.a._ultRun = D.a._ultCrouch = false; return { lead: D.a, dir: D.side, h: { d: 34, b: 7.2, g: 2.4, ang: 62 } }; },
 };
+
+// ======================= TinyME · Pintor: GALERÍA DE ARTE =======================
+//  Le lanza un tarro de pintura. Cae un lienzo con caballete sobre el rival, el Pintor lo pinta
+//  a brochazos con una brocha gigante (cada uno de un color del arcoíris), lo enmarca en dorado…
+//  y el cuadro estalla en una lluvia de colores.
+DUO_ANIMS['ult:tinyme_pintor'] = {
+  name: 'GALERÍA DE ARTE', len: 174,
+  CW: 36, CH: 46,
+  setup(g, D) {
+    const a = D.a, v = D.v, P = D.plat || STAGE.main, half = this.CW / 2 + 30;
+    D.side = sgn(v.x - a.x) || a.dir;
+    D.vx = P.x2 - P.x1 > half * 2 ? clamp(v.x, P.x1 + half, P.x2 - half) : (P.x1 + P.x2) / 2;
+    D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
+    D.seed = g.frame;                                                  // colores y cuadro: iguales en todas las pantallas
+    D.cols = [0, 1, 2, 3, 4, 5, 6].map(i => (i * 3 + (Math.imul(g.frame + 11, 2654435761) >>> 16)) % 7);
+    D.hideV = false; D.drops = [];
+    D.focus = { x: D.vx - D.side * 12, y: D.gy - 32, z: 1.7 };
+  },
+  // dónde se pone el Pintor y cómo
+  pos(D, t) {
+    const s = D.side, paint = D.vx - s * (this.CW / 2 + 8), back = D.vx - s * (this.CW / 2 + 22);
+    if (t < 16) return D.ax0;
+    if (t < 22) return dLerp(D.ax0, paint, dEase((t - 16) / 6));
+    if (t < 106) return paint - s * (((t - 22) % 12) < 3 ? 2 : 0);
+    if (t < 114) return dLerp(paint, back, dEase((t - 106) / 8));
+    return back;
+  },
+  // el cuadro: un retrato del rival sobre un fondo de arcoíris (se hace una vez y se guarda)
+  painting(D) {
+    const key = D.seed + ':' + D.v.slot;
+    if (this._pk === key && this._pc) return this._pc;
+    const CW = this.CW, CH = this.CH, pc = this._pc || (this._pc = mkCanvas(CW, CH)), c = pc.getContext('2d');
+    const R = CHARACTERS.tinyme_pintor.art.RAIN, C = i => R[D.cols[i % 7]];
+    c.clearRect(0, 0, CW, CH);
+    sceneGrad(c, 0, 0, CW, CH, [C(0).l, C(0).m, C(1).l, C(1).m]);                       // cielo de dos colores
+    for (let r = 4; r > 0; r--) rect(c, CW - 11 - r, 7 - Math.round(Math.sqrt(16 - (r - 0.5) * (r - 0.5))), r * 2, Math.round(Math.sqrt(16 - (r - 0.5) * (r - 0.5))) * 2, C(2).m);   // sol
+    rect(c, 0, CH - 13, CW, 13, C(3).m); rect(c, 0, CH - 13, CW, 2, C(3).l); rect(c, 0, CH - 3, CW, 3, C(3).d);   // suelo
+    for (let y = 2; y < CH - 14; y += 3) for (let x = (y * 7) % 5; x < CW; x += 9) rect(c, x, y, 4, 1, (y >> 1) % 2 ? C(0).l : C(1).l, 0.5);   // pinceladas
+    // el retrato: el rival en su pose de la selección
+    const v = D.v, tmp = this._tc || (this._tc = mkCanvas(SPR, SPR)), tx = tmp.getContext('2d');
+    const keep = { x: v.x, y: v.y, st: v.st, animT: v.animT, dir: v.dir, move: v.move };
+    tx.clearRect(0, 0, SPR, SPR); v.x = OX; v.y = OY; v.st = 'select'; v.animT = 0; v.dir = -D.side; v.move = null;
+    renderFighter(tx, v, 0);
+    Object.assign(v, keep);
+    const sh = Math.ceil(v.S.hh * 1.7 + 10), sc = Math.min(1, (CH - 8) / sh), w = Math.round(64 * sc), h = Math.round(sh * sc);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(tmp, OX - 32, OY - sh + 3, 64, sh, Math.round(CW / 2 - w / 2), CH - 4 - h, w, h);
+    for (let i = 0; i < 4; i++) rect(c, CW - 9 + i * 2, CH - 6 + (i % 2), 2, 1, OUTLINE);   // la firma
+    this._pk = key; return pc;
+  },
+  step(g, D, t) {
+    const a = D.a, v = D.v, gy = D.gy, s = D.side, R = CHARACTERS.tinyme_pintor.art.RAIN;
+    // el rival: lo lleva al sitio y queda tapado por el lienzo
+    if (t < 16) { duoPlace(v, dLerp(D.vx0, D.vx, dEase(t / 12)), dLerp(D.vy0, gy, dEase(t / 12)), -s); duoStand(v, 'hitstun'); }
+    else duoPlace(v, D.vx, gy, -s);
+    if (t < 150) duoStand(v, 'hitstun');
+    D.hideV = t >= 16 && t < 150;
+    if (t === 4) Sfx.whoosh();
+    if (t === 16) { Sfx.hit(7); Sfx.land(); g.shake = Math.max(g.shake, 4); g.burst(D.vx - 12, gy, 4, 'dust'); g.burst(D.vx + 12, gy, 4, 'dust'); }
+    // el Pintor
+    duoPlace(a, this.pos(D, t), gy, s);
+    a._ultBrush = t >= 16 && t < 106 ? 1 : 0;
+    if (t < 16) duoPose(a, 'rubyUlt', 'rec', t / 16);
+    else if (t < 22) { duoStand(a); a.animT = t * 4; }
+    else if (t < 106) {
+      const i = Math.floor((t - 22) / 12), k = ((t - 22) % 12) / 11;
+      a._ultK = Math.min(1, i / 6 + (i % 2 ? 1 - k : k) * 0.1); a._ultStep = ((t - 22) % 12) < 3 ? 1 : 0;
+      duoPose(a, 'ultPaint', 'act');
+      if ((t - 22) % 12 === 0) { Sfx.brush(); if (i % 2) Sfx.splat(0.4); }
+      if ((t - 22) % 3 === 0) {                                          // gotitas que saltan del lienzo
+        const y = gy - 8 - this.CH + 3 + i * this.CH / 7;
+        g.fx.push({ kind: 'part', ptype: 'spark', x: D.vx + (i % 2 ? 1 : -1) * (this.CW / 2 - k * this.CW), y, vx: -s * 0.6, vy: -0.6, t: 0, life: 16, size: 1, col: R[D.cols[i % 7]].m });
+      }
+    }
+    else if (t < 150) { duoPose(a, 'ultFrame', 'act'); }
+    else { duoPose(a, 'ultBow', 'act'); }
+    if (t === 106) { Sfx.frame(); g.shake = Math.max(g.shake, 2); }
+    if (t === 124) Sfx.lunarChime();
+    if (t >= 136 && t < 150 && t % 4 === 0) Sfx.crack();
+    if (t === 150) {                                                     // ¡el cuadro estalla en una lluvia de colores!
+      D.flash = 9; g.shake = 16; v.flash = 6;
+      Sfx.splat(1.6); Sfx.boom(); Sfx.hit(18);
+      const cy = gy - 8 - this.CH / 2;
+      duoRadial(g, D.vx, cy, 28, R.map(r => r.m), 3.2);
+      for (let i = 0; i < 46; i++) {
+        const ang = -Math.PI * (0.05 + 0.9 * ((i * 29) % 46) / 45), sp = 1.6 + ((i * 17) % 9) * 0.35;
+        D.drops.push({ x: D.vx + ((i * 13) % 31) - 15, y: cy + ((i * 7) % 21) - 10, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 1, c: D.cols[i % 7] });
+      }
+    }
+    for (const d of D.drops) { d.x += d.vx; d.y += d.vy; d.vy = Math.min(4, d.vy + 0.14); d.vx *= 0.99; }
+    D.drops = D.drops.filter(d => d.y < gy + 2);
+  },
+  draw(c, g, D, layer) {
+    const t = D.t - D.pre, gy = D.gy, CW = this.CW, CH = this.CH, R = CHARACTERS.tinyme_pintor.art.RAIN;
+    if (layer === 'back') {
+      if (t < 4 || t >= 150) return;
+      const drop = t < 16 ? Math.round((1 - dEase((t - 4) / 12)) * 220) : 0;
+      const x0 = Math.round(D.vx - CW / 2), y0 = Math.round(gy - 8 - CH) - drop, shake = t >= 136 ? ((t >> 1) % 2 ? 1 : -1) : 0;
+      // caballete
+      const W0 = '#8a5a2e', W1 = '#c8904e';
+      pline(c, x0 + 4, y0 + CH, x0 - 2, y0 + CH + 8, 2, W0); pline(c, x0 + CW - 4, y0 + CH, x0 + CW + 2, y0 + CH + 8, 2, W0);   // (cae entero, con el lienzo)
+      pline(c, Math.round(D.vx), y0 - 6, Math.round(D.vx), y0 + CH + 8, 1, W0);
+      rect(c, x0 - 3, y0 + CH, CW + 6, 2, W1); rect(c, x0 - 3, y0 + CH + 2, CW + 6, 1, W0);
+      // el lienzo: en blanco, y se va descubriendo el cuadro brochazo a brochazo
+      const X = x0 + shake;
+      rect(c, X - 1, y0 - 1, CW + 2, CH + 2, OUTLINE); rect(c, X, y0, CW, CH, '#f4eedc');
+      for (let y = 1; y < CH; y += 4) rect(c, X, y0 + y, CW, 1, '#e8e0cc');
+      if (t >= 22) {
+        const pc = this.painting(D), n = Math.min(7, Math.floor((t - 22) / 12) + 1);
+        for (let i = 0; i < n; i++) {
+          const k = i < n - 1 || t >= 106 ? 1 : dEase(((t - 22) % 12 + 1) / 11), r0 = Math.floor(i * CH / 7) - 1, r1 = Math.ceil((i + 1) * CH / 7) + 1;
+          for (let y = Math.max(0, r0); y < Math.min(CH, r1); y++) {
+            const wob = ((y * 5 + i * 3) % 4) - 1, w = Math.max(0, Math.min(CW, Math.round(k * (CW + 4)) + wob));
+            if (!w) continue;
+            const sx = i % 2 ? CW - w : 0;
+            c.drawImage(pc, sx, y, w, 1, X + sx, y0 + y, w, 1);
+            if (k < 1) px(c, X + (i % 2 ? CW - w : w - 1), y0 + y, R[D.cols[i % 7]].m);   // borde de pintura fresca
+          }
+        }
+      }
+      // el marco dorado que crece alrededor
+      if (t >= 106) {
+        const m = Math.min(4, Math.floor((t - 106) / 2) + 1), G = ['#c8901e', '#ffd34a', '#fff08c', '#ffd34a'];
+        for (let i = 0; i < m; i++) { c.strokeStyle = i === m - 1 ? OUTLINE : G[i]; c.lineWidth = 1; c.strokeRect(X - 1.5 - i, y0 - 1.5 - i, CW + 3 + i * 2, CH + 3 + i * 2); }
+        if (m >= 4) for (const [cx, cy] of [[X - 4, y0 - 4], [X + CW + 3, y0 - 4], [X - 4, y0 + CH + 3], [X + CW + 3, y0 + CH + 3]]) {
+          rect(c, cx - 2, cy - 2, 5, 5, OUTLINE); rect(c, cx - 1, cy - 1, 3, 3, '#ffd34a'); px(c, cx, cy, '#fff8c8');
+        }
+        const sp = (t >> 2) % 4;                                          // destellos en el marco
+        px(c, X - 3 + sp * Math.round(CW / 3), y0 - 4, '#ffffff'); px(c, X + CW + 2, y0 + 4 + sp * 9, '#ffffff');
+      }
+      // grietas antes de estallar
+      if (t >= 136) {
+        const k = Math.min(1, (t - 136) / 12), cx = X + CW / 2, cy = y0 + CH / 2;
+        for (let i = 0; i < 5; i++) {
+          const ang = i * 1.3 + 0.4, L = k * (10 + i * 3);
+          pline(c, Math.round(cx), Math.round(cy), Math.round(cx + Math.cos(ang) * L), Math.round(cy + Math.sin(ang) * L), 1, OUTLINE);
+        }
+      }
+      return;
+    }
+    if (layer !== 'front') return;
+    // foco sobre la obra mientras la enmarca
+    if (t >= 112 && t < 150) {
+      const al = Math.min(1, (t - 112) / 8) * 0.16, cx = Math.round(D.vx);
+      withAlpha(c, al, () => { for (let y = gy - 140; y < gy; y++) { const k = (y - (gy - 140)) / 140, hw = Math.round(6 + k * 28); rect(c, cx - hw, y, hw * 2, 1, '#fff3c8'); } });
+    }
+    // la lluvia de colores
+    for (const d of D.drops) {
+      const r = R[d.c % 7], x = Math.round(d.x), y = Math.round(d.y);
+      rect(c, x - 1, y - 1, 3, 4, OUTLINE); rect(c, x, y, 1, 2, r.m); px(c, x, y - 1, r.l);
+    }
+  },
+  text(tx, g, D, t) {
+    if (t >= 108 && t < 152) tx.text('¡¡GALERÍA DE ARTE!!', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center');
+  },
+  launch(D) { const a = D.a; a._ultBrush = 0; a._ultK = 0; a._ultStep = 0; return { lead: a, dir: D.side, h: { d: 32, b: 7.0, g: 2.4, ang: 58 } }; },
+};

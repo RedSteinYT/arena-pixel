@@ -171,6 +171,12 @@ function aiDecide(f, g) {
     if (sgn(dx) !== f.dir) { I.mx = sgn(dx); return I; }
     I.spc = true; return I;
   }
+  // trampas en el suelo (move.aiDown = tipo de zona): ponerla cuando el rival se acerca, si no hay ya una
+  const ds = f.ch.moves.dspc;
+  if (ds && ds.aiDown && f.grounded && adx > reach && adx < 90 && ady < 20 && Math.random() < L.proj * 0.6 && !g.zones.some(z => z.owner === f && z.kind === ds.aiDown)) {
+    if (sgn(dx) !== f.dir) { I.mx = sgn(dx); return I; }
+    I.spc = true; I.my = 1; I.mx = 0; return I;
+  }
 
   // acercarse
   let mx = sgn(dx);

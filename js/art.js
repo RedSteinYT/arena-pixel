@@ -381,6 +381,8 @@ function drawParticle(c, p) {
 }
 
 // dibujos de proyectiles propios de cada luchador (p. ej. la cáscara del Pillo): PROJ_DRAW[kind](c, pr, frame)
+// zonas en el suelo (pintura, charcos…): ZONE_DRAW[kind](c, z, frame)
+const ZONE_DRAW = {};
 const PROJ_DRAW = {};
 function drawProjectile(c, pr, frame) {
   const x = Math.round(pr.x), y = Math.round(pr.y), pal = pr.pal;
