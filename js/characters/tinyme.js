@@ -87,7 +87,7 @@ function tinyDraw(c, f, p, A, mid) {                                          //
   const headDef = R && R.head && R.head.def;
   if (!hide && !(headDef && headDef.tapaCara)) tinyLayer(c, P, R, 'face', 'draw');
   if (!hide) tinyLayer(c, P, R, 'head', 'draw');
-  if (mid) mid();
+  if (typeof mid === 'function') mid();                                         // (el dibujo por defecto recibe el frame aquí)
   tinyDrawArm(c, P, false, R);                                                 // brazo delantero
 }
 

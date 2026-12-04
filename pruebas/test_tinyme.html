@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pruebas TinyME · Arena Píxel</title>
+<style>
+  body { background: #14121f; color: #e8e4ff; font: 14px/1.5 monospace; margin: 16px; }
+  h1 { font-size: 18px; color: #ffd84a; }
+  #log div { white-space: pre-wrap; }
+  .ok { color: #7dffa0; } .bad { color: #ff6b6b; font-weight: bold; } .info { color: #9a94c0; }
+  iframe { width: 480px; height: 270px; border: 1px solid #333; }
+  #diff img { image-rendering: pixelated; width: 480px; border: 1px solid #555; margin-right: 4px; }
+  button { font: inherit; padding: 4px 10px; }
+</style>
+</head>
+<body>
+<h1>Pruebas de los TinyME (local + en línea simulada)</h1>
+<p class="info">Corre dentro del juego de verdad (iframe). Filtro: <input id="flt" placeholder="texto del nombre"> <button id="go">Correr</button></p>
+<div id="log"></div>
+<div id="diff"></div>
+<iframe id="g" src="../index.html?test=1"></iframe>
+<script>
+  const log = (t, cls = 'info') => { const d = document.createElement('div'); d.className = cls; d.textContent = t; document.getElementById('log').appendChild(d); console.log(t); };
+  const fr = document.getElementById('g');
+  window.RESULT = null;
+  async function start() {
+    const w = fr.contentWindow;
+    if (!w.TT) {
+      // se carga dentro del juego para que vea sus funciones y constantes
+      await new Promise((res, rej) => { const s = w.document.createElement('script'); s.src = '../pruebas/tiny_tests.js?' + Date.now(); s.onload = res; s.onerror = rej; w.document.body.appendChild(s); });
+    }
+    try { w.Music && w.Music.setVolume && w.Music.setVolume(0); } catch (e) {}
+    document.getElementById('log').innerHTML = ''; document.getElementById('diff').innerHTML = '';
+    const q = (document.getElementById('flt').value || new URLSearchParams(location.search).get('f') || '').toLowerCase();
+    window.RESULT = await w.TT.run(log, q ? (n => n.toLowerCase().includes(q)) : null);
+    if (w.TT.lastDiff) for (const u of w.TT.lastDiff) { const i = new Image(); i.src = u; document.getElementById('diff').appendChild(i); }
+  }
+  document.getElementById('go').onclick = start;
+  fr.onload = () => { if (!new URLSearchParams(location.search).has('manual')) start(); };
+</script>
+</body>
+</html>

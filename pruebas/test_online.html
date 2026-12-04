@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prueba en línea REAL de los TinyME · Arena Píxel</title>
+<style>
+  body { background: #14121f; color: #e8e4ff; font: 14px/1.5 monospace; margin: 16px; }
+  h1 { font-size: 18px; color: #ffd84a; }
+  #log div { white-space: pre-wrap; }
+  .ok { color: #7dffa0; } .bad { color: #ff6b6b; font-weight: bold; } .info { color: #9a94c0; }
+  .row { display: flex; gap: 8px; } .row div { text-align: center; color: #9a94c0; }
+  iframe { width: 480px; height: 270px; border: 1px solid #333; display: block; }
+  #diff img { image-rendering: pixelated; width: 480px; border: 1px solid #555; margin-right: 4px; }
+</style>
+</head>
+<body>
+<h1>Prueba en línea REAL (dos juegos conectados por PeerJS)</h1>
+<p class="info">Izquierda: anfitrión · Derecha: invitado. Necesita internet (el servicio de salas de PeerJS). Sin sonido.</p>
+<div class="row"><div>ANFITRIÓN<iframe id="h" src="../index.html?host"></iframe></div><div>INVITADO<iframe id="c" src="../index.html?guest"></iframe></div></div>
+<div id="log"></div>
+<div id="diff"></div>
+<script>
+'use strict';
+const log = (t, cls = 'info') => { const d = document.createElement('div'); d.className = cls; d.textContent = t; document.getElementById('log').appendChild(d); console.log(t); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(100); } throw new Error('tiempo agotado esperando: ' + what); };
+const H = document.getElementById('h').contentWindow, C = document.getElementById('c').contentWindow;
+// Net, game, Sfx… son const/let del juego (no cuelgan de window): se alcanzan así
+const X = w => w.__X || (w.__X = w.eval('({ Net, Input, Sfx, TinyMine, TinyCode, get game() { return game; } })'));
+let HX, CX;
+let bad = 0, ok = 0;
+const check = (cond, msg) => { if (cond) { ok++; log('✓ ' + msg, 'ok'); } else { bad++; log('✗ ' + msg, 'bad'); } return cond; };
+window.RESULT = null;
+
+async function inject(w) {
+  await new Promise((res, rej) => { const s = w.document.createElement('script'); s.src = '../pruebas/tiny_tests.js?' + Date.now(); s.onload = res; s.onerror = rej; w.document.body.appendChild(s); });
+  try { w.__X.Sfx.output().disconnect(); } catch (e) {}                       // sin sonido (pero los sonidos se siguen mandando)
+}
+
+// Las 5 rondas: cada estilo contra otro, el anfitrión con uno y el invitado con el otro
+const ROUNDS = [['pillo', 'rockero'], ['luchador', 'pillo'], ['pintor', 'luchador'], ['constructor', 'pintor'], ['rockero', 'constructor']];
+const HMOVES = ['jab', 'ftilt', 'usmash', 'fsmash', 'nspc', 'sspc', 'dspc', 'uspc', 'nair', 'dtilt', 'rubyCb'];
+
+async function main() {
+  await until(() => H.startFight && C.startFight && H.tinyPixelHash && C.tinyPixelHash, 15000, 'que carguen los dos juegos');
+  HX = X(H); CX = X(C);
+  await inject(H); await inject(C);
+  const warns = [];
+  C.console.warn = (...a) => { warns.push(a.join(' ')); };
+  H.console.warn = (...a) => { warns.push('anfitrión: ' + a.join(' ')); };
+  // cada navegador tiene SU TinyME (como dos personas distintas)
+  const codeH = H.TT.randCode(1111), codeC = C.TT.randCode(2222), codeC2 = C.TT.randCode(3333);
+  let mineC = codeC;
+  HX.TinyMine.code = () => codeH; CX.TinyMine.code = () => mineC;
+
+  // ---------- 1. crear la sala y entrar ----------
+  log('Creando la sala…');
+  HX.Net.create();
+  const room = await until(() => HX.Net.isHost && HX.Net.code, 20000, 'la sala');
+  log('Sala ' + room + '. El invitado entra…');
+  CX.Net.joinCode(room);
+  const pid = await until(() => { const p = Object.keys(HX.Net._test.peers()); return p.length && HX.Net._test.peers()[p[0]].st && HX.Net._test.peers()[p[0]].st.open && p[0]; }, 25000, 'que el invitado entre');
+  const dev = 'net:' + pid;
+  check(HX.Net.tinyOf(dev) === codeC, 'el anfitrión recibe el TinyME del invitado al conectarse');
+  mineC = codeC2; CX.Net.sendTiny(codeC2);                                  // el invitado se cambia de ropa en la sala
+  await until(() => HX.Net.tinyOf(dev) === codeC2, 5000, 'el cambio de ropa').catch(() => {});
+  check(HX.Net.tinyOf(dev) === codeC2, 'si el invitado cambia su TinyME en la sala, el anfitrión se entera');
+
+  // ---------- 2. guiones ----------
+  // el invitado juega DE VERDAD: aprieta botones en su navegador (viajan por la red)
+  let cFrames = 0;
+  CX.Input.devices = () => ['kb'];
+  CX.Input.read = () => { const I = C.blankInput(); const k = cFrames % 64; I.atk = k < 3; I.spc = k >= 32 && k < 35; I.my = (cFrames >> 6) % 3 === 1 ? -1 : 0; return I; };
+  // el anfitrión: fuerza golpes de su TinyME y los Ultimates de los dos, y mide lo que se ve
+  const R = { iH: new Map(), pH: new Map(), sH: new Map(), diffs: [], hH: new Map(), hC: new Map(), mvC: 0, hushH: 0, hushC: 0, sndC: {}, ultH: 0, ultC: 0, play: 0, s1: '', s2: '', errs: [] };
+  const hostSend = HX.Net.hostSend;
+  HX.Net.hostSend = g => {
+    try {
+      if (g.phase === 'play') {
+        const a = g.fighters[0], v = g.fighters[1], M = g.stage.main, cx = (M.x1 + M.x2) / 2, t = R.play++;
+        const center = () => { H.TT.put(a, cx - 14, M.y, M); H.TT.put(v, cx + 10, M.y, M); a.dir = 1; v.dir = -1; };
+        if (!g.duo) {
+          if (t < HMOVES.length * 50 && t % 50 === 0) { center(); v.dmg = 30; a.startMove(HMOVES[t / 50], g); }
+          // (si el Ultimate falla porque el invitado saltó justo, se vuelve a intentar)
+          if (t >= HMOVES.length * 50 + 20 && !R.ultH && (t - HMOVES.length * 50 - 20) % 70 === 0) { center(); v.dmg = 0; a.startMove('rubyUlt', g); }
+          if (R.ultH && t > R.ultEnd + 40 && !R.ultC && (t - R.ultEnd - 41) % 70 === 0) { center(); a.dmg = 0; H.TT.put(a, cx + 10, M.y, M); H.TT.put(v, cx - 14, M.y, M); a.dir = -1; v.dir = 1; v.startMove('rubyUlt', g); }
+        }
+        if (g.duo) { if (g.duo.a === a) R.ultH = 1; if (g.duo.a === v) R.ultC = 1; R.ultEnd = t; if (g.duo.hush) R.hushH++; }
+        if (v.st === 'attack' && v.t === 1 && v.moveName !== 'rubyUlt') R.mvC++;
+        H.TT.quant(g);                                                       // (mismos decimales que la red, ver tiny_tests.js)
+        if (g.frame % 3 === 0) { R.hH.set(g.frame, H.TT.semHash(g)); R.sH.set(g.frame, HX.Net._test.snapshot(g).s); R.sH.delete(g.frame - 600); R.iH.set(g.frame, H.TT.semRender(g).toDataURL()); R.iH.delete(g.frame - 300);
+          R.pH.set(g.frame, g.fighters.map(f => `${f.ch.id.slice(7)}:${f.st}/${f.moveName || '-'}@${f.t} animT${f.animT} pose${JSON.stringify(f._pose || null)}`).join(' ; ')); }
+      }
+    } catch (e) { R.errs.push('anfitrión: ' + e.message); }
+    return hostSend(g);
+  };
+  const clientFrame = CX.Net.clientFrame;
+  CX.Net.clientFrame = g => {
+    const r = clientFrame(g); cFrames++;
+    try {
+      if (g.phase === 'play' && g.frame % 3 === 0 && !R.hC.has(g.frame)) {
+        const h = C.TT.semHash(g); R.hC.set(g.frame, h);
+        if (R.hH.has(g.frame) && R.hH.get(g.frame) !== h && R.diffs.length < 3) {        // ¿qué es distinto?
+          const a = R.sH.get(g.frame) || {}, b = CX.Net._test.snapshot(g).s, ks = [];
+          for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) ks.push(k + ': ' + String(a[k]).slice(0, 70) + ' ≠ ' + String(b[k]).slice(0, 70));
+          R.diffs.push('frame ' + g.frame + ' → ' + (ks.join(' | ') || 'mismo estado, distinto dibujo') + ' · anfitrión: ' + R.pH.get(g.frame) + ' · invitado: ' + g.fighters.map(f => `${f.ch.id.slice(7)}:${f.st}/${f.moveName || '-'}@${f.t} animT${f.animT} pose${JSON.stringify(f._pose || null)}`).join(' ; '));
+          if (R.diffs.length === 1) for (const u of [R.iH.get(g.frame), C.TT.semRender(g).toDataURL()]) { const i = new Image(); i.src = u; document.getElementById('diff').appendChild(i); }
+        }
+      }
+      if (g.duo && g.duo.hush) R.hushC++;
+    } catch (e) { R.errs.push('invitado: ' + e.message); }
+    return r;
+  };
+  // sonidos que le llegan al invitado
+  for (const k of ['powerChord', 'gtrNote', 'feedback', 'hit', 'heartbeat', 'rubyShatter']) {
+    if (!CX.Sfx[k]) continue; const f = CX.Sfx[k]; CX.Sfx[k] = (...a) => { R.sndC[k] = (R.sndC[k] || 0) + 1; return f(...a); };
+  }
+
+  // ---------- 3. las 5 rondas ----------
+  for (const [s1, s2] of ROUNDS) {
+    Object.assign(R, { iH: new Map(), pH: new Map(), sH: new Map(), diffs: [], hH: new Map(), hC: new Map(), mvC: 0, hushH: 0, hushC: 0, sndC: {}, ultH: 0, ultC: 0, ultCasked: 0, ultEnd: 0, play: 0, errs: [] });
+    const p = (char, device, code, i) => ({ device, pal: i, team: i, char: 'tinyme_' + char, level: 'normal', num: i + 1, outfit: code, tinyHash: H.tinyPixelHash(HX.TinyCode.decode(code)) });
+    const cfg = { teams: false, stocks: 99, time: 0, mode: 'versus', stage: 'hielo', items: false, ruby: true, events: false,
+      players: [p(s1, 'test1', HX.TinyMine.code(), 0), p(s2, dev, HX.Net.tinyOf(dev), 1)] };
+    log(`— Ronda: anfitrión ${s1} contra invitado ${s2}…`);
+    H.startFight(cfg);
+    await until(() => CX.game && CX.game.fighters && CX.game.fighters[1].ch.id === 'tinyme_' + s2 && CX.game.phase === 'play' && HX.game && HX.game.phase === 'play', 70000, 'que empiece la pelea en los dos');
+    const G = CX.game;
+    check(G.fighters[0].outfit && CX.TinyCode.encode(G.fighters[0].outfit) === codeH && G.fighters[1].outfit && CX.TinyCode.encode(G.fighters[1].outfit) === codeC2,
+      `${s1}/${s2}: el invitado ve los disfraces correctos (el del anfitrión y el suyo)`);
+    await until(() => R.ultH && R.ultC && R.play > R.ultEnd + 60, 150000, 'los dos Ultimates');
+    await sleep(300);
+    let same = 0, diff = 0, first = null;
+    for (const [f, h] of R.hC) { if (!R.hH.has(f)) continue; if (R.hH.get(f) === h) same++; else { diff++; if (first === null) first = f; } }
+    check(same > 200 && diff === 0, `${s1}/${s2}: el invitado ve lo mismo que el anfitrión (${same} cuadros comparados, ${diff} distintos${first !== null ? ', el primero en el frame ' + first : ''})`);
+    for (const d of R.diffs) log('   ' + d, 'info');
+    check(R.mvC >= 5, `${s1}/${s2}: los botones del invitado llegan y su TinyME ataca (${R.mvC} golpes)`);
+    check(R.ultH && R.ultC, `${s1}/${s2}: los dos Ultimates se ven en línea`);
+    check((R.hushH > 0) === (R.hushC > 0), `${s1}/${s2}: la música se calla igual en los dos (anfitrión ${R.hushH}, invitado ${R.hushC})`);
+    check((R.sndC.heartbeat || 0) > 0 && (R.sndC.hit || 0) > 0, `${s1}/${s2}: los sonidos llegan al invitado (${JSON.stringify(R.sndC)})`);
+    if (s1 === 'rockero' || s2 === 'rockero') check((R.sndC.powerChord || 0) > 0, `${s1}/${s2}: el acorde del Rockero suena en el invitado`);
+    check(!R.errs.length, `${s1}/${s2}: sin errores` + (R.errs.length ? ': ' + R.errs.slice(0, 3).join(' · ') : ''));
+  }
+  check(!warns.some(w => w.includes('TinyME')), 'nadie avisa "este navegador dibuja distinto el disfraz"' + (warns.length ? ' (avisos: ' + warns.slice(0, 3).join(' | ') + ')' : ''));
+  log(`${bad ? '✗' : '✓'} ${ok} comprobaciones bien, ${bad} mal`, bad ? 'bad' : 'ok');
+  try { CX.Net.leave(); HX.Net.leave(); } catch (e) {}
+  window.RESULT = { ok, bad };
+}
+let started = 0;
+const go = () => { if (++started === 2) main().catch(e => { log('✗ ' + e.message, 'bad'); window.RESULT = { ok, bad: bad + 1 }; }); };
+document.getElementById('h').onload = go; document.getElementById('c').onload = go;
+</script>
+</body>
+</html>

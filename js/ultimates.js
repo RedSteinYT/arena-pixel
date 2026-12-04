@@ -647,15 +647,19 @@ DUO_ANIMS['ult:tinyme_pillo'] = {
     D.hwv = v.S.hw;
     const need = D.hwv + 10 + 3 * 19 + 14;                          // sitio para los muñecos a los dos lados
     D.vx = span > need * 2 ? clamp(v.x, P.x1 + need, P.x2 - need) : (P.x1 + P.x2) / 2;
+    // en una plataforma estrecha los muñecos se apretujan (nadie se queda flotando fuera del borde)
+    D.gap = span > need * 2 ? 19 : clamp((span / 2 - D.hwv - 18) / 2.6, 4, 19);
+    D.px1 = P.x1 + 5; D.px2 = P.x2 - 5;
     D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
-    D.rx = D.vx - D.side * (D.hwv + 10 + 3 * 19 + 6);              // donde se "esconde" el real (a su lado, el más lejano)
+    D.rx = clamp(D.vx - D.side * (D.hwv + 10 + 3 * D.gap + 6), D.px1, D.px2);   // donde se "esconde" el real (a su lado, el más lejano)
+    D.bx = clamp(D.vx - D.side * (D.hwv + 26), D.px1, D.px2);       // donde hace la reverencia
     D.hideV = false;
     D.focus = { x: D.vx, y: D.gy - 34, z: 1.55 };
   },
   // los 6 muñecos: lado, posición en casa y turno de golpe (se alternan, empezando por el lado del Pillo)
   card(D, j) {
     const s = j % 2 ? D.side : -D.side, r = (j >> 1) + 1;
-    return { s, home: D.vx + s * (D.hwv + 10 + (r - 1) * 19), touch: D.vx + s * (D.hwv + 7), t0: 26 + j * 2, hit: 44 + j * 11,
+    return { s, home: D.vx + s * (D.hwv + 10 + (r - 1) * (D.gap ?? 19)), touch: D.vx + s * (D.hwv + 7), t0: 26 + j * 2, hit: 44 + j * 11,
       pose: ['fsmash', 'ftilt', 'jab', 'fsmash', 'ftilt', 'fsmash'][j] };
   },
   cardX(D, C, t) {
@@ -689,10 +693,10 @@ DUO_ANIMS['ult:tinyme_pillo'] = {
     if (t < 12) { duoPlace(a, D.ax0, gy, side); duoPose(a, 'rubyUlt', 'rec', t / 12); }
     else if (t < 30) { duoPlace(a, dLerp(D.ax0, D.rx, dEase((t - 12) / 18)), gy, side); duoStand(a); }
     else if (t < 112) { duoPlace(a, D.rx, gy, side); duoStand(a); a.animT = 230 + ((t >> 4) % 2) * 22; }   // "¡no me ven!"
-    else if (t < 124) { duoPlace(a, dLerp(D.rx, D.vx - side * (D.hwv + 26), dEase((t - 112) / 12)), gy, side); duoStand(a); }
-    else if (t < 142) { duoPlace(a, D.vx - side * (D.hwv + 26), gy, side); duoStand(a, 'win'); a.animT = 80; if (t === 124) Sfx.blip(); }   // reverencia
-    else if (t < 152) { duoPlace(a, D.vx - side * (D.hwv + 26), gy, side); duoStand(a, 'win'); a.animT = 22 + ((t >> 2) % 2) * 8; if (t === 142) Sfx.join(); }   // ¡ta-dá!
-    else if (t < 158) { duoPlace(a, dLerp(D.vx - side * (D.hwv + 26), D.vx - side * (D.hwv + 9), (t - 152) / 6), gy, side); duoPose(a, 'nspcHit', 'act'); }
+    else if (t < 124) { duoPlace(a, dLerp(D.rx, D.bx, dEase((t - 112) / 12)), gy, side); duoStand(a); }
+    else if (t < 142) { duoPlace(a, D.bx, gy, side); duoStand(a, 'win'); a.animT = 80; if (t === 124) Sfx.blip(); }   // reverencia
+    else if (t < 152) { duoPlace(a, D.bx, gy, side); duoStand(a, 'win'); a.animT = 22 + ((t >> 2) % 2) * 8; if (t === 142) Sfx.join(); }   // ¡ta-dá!
+    else if (t < 158) { duoPlace(a, dLerp(D.bx, D.vx - side * (D.hwv + 9), (t - 152) / 6), gy, side); duoPose(a, 'nspcHit', 'act'); }
     else { duoPlace(a, D.vx - side * (D.hwv + 9), gy, side); duoPose(a, 'nspcHit', 'rec', (t - 158) / 18); }
     if (t === 158) {                                                   // ¡patada! la sábana sale volando con confeti
       D.flash = 8; g.shake = 14; Sfx.hit(20); Sfx.boing(); v.flash = 6;
@@ -866,6 +870,7 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
     D.CW = Math.max(36, S.w + 12 + (S.w % 2)); D.CH = Math.max(46, S.h + 18);
     const half = D.CW / 2 + 30;
     D.vx = P.x2 - P.x1 > half * 2 ? clamp(v.x, P.x1 + half, P.x2 - half) : (P.x1 + P.x2) / 2;
+    D.px1 = P.x1 + 5; D.px2 = P.x2 - 5;
     D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
     D.seed = g.frame;                                                  // colores: iguales en todas las pantallas
     D.cols = [0, 1, 2, 3, 4, 5, 6].map(i => (i * 3 + (Math.imul(g.frame + 11, 2654435761) >>> 16)) % 7);
@@ -875,7 +880,8 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
   },
   // dónde se pone el Pintor
   pos(D, t) {
-    const s = D.side, paint = D.vx - s * (D.CW / 2 + 8), back = D.vx - s * (D.CW / 2 + 22);
+    const s = D.side, cl = x => D.px1 != null ? clamp(x, D.px1, D.px2) : x;   // (en una plataforma estrecha no se sale del borde)
+    const paint = cl(D.vx - s * (D.CW / 2 + 8)), back = cl(D.vx - s * (D.CW / 2 + 22));
     if (t < 16) return D.ax0;
     if (t < 22) return dLerp(D.ax0, paint, dEase((t - 16) / 6));
     if (t < 106) return paint - s * (((t - 22) % 12) < 3 ? 2 : 0);

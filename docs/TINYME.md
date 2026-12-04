@@ -226,6 +226,27 @@ Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para qu
   cada pieza en cada color y cada mascota, y compara el hash de sus píxeles con `pruebas/oro.json`.
   Si un cambio mueve un solo píxel de algo que ya existía, el test falla y dice qué pieza fue. Las piezas
   nuevas salen como «nuevo»; con el botón se descarga el `oro.json` actualizado para guardarlo.
+- **Pruebas de integración** (`pruebas/test_tinyme.html`, ~80 s; `?f=texto` corre solo las que lo
+  contienen). El código está en `pruebas/tiny_tests.js`, que se carga dentro del juego. Comprueba:
+  - los 5 estilos completos (todas las ranuras, combo de rubí, Ultimate, poses, fondo y emblema), y
+    que solo hay un TinyME en la rejilla;
+  - que ni los estilos ni sus Ultimates usan `Math.random`;
+  - que los códigos de disfraz van y vuelven iguales;
+  - **nada depende de la ropa**: la misma pelea, desnudo o con 3 disfraces, da exactamente lo mismo;
+  - todos los golpes en todas las arenas contra varios rivales, sin errores;
+  - cada Ultimate contra 7 rivales, en arena ancha (Hielo) y estrecha (Balanza). Nadie sale de la
+    plataforma, no hay KO directo, la mascota se esfuma, la cabeza vuelve y la música se calla y
+    vuelve;
+  - **en línea simulada**: anfitrión → mensajes JSON → invitado; lo que ve el invitado tiene que ser
+    píxel por píxel lo del anfitrión, golpes y Ultimates incluidos;
+  - las reglas de cada estilo (charco del Pintor, bloque y martillazo del Constructor, pulso y
+    amplificador del Rockero, una cáscara del Pillo).
+- **Prueba en línea real** (`pruebas/test_online.html`, ~3 min, necesita internet): dos juegos
+  conectados por PeerJS. El invitado manda su TinyME, se cambia de ropa en la sala y juega con
+  botones de verdad. En 5 rondas (cada estilo como anfitrión y como invitado) se comprueba:
+  - que los disfraces son los correctos y que se ve lo mismo en las dos pantallas;
+  - que los Ultimates, los sonidos (acorde del Rockero incluido) y el silencio de la música llegan;
+  - que no aparece el aviso «dibuja distinto el disfraz».
 
 ## 8. Pantalla de selección y HUD
 
