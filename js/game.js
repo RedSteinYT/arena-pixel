@@ -399,7 +399,7 @@ class Game {
     z.owner = f; z.t = 0; this.zones.push(z); return z;
   }
   stepZones() {
-    for (const f of this.fighters) f.zFric = f.zAcc = f.zWalk = f.zJump = 1;
+    for (const f of this.fighters) { f.zFric = f.zAcc = f.zWalk = f.zJump = 1; if (f.grounded) f.gooJ = false; }
     for (const z of this.zones) {
       z.t++; z.life--;
       if (z.plat) z.y = z.plat.y;

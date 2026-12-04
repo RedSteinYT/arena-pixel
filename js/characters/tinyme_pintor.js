@@ -132,7 +132,8 @@
     withAlpha(c, fadeOf(z), () => {
       rect(c, cx - hw, y - 1, hw * 2, 2, col.m); rect(c, cx - hw + 2, y - 2, hw * 2 - 4, 1, col.m); rect(c, cx - hw + 3, y - 2, hw - 2, 1, col.l);
       for (const [dx, h] of [[-hw + 3, 2], [-2, 3], [hw - 5, 2]]) { rect(c, cx + dx, y + 1, 1, h, col.d); }
-      px(c, cx - hw - 3, y - 1, col.m); px(c, cx + hw + 2, y - 2, col.m); px(c, cx + hw + 4, y, col.d);
+      const P = z.plat, inP = x => !P || (x >= P.x1 && x < P.x2);                    // salpicones sueltos: solo sobre la plataforma
+      if (inP(cx - hw - 3)) px(c, cx - hw - 3, y - 1, col.m); if (inP(cx + hw + 2)) px(c, cx + hw + 2, y - 2, col.m); if (inP(cx + hw + 4)) px(c, cx + hw + 4, y, col.d);
     });
   };
   // bola redonda por filas (con contorno): r = radio
@@ -343,9 +344,9 @@
                   const cx = f.x + f.dir * 15;
                   const s = f.grounded && f.plat ? f.plat : surfaceBelow(cx, f.y - 2);
                   if (!s || s.y - f.y > 190) { Sfx.toss(); return; }                     // nada debajo: la pintura se pierde
-                  const x1 = Math.max(s.x1 + 1, cx - 22), x2 = Math.min(s.x2 - 1, cx + 22);
+                  const x1 = Math.max(s.x1 + 1, cx - 28), x2 = Math.min(s.x2 - 1, cx + 28);   // nunca se sale de la plataforma
                   const wait = f.grounded ? 0 : Math.ceil(Math.max(0, s.y - f.y) / 5);
-                  g.addZone(f, { kind: 'goo', x1, x2, y: s.y, plat: s, life: 360, walk: 0.42, jump: 0.72, col: f.paintC, max: 1, wait, landSfx: 'goo' });
+                  g.addZone(f, { kind: 'goo', x1, x2, y: s.y, plat: s, life: 360, walk: 0.42, jump: 0.27, col: f.paintC, max: 1, wait, landSfx: 'goo' });
                   if (f.grounded) { Sfx.goo(); splash(g, cx, f.y - 3, 6, f.paintC, 1.1); } else Sfx.toss();
                 },
                 draw(c, f, t) {

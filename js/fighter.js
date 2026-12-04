@@ -221,7 +221,8 @@ class Fighter {
         this.vx *= 0.9;
         if (this.t >= 3) {
           this.vy = -(I.jump ? this.S.jumpV : this.S.hopV) * (this.zJump ?? 1); this.grounded = false; this.plat = null;
-          this.setSt('air'); g.burst(this.x, this.y, 3, 'dust'); Sfx.jump();
+          this.gooJ = this.zJump < 0.5;                                 // salió de un charco pegajoso: pies pesados hasta aterrizar
+          this.setSt('air'); g.burst(this.x, this.y, 3, 'dust'); if (this.gooJ) Sfx.goo(); else Sfx.jump();
         }
         break;
       case 'air': case 'helpless': this.stAir(g); break;
@@ -301,7 +302,7 @@ class Fighter {
     if (this.cstick) { const c = this.cstick; this.cBufT = 0; this.cstick = null; this.airAttack(g, c); return; }
     if (this.use('str')) { const d = this.strongDir(); this.airAttack(g, d.y ? d : (Math.abs(this.inp.mx) > 0.5 ? d : null)); return; }
     if (this.use('jump') && this.jumps > 0) {
-      this.jumps--; this.vy = -this.S.djumpV; this.ff = false;
+      this.jumps--; this.vy = -this.S.djumpV * (this.gooJ ? 0.5 : 1); this.ff = false;
       if (Math.abs(I.mx) > 0.3) { this.vx = I.mx * this.S.airSpd; this.dir = sgn(I.mx); }
       g.burst(this.x, this.y, 4, 'dust'); Sfx.djump(); return;
     }
