@@ -377,7 +377,7 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
 - Hecho también: el estilo **Luchador** (`js/characters/tinyme_luchador.js`). Pesado y lento, gana con agarres:
   el especial neutro es un agarre de comando (rompe-espaldas), el lateral una embestida con armadura contra
   golpes débiles, el de arriba un giro desde la tercera cuerda y el de abajo una plancha (en el aire es un
-  pincho, porque no hay mecánica de enterrar). Ruby: **¡LAZO DE CAMPEÓN!** y el Ultimate **SÚPER SUPLEX
+  pincho). Ruby: **¡LAZO DE CAMPEÓN!** y el Ultimate **SÚPER SUPLEX
   ESTELAR** (se pone la máscara, sale un ring, rebota en las cuerdas, sube hasta las estrellas y clava al
   rival de cabeza en la lona con cuenta de tres). El ring siempre cabe sobre la plataforma. Fondo de selección:
   arena con pantalla gigante, público, focos y flashes.
@@ -395,4 +395,16 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
 - Motor: **zonas en el suelo** (`g.zones`, `g.addZone`, `ZONE_DRAW`): quien pisa la zona de otro resbala
   (`fric`/`acc`) o va lento (`walk`/`jump`); se sincronizan en línea. `wait` = la zona aún va cayendo.
   La CPU pone trampas con `aiDown: 'tipo'` en su especial abajo.
-- Siguiente: los otros 2 estilos (Constructor, Rockero). Correr el test de oro tras cada cambio.
+- Hecho también: el estilo **Constructor** (`js/characters/tinyme_constructor.js`). Sólido y de golpes con
+  martillo (los fuertes, con mazo); en reposo se apoya en el martillo y a ratos mide con los dedos. Pared de
+  3 bloques (detiene proyectiles, nadie salvo él la atraviesa y cada golpe le quita un bloque; una a la vez),
+  carretilla que embiste y desparrama los ladrillos, andamio colgante que lo sube y queda ~5 s como plataforma
+  para todos (uno cada 5 s; si no, un salto con el martillo en alto) y martillazo (en el suelo, cascotes a los
+  dos lados; en el aire cae y **entierra** a quien esté en el suelo). Ruby: **¡DEMOLICIÓN!** (mazo enorme que
+  agrieta el suelo; si falla, queda clavado y tiene que arrancarlo) y el Ultimate **OBRA EXPRÉS** (sale una grúa,
+  levanta un edificio de bloques a la medida del rival, clava la bandera en la cima, aprieta el detonador y el
+  edificio se derrumba en una nube de polvo). Fondo de selección: obra al atardecer con grúa y andamios.
+- Motor: **plataformas temporales** (`g.addPlat`, en `STAGE.tplats`, `PLAT_DRAW`; `ty`/`rise` para que suban),
+  **paredes** (`g.addWall`, `g.walls`, `WALL_DRAW`) y **enterrar** (golpe con `bury: frames` a quien está en el
+  suelo: queda clavado, se dibuja hundido con un montón de tierra y sale de un salto). Todo se sincroniza en línea.
+- Siguiente: el último estilo (Rockero). Correr el test de oro tras cada cambio.

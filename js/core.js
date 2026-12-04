@@ -308,6 +308,10 @@ const Sfx = (() => {
     brush() { noise(0.1, 0.11, 1800, 0, { sweep: [1800, 5200], q: 0.7 }); },                                                       // brochazo
     goo() { sub(240, 90, 0.2, 0.2); noise(0.08, 0.18, 0, 0.02, { lp: 700 }); tone(140, 'triangle', 0.05, 0.12, 320, 0.08); },        // charco pegajoso
     frame() { ring([[784, 0.06, 0.9], [1175, 0.05, 1], [1568, 0.04, 1.1], [2093, 0.03, 1.2]], 0, 0.6); },                         // ¡marco dorado!
+    clank() { ring([[1760, 0.05, 0.25], [2637, 0.035, 0.2], [3951, 0.02, 0.15]], 0, 0.3); noise(0.12, 0.05, 3500); sub(160, 90, 0.12, 0.06); },   // ¡clanc! martillo contra metal
+    brick() { sub(150, 70, 0.28, 0.12); crunch(260, 0.08, 0.12); noise(0.1, 0.08, 0, 0, { lp: 1600 }); },                                       // bloque que cae / se rompe
+    squeak() { tone(1250, 'triangle', 0.035, 0.09, 1550); tone(1550, 'triangle', 0.03, 0.08, 1150, 0.09); },                                   // rueda de la carretilla
+    beep() { tone(1650, 'square', 0.06, 0.08); },                                                                                         // detonador
     crowd() { noise(0.2, 1.6, 0, 0, { sweep: [700, 1600], q: 0.8, wet: 0.7, att: 0.15 }); noise(0.12, 1.2, 2500, 0.1, { wet: 0.6, att: 0.2 }); },   // el público ruge
     spiritHit() { noise(0.3, 0.4, 0, 0, { sweep: [3000, 300], q: 2, wet: 0.6 }); ring([[880, 0.05, 0.8], [1320, 0.04, 1], [1760, 0.03, 1.1]], 0, 0.7); sub(130, 60, 0.35, 0.25); },
     // siseo y burbujeo de la lava

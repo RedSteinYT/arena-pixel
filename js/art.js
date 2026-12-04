@@ -383,6 +383,22 @@ function drawParticle(c, p) {
 // dibujos de proyectiles propios de cada luchador (p. ej. la cáscara del Pillo): PROJ_DRAW[kind](c, pr, frame)
 // zonas en el suelo (pintura, charcos…): ZONE_DRAW[kind](c, z, frame)
 const ZONE_DRAW = {};
+// montoncito de tierra y piedras alrededor de quien está enterrado (x, gy = el suelo; hw = medio ancho)
+function drawBuryMound(c, x, gy, hw, T) {
+  const D = '#5a4230', M = '#8a6a4a', L = '#b08a62', S = '#9a9cb0', s2 = '#6a6c84';
+  for (let i = -hw; i <= hw; i++) {
+    const k = i / hw, h = Math.max(1, Math.round((1 - k * k) * 6 + ((i * 7) % 3 === 0 ? 1 : 0)));
+    rect(c, x + i, gy - h - 1, 1, h + 2, OUTLINE);
+  }
+  for (let i = -hw + 1; i < hw; i++) {
+    const k = i / hw, h = Math.max(1, Math.round((1 - k * k) * 6 + ((i * 7) % 3 === 0 ? 1 : 0)) - 1);
+    rect(c, x + i, gy - h, 1, h + 1, M); px(c, x + i, gy - h, (i & 1) ? L : M); px(c, x + i, gy, D);
+  }
+  for (const [dx, dy] of [[-hw + 3, -2], [-2, -5], [hw - 5, -2], [3, -3]]) { rect(c, x + dx, gy + dy, 2, 2, S); px(c, x + dx + 1, gy + dy + 1, s2); }
+  if (T % 20 < 10) { px(c, x - hw - 1, gy - 2 - (T % 10 >> 2), M); px(c, x + hw + 1, gy - 1 - (T % 10 >> 2), L); }   // tierrita que salta (forcejea)
+}
+const PLAT_DRAW = {};                                   // plataformas temporales (game.addPlat), por tipo
+const WALL_DRAW = {};                                   // paredes de bloques (game.addWall), por tipo
 const PROJ_DRAW = {};
 function drawProjectile(c, pr, frame) {
   const x = Math.round(pr.x), y = Math.round(pr.y), pal = pr.pal;

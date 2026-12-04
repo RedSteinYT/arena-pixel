@@ -234,6 +234,11 @@ class Fighter {
       case 'shield': this.stShield(g); break;
       case 'dodge': this.stDodge(g); break;
       case 'hitstun':
+        if (this.buryT > 0) {                                           // enterrado: no se mueve hasta salir de un salto
+          this.vx = this.vy = this.lvx = this.lvy = 0;
+          if (--this.buryT === 0) { this.grounded = false; this.plat = null; this.vy = -3.6; this.t = Math.max(this.t, this.stun); g.burst(this.x, this.y, 8, 'dust'); Sfx.land(); }
+          break;
+        }
         if (this.t >= this.stun) { this.setSt(this.grounded ? 'ground' : 'air'); this.stunEndF = g.frame; }
         break;
       case 'shieldbreak':
@@ -524,7 +529,7 @@ class Fighter {
       if (fallingVy >= 0 && oy <= M.y && ny >= M.y && nx >= M.x1 - 1 && nx <= M.x2 + 1) {
         ny = M.y; this.land(M, g);
       } else if (fallingVy >= 0 && this.dropT <= 0 && !(this.st === 'hitstun' && this.inp.my > 0.7)) {
-        for (const p of STAGE.plats) {
+        for (const p of STAGE.tplats && STAGE.tplats.length ? STAGE.plats.concat(STAGE.tplats) : STAGE.plats) {   // (también las plataformas temporales: el andamio)
           if (oy <= (p.prevY ?? p.y) + 0.5 && ny >= p.y && nx >= p.x1 - 1 && nx <= p.x2 + 1 &&!(this.inp.my > 0.8 && this.st !== 'hitstun' && this.st !== 'attack')) {
             ny = p.y; this.land(p, g); break;
           }

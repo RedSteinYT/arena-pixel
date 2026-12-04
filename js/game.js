@@ -29,6 +29,7 @@ class Game {
     this.fighters = cfg.players.map((p, i) => new Fighter(i, p, cfg.stocks));
     this.projectiles = [];
     this.zones = [];                                     // zonas en el suelo (ver stepZones)
+    this.walls = [];                                     // paredes de bloques (ver stepWalls)
     this.fx = [];
     this.frame = 0;
     this.phase = 'count';        // count -> play -> end
@@ -67,6 +68,7 @@ class Game {
     if (this.finalSlow && this.slow <= 0 && this.phase === 'play') this.finalSlow = false;   // se salvó: falsa alarma
     if (this.slow > 0) { this.slow--; if (this.slow % 3 !== 0) { this.stepFx(); return; } }
 
+    this.stepPlats();
     this.stepZones();
     for (const f of this.fighters) {
       if (f.out) continue;
@@ -75,6 +77,7 @@ class Game {
       f.takeInput(inp);
       f.update(this);
     }
+    if (this.walls.length) this.stepWalls();
     this.hitDetection();
     this.stepProjectiles();
     ItemSys.step(this);
@@ -118,7 +121,7 @@ class Game {
   startSuddenDeath(top) {
     const M = STAGE.main, inSD = this.fighters.filter(f => !f.out && top.includes(this.sideOf(f)));
     for (const f of this.fighters) if (!f.out && !inSD.includes(f)) { f.out = true; f.st = 'dead'; this.placing.push(f); }
-    this.projectiles = []; this.items = []; this.zones = [];
+    this.projectiles = []; this.items = []; this.zones = []; this.walls = []; STAGE.tplats = [];
     inSD.forEach((f, i) => {                                // separados a lo largo del escenario, mirando al centro
       const x = Math.round(M.x1 + (i + 1) * (M.x2 - M.x1) / (inSD.length + 1));
       if (f.holding) f.releaseHeld();
@@ -327,6 +330,8 @@ class Game {
     const dmg = Math.round(h.d * mult);
     a.landedHit = true; a.landedAt = a.t;
     if (d.holding) d.releaseHeld(1.5);
+    const wasG = d.grounded && d.st !== 'ledge', gPlat = d.plat;
+    d.buryT = 0;
     if (d.st === 'shield') {
       d.shieldHP -= dmg * 1.4;
       d.vx = dirSign * Math.min(3, 0.6 + dmg * 0.2);
@@ -372,6 +377,11 @@ class Game {
     d.move = null; d.hidden = false;
     d.setSt('hitstun');
     d.stun = Math.round(kb * 3.6);
+    if (h.bury && wasG && gPlat && !this.sd) {                    // ¡ENTERRADO!: se queda clavado en el suelo un rato
+      d.buryT = Math.round(h.bury + Math.min(45, d.dmg * 0.3)); d.stun = Math.max(d.stun, d.buryT + 2);
+      d.grounded = true; d.plat = gPlat; d.y = gPlat.y; d.lvx = d.lvy = 0;
+      this.burst(d.x, d.y, 8, 'dust'); this.shake = Math.max(this.shake, 5);
+    }
     // aturdimiento mínimo para que los combos encadenen (los golpes normales, no los fuertes ni los especiales)
     if (!long && a.move && a.st === 'attack' && !a.move.smash && !a.move.special) d.stun = Math.max(d.stun, link ? 22 : 20);
     if (d.floatT > 0 && a.move && a.move.popup) d.stun = Math.max(d.stun, 40);   // mientras flota sigue aturdido
@@ -413,6 +423,78 @@ class Game {
       }
     }
     this.zones = this.zones.filter(z => z.life > 0);
+  }
+
+  // ---------- obras: plataformas temporales y paredes de bloques ----------
+  // p: { kind, x1, x2, y, life, ty (sube/baja hasta esa altura), rise (px por frame), max }: plataforma fina
+  // para todos (se atraviesa desde abajo). Vive en STAGE.tplats, así surfaceBelow y los aterrizajes la ven.
+  addPlat(f, p) {
+    const L = STAGE.tplats || (STAGE.tplats = []);
+    if (p.max) { const mine = L.filter(o => o.owner === f && o.kind === p.kind); if (mine.length >= p.max) mine[0].life = 0; }
+    p.owner = f; p.t = 0; p.prevY = p.y; p.thin = true; L.push(p); return p;
+  }
+  stepPlats() {
+    const L = STAGE.tplats; if (!L || !L.length) return;
+    for (const p of L) {
+      p.prevY = p.y; p.t++; p.life--;
+      if (p.ty != null && p.y !== p.ty) { const r = p.rise || 3; p.y = p.y > p.ty ? Math.max(p.ty, p.y - r) : Math.min(p.ty, p.y + r); }
+    }
+    for (const p of L) if (p.life <= 0) {
+      for (const f of this.fighters) if (f.plat === p) { f.grounded = false; f.plat = null; if (f.st === 'ground') f.setSt('air'); }
+      for (const z of this.zones) if (z.plat === p) z.life = 0;
+      if (PLAT_DRAW[p.kind] && PLAT_DRAW[p.kind].end) PLAT_DRAW[p.kind].end(this, p);
+    }
+    STAGE.tplats = L.filter(p => p.life > 0);
+  }
+  // w: { kind, x (centro), y (base), n (bloques), bw, bh, life, max, drop (frames que tarda en caer) }:
+  // nadie (salvo su dueño) la atraviesa; cada golpe o proyectil de otro le quita un bloque.
+  addWall(f, w) {
+    if (w.max) { const mine = this.walls.filter(o => o.owner === f && o.kind === w.kind); if (mine.length >= w.max) mine[0].life = 0; }
+    w.owner = f; w.t = 0; w.chip = 0; w.id = this.frame * 8 + (f.slot || 0); this.walls.push(w); return w;
+  }
+  wallBox(w) { return { x: w.x - w.bw / 2, y: w.y - w.n * w.bh, w: w.bw, h: w.n * w.bh }; }
+  chipWall(w, x, y) {
+    w.n--; w.chip = 10;
+    const top = w.y - w.n * w.bh - w.bh / 2;
+    for (let i = 0; i < 6; i++) this.fx.push({ kind: 'part', ptype: 'spark', x: w.x + (i - 2.5) * 2, y: top, vx: (i - 2.5) * 0.5, vy: -1.4 - (i % 3) * 0.4, t: 0, life: 22, size: 2, col: i % 2 ? '#c8553a' : '#8a3424' });
+    this.burst(w.x, top, 3, 'dust'); Sfx.brick();
+    if (w.n <= 0) w.life = 0;
+  }
+  stepWalls() {
+    for (const w of this.walls) {
+      w.t++; w.life--; if (w.chip > 0) w.chip--;
+      if (w.drop > 0) { w.drop--; continue; }                        // todavía cayendo
+      const B = this.wallBox(w);
+      // nadie la atraviesa (salvo quien la puso): se empuja al lado del que viene
+      for (const f of this.fighters) {
+        if (f === w.owner || !f.alive() || f.st === 'respawn' || f.st === 'grabbed' || this.allies(w.owner, f)) continue;
+        if (f.y <= B.y + 2 || f.y - f.S.hh >= w.y || Math.abs(f.x - w.x) >= w.bw / 2 + f.S.hw) continue;
+        const side = sgn(f.x - w.x) || -w.owner.dir;
+        f.x = w.x + side * (w.bw / 2 + f.S.hw);
+        if (f.st === 'hitstun' && Math.abs(f.lvx) > 3) { f.lvx = -f.lvx * 0.4; if (w.n > 0) this.chipWall(w, f.x, f.y - 10); }
+        else { if (sgn(f.vx) === -side) f.vx = 0; if (sgn(f.lvx) === -side) f.lvx = 0; }
+      }
+      // golpes: cada ataque de otro (uno por movimiento) le quita un bloque
+      for (const a of this.fighters) {
+        if (w.n <= 0) break;
+        if (a === w.owner || !a.alive() || this.allies(w.owner, a)) continue;
+        for (const hb of a.activeHits()) {
+          if (hb.h0.grab || hb.h0.ult) continue;
+          const key = 'W' + w.id + '|' + hb.key;
+          if (a.hitSet.has(key) || !boxHit(hb, this.wallBox(w))) continue;
+          a.hitSet.add(key); a.hitlag = Math.max(a.hitlag || 0, 4);
+          this.chipWall(w, hb.x + hb.w / 2, hb.y + hb.h / 2); break;
+        }
+      }
+      // proyectiles de otros: se estrellan contra la pared
+      for (const p of this.projectiles) {
+        if (w.n <= 0) break;
+        if (p.life <= 0 || p.delay > 0 || p.owner === w.owner || this.allies(w.owner, p.owner)) continue;
+        const b = this.wallBox(w);
+        if (p.x + p.r > b.x && p.x - p.r < b.x + b.w && p.y + p.r > b.y && p.y - p.r < b.y + b.h) { p.life = 0; this.spark(p.x, p.y, 6, p.pal.light); this.chipWall(w, p.x, p.y); }
+      }
+    }
+    this.walls = this.walls.filter(w => w.life > 0 && w.n > 0);
   }
 
   // ---------- proyectiles ----------
@@ -527,6 +609,7 @@ class Game {
     if (def.renderMid) def.renderMid(c, st, this);
     EventSys.drawBack(c, this);
     for (const z of this.zones) if (ZONE_DRAW[z.kind]) ZONE_DRAW[z.kind](c, z, this.frame);
+    if (st.tplats) for (const p of st.tplats) if (PLAT_DRAW[p.kind]) PLAT_DRAW[p.kind](c, p, this.frame);
 
     for (const f of this.fighters) if (f.st === 'respawn') drawRespawnPad(c, f, this.frame);
     ItemSys.drawGround(c, this);
@@ -550,7 +633,12 @@ class Game {
       f._bomb = bomb ? (this.ev.t > 300 ? 2 : 1) : 0;
       f._zap = EventSys.zapped(this, f);                         // ¡le cayó un rayo!
       f._possessed = EventSys.possessed(this, f);                // ¡lo atrapó un espíritu!
-      renderFighter(c, f, this.frame);
+      if (f.buryT > 0) {                                       // enterrado: se ve de la cintura para arriba, con un montón de tierra
+        const sink = Math.min(Math.round(f.S.hh * 0.45), f.t * 2), gy = Math.round(f.y);
+        c.save(); c.beginPath(); c.rect(Math.round(f.x) - 80, gy - 200, 160, 200); c.clip();
+        c.translate(0, sink); renderFighter(c, f, this.frame); c.restore();
+        drawBuryMound(c, Math.round(f.x), gy, f.S.hw + 5, f.buryT);
+      } else renderFighter(c, f, this.frame);
       if (f.ch.overlay) f.ch.overlay(c, f, this.frame);
       if (f.st === 'attack' && f.move && f.move.draw) f.move.draw(c, f, f.t, this);   // efectos propios del golpe (ataques rubí)
       ItemSys.drawHeld(c, f, this);
@@ -561,6 +649,7 @@ class Game {
     this.renderDuo(c, 'front');
     EventSys.drawFront(c, this);
     for (const p of this.projectiles) if (!(p.delay > 0)) drawProjectile(c, p, this.frame);
+    for (const w of this.walls) if (WALL_DRAW[w.kind]) WALL_DRAW[w.kind](c, w, this.frame);
     for (const e of this.fx) {
       if (e.kind === 'spark') drawSpark(c, e);
       else if (e.kind === 'part') drawParticle(c, { ...e, kind: e.ptype });

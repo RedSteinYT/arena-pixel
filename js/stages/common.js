@@ -57,7 +57,7 @@ function stepStage(st, g) {
 // Superficie justo debajo de un punto (o null si debajo solo hay vacío)
 function surfaceBelow(x, y) {
   let best = null;
-  for (const p of [STAGE.main, ...STAGE.plats]) {
+  for (const p of STAGE.tplats && STAGE.tplats.length ? [STAGE.main, ...STAGE.plats, ...STAGE.tplats] : [STAGE.main, ...STAGE.plats]) {
     if (x >= p.x1 - 1 && x <= p.x2 + 1 && p.y >= y - 1 && (!best || p.y < best.y)) best = p;
   }
   return best;

@@ -1027,3 +1027,176 @@ DUO_ANIMS['ult:tinyme_pintor'] = {
   },
   launch(D) { const a = D.a; a._ultBrush = 0; a._ultK = 0; a._ultStep = 0; return { lead: a, dir: D.side, h: { d: 32, b: 7.0, g: 2.4, ang: 58 } }; },
 };
+
+// ======================= TinyME · Constructor: OBRA EXPRÉS =======================
+//  Martillazo. Si acierta: una grúa se alza y el Constructor levanta a toda velocidad un edificio
+//  de bloques encima del rival (a su medida: cabe Coloso y cabe cualquier disfraz). Sube a la cima,
+//  clava la bandera, baja, aprieta el detonador… y el edificio se le derrumba encima en una nube de polvo.
+DUO_ANIMS['ult:tinyme_constructor'] = {
+  name: 'OBRA EXPRÉS', len: 222,
+  setup(g, D) {
+    const a = D.a, v = D.v, P = D.plat || STAGE.main;
+    D.side = sgn(v.x - a.x) || a.dir;
+    const S = DUO_ANIMS['ult:tinyme_pintor'].sprite(D);                // lo que ocupa el rival de verdad (sombreros, alas, tamaño…)
+    D.cols = Math.max(3, Math.ceil((Math.max(S.w, v.S.hw * 2) + 8) / 10));
+    D.rows = Math.max(4, Math.ceil((Math.max(S.h, v.S.hh) + 6) / 8) + 1);
+    D.BW = D.cols * 10; D.BH = D.rows * 8; D.N = D.cols * D.rows;
+    const half = D.BW / 2 + 46;
+    D.vx = Math.round(P.x2 - P.x1 > half * 2 ? clamp(v.x, P.x1 + half, P.x2 - half) : (P.x1 + P.x2) / 2);
+    D.vx0 = v.x; D.vy0 = v.y; D.ax0 = a.x;
+    D.debris = []; D.det = null; D.flag = 0; D.boom = 0; D.px1 = P.x1; D.px2 = P.x2;
+    const z = Math.min(2, H * 0.78 / (D.BH + 56));                    // que quepan el edificio, la bandera y la grúa
+    D.focus = { x: D.vx - D.side * 10, y: D.gy - (D.BH + 40) / 2 + 4, z };
+  },
+  // bloque i: fila, columna y cuándo se coloca (de abajo arriba, fila a fila, en zigzag)
+  block(D, i) {
+    const r = Math.floor(i / D.cols), k = i % D.cols, c = r % 2 ? D.cols - 1 - k : k;
+    const kind = r === 0 && c === (D.cols >> 1) ? 2 : r > 0 && r < D.rows - 1 && r % 2 === 1 && c % 2 === 1 && c < D.cols - 1 ? 1 : 0;   // puerta abajo, ventanas en fila
+    return { r, c, kind, x: D.vx - D.BW / 2 + c * 10, y: D.gy - (r + 1) * 8, at: 28 + Math.floor(i * 78 / D.N) };
+  },
+  // dónde está el Constructor
+  pos(D, t) {
+    const s = D.side, gy = D.gy, inP = x => clamp(x, D.px1 + 5, D.px2 - 5);       // siempre con los pies en la plataforma
+    const bx = inP(D.vx - s * (D.BW / 2 + 12)), top = gy - D.BH, fx = D.vx - s * Math.max(4, D.BW / 2 - 9), far = inP(D.vx - s * (D.BW / 2 + 40));
+    const arc = (x0, y0, x1, y1, k, h) => ({ x: dLerp(x0, x1, k), y: dLerp(y0, y1, k) - Math.sin(k * Math.PI) * h });
+    if (t < 14) return { x: dLerp(D.ax0, bx, dEase(t / 14)), y: gy };
+    if (t < 108) return { x: bx, y: gy };
+    if (t < 124) return Object.assign(arc(bx, gy, fx, top, (t - 108) / 16, 22), { air: 1 });
+    if (t < 142) return { x: fx, y: top };
+    if (t < 160) return Object.assign(arc(fx, top, far, gy, (t - 142) / 18, 16), { air: 1 });
+    return { x: far, y: gy };
+  },
+  step(g, D, t) {
+    const a = D.a, v = D.v, gy = D.gy, s = D.side, P = this.pos(D, t);
+    // el rival: aturdido en su sitio; el edificio lo va tapando
+    if (t < 14) duoPlace(v, dLerp(D.vx0, D.vx, dEase(t / 12)), dLerp(D.vy0, gy, dEase(t / 12)), -s);
+    else duoPlace(v, D.vx, gy, -s);
+    duoStand(v, 'hitstun');
+    D.hideV = t >= 106 && t < 190;
+    // el Constructor
+    duoPlace(a, P.x, P.y, s);
+    if (t < 14) duoPose(a, 'rubyUlt', 'rec', t / 14);
+    else if (t < 108) { a._ultK = ((t - 14) >> 3) % 2; duoPose(a, 'ultHammer', 'act'); if ((t - 14) % 8 === 4 && t < 104) { Sfx.clank(); const hx = a.x + s * 13; for (let i = 0; i < 3; i++) g.fx.push({ kind: 'part', ptype: 'spark', x: hx, y: gy - 8, vx: s * (0.3 + i * 0.4), vy: -1.2 + i * 0.5, t: 0, life: 12, size: 1, col: i % 2 ? '#ffffff' : '#fff08c' }); } }
+    else if (t < 124 || (t >= 142 && t < 160)) duoPose(a, 'ultJump', 'act');
+    else if (t < 142) { a._ultK = t >= 128 ? 1 : 0; duoPose(a, 'ultFlag', 'act'); }
+    else if (t < 166) { duoStand(a); a.animT = 0; }
+    else if (t < 196) { a._ultK = t >= 172 ? 1 : 0; duoPose(a, 'ultPush', 'act'); }
+    else { duoStand(a, 'win'); a.animT = t - 196; }
+    // sonidos de la obra
+    if (t === 14) { Sfx.creak(1); g.shake = Math.max(g.shake, 2); }
+    for (let i = 0; i < D.N; i++) { const B = this.block(D, i); if (B.at + 3 === t && i % 2 === 0) Sfx.brick(); }
+    if (t === 106) { Sfx.frame(); g.shake = Math.max(g.shake, 3); }
+    if (t === 108 || t === 142) Sfx.whoosh();
+    if (t === 124 || t === 160) { Sfx.land(); g.burst(a.x, a.y, 4, 'dust'); }
+    if (t === 128) { D.flag = 1; Sfx.clank(); Sfx.lunarChime(); }
+    if (t === 166) { D.det = { x: clamp(a.x + s * 9, D.px1 + 4, D.px2 - 4) }; Sfx.pickup(); }
+    if (t === 172 || t === 178 || t === 184) Sfx.beep();
+    if (t === 190) {                                                     // ¡se derrumba!
+      D.boom = 1; D.flash = 9; g.shake = 18; v.flash = 6;
+      Sfx.boom(); Sfx.smashStone(); Sfx.brk(); Sfx.hit(18);
+      for (let i = 0; i < D.N; i++) {
+        const B = this.block(D, i), h = Math.imul(i + 7, 2654435761) >>> 0, cx = B.x + 5 - D.vx;
+        D.debris.push({ x: B.x, y: B.y, vx: cx * 0.07 + ((h % 21) - 10) * 0.06, vy: -1.2 - (h >> 8) % 30 * 0.06 - B.r * 0.12, kind: B.kind, rest: 0 });
+      }
+      for (let i = 0; i < 4; i++) g.burst(D.vx + (i - 1.5) * D.BW / 3, gy, 6, 'smoke');
+      duoRadial(g, D.vx, gy - D.BH / 2, 22, ['#c8553a', '#9a9cb0', '#ffd34a', '#ffffff'], 3);
+    }
+    for (const d of D.debris) {
+      if (d.rest) continue;
+      d.x += d.vx; d.y += d.vy; d.vy += 0.28;
+      if (d.y > gy - 8 && d.x + 5 > D.px1 && d.x + 5 < D.px2 && d.y < gy) { d.y = gy - 8; if (Math.abs(d.vy) > 1.2) { d.vy *= -0.3; d.vx *= 0.6; } else { d.vy = 0; d.vx = 0; d.rest = 1; } }
+    }
+  },
+  draw(c, g, D, layer) {
+    const t = D.t - D.pre, gy = D.gy, s = D.side, art = CHARACTERS.tinyme_constructor.art, Y = art.YEL;
+    const blockOff = (B) => t < B.at ? -1 : Math.max(0, B.at + 4 - t) * 4;
+    if (layer === 'back') {
+      // la grúa: se alza detrás del edificio, y el gancho trae cada bloque
+      if (t < 12 || t >= 206) return;
+      const al = t >= 190 ? Math.max(0, 1 - (t - 190) / 16) : 1;
+      withAlpha(c, al, () => {
+        const cx = Math.round(D.vx + s * (D.BW / 2 + 20)), topY = Math.round(gy - D.BH - 28), grow = Math.min(1, (t - 12) / 12), ty = Math.round(dLerp(gy, topY, dEase(grow)));
+        const bot = cx > D.px1 + 3 && cx < D.px2 - 3 ? gy : H + 60;       // fuera de la plataforma: baja hasta el suelo de abajo
+        for (let y = ty; y < bot; y++) {                                  // la torre de celosía
+          rect(c, cx - 4, y, 1, 1, OUTLINE); rect(c, cx + 4, y, 1, 1, OUTLINE); px(c, cx - 3, y, Y.d); px(c, cx + 3, y, Y.d);
+          const k = (y - ty) % 8; if (k === 0) rect(c, cx - 3, y, 7, 1, Y.m); else px(c, cx - 3 + Math.round(k * 6 / 8), y, Y.m);
+        }
+        if (grow < 1) return;
+        const jx = Math.round(D.vx - s * (D.BW / 2 + 4));                // la pluma, por encima del edificio
+        const x0 = Math.min(jx, cx + s * 18), x1 = Math.max(jx, cx + s * 18);
+        rect(c, x0, topY - 1, x1 - x0 + 1, 4, OUTLINE); rect(c, x0, topY, x1 - x0 + 1, 2, Y.m); rect(c, x0, topY, x1 - x0 + 1, 1, Y.l);
+        for (let x = x0 + 2; x < x1; x += 4) px(c, x, topY + 2, Y.d);
+        rect(c, cx + s * 12 - 4, topY + 2, 9, 7, OUTLINE); rect(c, cx + s * 12 - 3, topY + 3, 7, 5, '#5d6080');   // contrapeso
+        rect(c, cx - 5, topY - 8, 11, 8, OUTLINE); rect(c, cx - 4, topY - 7, 9, 6, Y.d); rect(c, cx - 3, topY - 6, 4, 3, '#7ac0f0');   // cabina
+        if ((t >> 3) % 2) px(c, cx, topY - 10, '#ff4a4a');
+        // el gancho, sobre el bloque que toca
+        let hx = D.vx, hy = topY + 14;
+        for (let i = 0; i < D.N; i++) { const B = this.block(D, i); if (t >= B.at - 3 && t < B.at + 4) { hx = B.x + 5; hy = B.y - 2 + Math.round(blockOff(B) > 0 ? -blockOff(B) : 0); break; } }
+        if (t >= 106) hy = topY + 8;
+        hx = Math.round(hx); hy = Math.round(Math.max(topY + 5, hy));
+        rect(c, hx - 2, topY + 2, 5, 2, OUTLINE); rect(c, hx, topY + 3, 1, hy - topY - 3, '#3a3a52');
+        rect(c, hx - 1, hy - 1, 3, 3, STEEL_D); px(c, hx + 1, hy + 2, STEEL_D);
+      });
+      return;
+    }
+    if (layer !== 'front') return;
+    // el edificio (los bloques que ya están puestos)
+    if (!D.boom) {
+      for (let i = 0; i < D.N; i++) {
+        const B = this.block(D, i), off = blockOff(B); if (off < 0) continue;
+        art.drawBlock(c, B.x, B.y - off, 10, 8, B.kind);
+      }
+      // andamio a los lados del edificio
+      if (t >= 30) {
+        const h = Math.min(D.BH, Math.round((t - 30) * D.BH / 70)), x0 = Math.round(D.vx - D.BW / 2) - 4, x1 = Math.round(D.vx + D.BW / 2) + 2;
+        for (const x of [x0, x1]) { rect(c, x, gy - h, 2, h, '#5d6080'); rect(c, x, gy - h, 1, h, '#a8aec8'); }
+        for (let y = gy - 16; y > gy - h; y -= 16) for (const x of [x0 - 3, x1 - 2]) { rect(c, x, y, 7, 2, '#8a5a2e'); rect(c, x, y, 7, 1, '#c8904e'); }
+      }
+      // remate: losa de hormigón en la cima
+      if (t >= 106) { const x0 = Math.round(D.vx - D.BW / 2) - 2; rect(c, x0, gy - D.BH - 3, D.BW + 4, 4, OUTLINE); rect(c, x0 + 1, gy - D.BH - 2, D.BW + 2, 2, '#c8ccd8'); rect(c, x0 + 1, gy - D.BH - 2, D.BW + 2, 1, '#eef0f8'); }
+      if (D.flag) art.drawFlag(c, D.vx + s * 3, gy - D.BH - 3, t, -s);
+      // el cable del detonador hasta la base del edificio
+      if (D.det) {
+        const x0 = Math.round(D.det.x), x1 = Math.round(D.vx - s * D.BW / 2);
+        for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) px(c, x, gy - 1 - (((x >> 2) % 2) ? 1 : 0), '#e8343c');
+        for (let i = 0; i < 3; i++) { const bx = Math.round(D.vx - s * (D.BW / 2 - 2 - i * Math.max(6, D.BW / 3))); rect(c, bx - 1, gy - 5, 3, 5, OUTLINE); px(c, bx, gy - 4, '#e8343c'); if (t >= 172 && (t >> 2) % 2) px(c, bx, gy - 6, '#ffd34a'); }   // cargas (dinamita)
+      }
+    }
+    if (D.det) art.drawDetonator(c, D.det.x, gy, t >= 172);
+    // en una plataforma estrecha no hay sitio al lado del edificio: el Constructor se ve delante
+    const a = D.a; if (!D.boom && Math.abs(a.x - D.vx) < D.BW / 2 + 5 && Math.abs(a.y - gy) < 2) renderFighter(c, a, t);
+    // escombros y la nube de polvo
+    if (D.boom) {
+      const k = t - 190, al = k < 24 ? 1 : Math.max(0, 1 - (k - 24) / 8);
+      withAlpha(c, al, () => { for (const d of D.debris) art.drawBlock(c, d.x, d.y, 10, 8, d.kind); });
+      if (k < 44) {                                                    // nube de polvo: bocanadas redondas con luz y sombra
+        const fade = k < 18 ? 1 : Math.max(0, 1 - (k - 18) / 26);
+        withAlpha(c, fade, () => {
+          for (let i = 0; i < 20; i++) {
+            const h = Math.imul(i + 3, 2654435761) >>> 0, side = i % 2 ? 1 : -1, row = (i >> 1) % 4;
+            const r = Math.round(2 + Math.min(5, k * 0.32) + (h % 3) - (row >> 1));
+            const x = Math.round(D.vx + side * ((h >> 4) % (D.BW / 2 + 4) + k * 0.6 * (1 + row * 0.3)));
+            const y = Math.round(gy - 4 - row * D.BH / 4 - k * 0.35 * (row + 1) + ((h >> 9) % 5));
+            dustPuff(c, x, y, r);
+          }
+        });
+      }
+    }
+  },
+  text(tx, g, D, t) {
+    if (t >= 128 && t < 172) tx.text('¡¡OBRA EXPRÉS!!', W / 2, 36, 12, (t >> 3) % 2 ? '#ffd34a' : '#ffffff', 'center');
+    const n = t >= 190 ? '¡BUM!' : t >= 184 ? '1…' : t >= 178 ? '2…' : t >= 172 ? '3…' : null;
+    if (n && t < 204) tx.text(n, W / 2, 46, 16, t >= 190 ? '#ffd34a' : '#ffffff', 'center');
+  },
+  launch(D) { const a = D.a; a._ultK = 0; return { lead: a, dir: D.side, h: { d: 33, b: 7.0, g: 2.4, ang: 72 } }; },
+};
+const STEEL_D = '#5d6080';
+// una bocanada de polvo (pixel art: contorno suave, luz arriba a la izquierda, sombra abajo)
+function dustPuff(c, x, y, r) {
+  for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); rect(c, x - w - 1, y + dy, w * 2 + 3, 1, '#7a6e62'); }
+  for (let dy = -r + 1; dy <= r - 1; dy++) {
+    const w = Math.round(Math.sqrt((r - 1) * (r - 1) - dy * dy));
+    rect(c, x - w, y + dy, w * 2 + 1, 1, dy > r * 0.35 ? '#a89c8c' : '#cfc4b4');
+    if (dy < -r * 0.2) rect(c, x - w, y + dy, Math.max(1, w), 1, '#ece4d6');
+  }
+}
