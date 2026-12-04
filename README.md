@@ -18,7 +18,7 @@ Hasta 4 jugadores en el mismo teclado o con mandos, o en línea con tus amigos s
 [![TikTok](https://img.shields.io/badge/TikTok-@redstein__la-000000?style=flat-square&logo=tiktok&logoColor=white)](https://www.tiktok.com/@redstein_la)
 [![GitHub](https://img.shields.io/badge/GitHub-RedSteinYT-24292f?style=flat-square&logo=github&logoColor=white)](https://github.com/RedSteinYT)
 
-[De qué va](#-de-qué-va) · [Ataques RUBÍ](#-ataques-rubí) · [Ataques en DUPLA](#-ataques-en-dupla) · [Luchadores](#-luchadores) · [Arenas](#️-arenas) · [Modos](#-modos) · [Controles](#️-controles) · [En línea](#-jugar-en-línea)
+[De qué va](#-de-qué-va) · [Ataques RUBÍ](#-ataques-rubí) · [Ataques en DUPLA](#-ataques-en-dupla) · [Luchadores](#-luchadores) · [TinyME](#-tinyme) · [Arenas](#️-arenas) · [Modos](#-modos) · [Controles](#️-controles) · [En línea](#-jugar-en-línea)
 
 </div>
 
@@ -36,6 +36,7 @@ Saca a tus rivales del escenario. Cuanto más daño (%) llevan, más lejos salen
 - **Combos de verdad.** Cadena de golpes 1-2-3, ataques que se encadenan subiendo de nivel y un **¡REMATE!** cuando cierras un combo con un ataque fuerte o un especial.
 - **💎 Ataques RUBÍ.** Cada luchador tiene un **Comeback** para cuando va perdiendo y un **Ultimate** cinematográfico. [Más abajo](#-ataques-rubí).
 - **🤝 Ataques en DUPLA.** En Equipos, si tu compañero y tú agarráis al mismo rival, ¡sale una técnica en pareja! [Más abajo](#-ataques-en-dupla).
+- **👕 TinyME.** Un luchador que disfrazas como quieras (41 conjuntos, ~90 piezas sueltas y 16 mascotas) y que pelea en 5 estilos distintos. [Más abajo](#-tinyme).
 - **14 objetos** que caen en plena pelea: armas que cambian tu ataque (espada láser, bláster, bumerán…), cosas para lanzar y poderes temporales.
 - **Pantalla VS** con pullas antes de cada combate y música rock propia para cada arena.
 - **Finales de película:** cámara lenta en el golpe final, zoom al ganador y animaciones de victoria y derrota propias de cada luchador. Si el ganador (o su compañero) ya había caído, vuelve por un portal para celebrarlo.
@@ -125,6 +126,52 @@ La quinta, **Burbuja Arcana** (Brisa + Runa), mejor descúbrela jugando.
 | 🪨 | **Bloque** | Gólem de roca. Lento y torpe en el aire, pero cada golpe pesa una tonelada. | Avalancha | Montaña Viviente |
 | 🤖 | **Maniquí** | Robot de entrenamiento. Equilibrado: ni muy rápido ni muy pesado. | Sobrecarga | Protocolo Final |
 | ⛰️ | **Coloso** | Gigante de la montaña. Lentísimo, pero sus golpes ocupan medio escenario. No se le puede agarrar. | Pisotón Sísmico | Furia de la Montaña |
+| 👕 | **TinyME** | Maestro del disfraz: lo vistes a tu gusto y eliges uno de sus 5 estilos en cada pelea. [Más abajo](#-tinyme). | Uno por estilo | Uno por estilo |
+
+## 👕 TinyME
+
+Los **TinyME** son pequeños maestros del disfraz: cuerpo blanco, sin cara… y todo el armario del mundo. Desde la portada, en **👕 TU TINYME**, vistes al tuyo pieza a pieza y le das una mascota que lo sigue a todas partes.
+
+<p align="center">
+  <img src="docs/img/tinyme-editor.jpg" alt="El editor TU TINYME" width="820">
+</p>
+
+- **41 conjuntos** (bombero, pirata, astronauta, ninja, dinosaurio, andino, fan de RedStein…) y **~90 piezas sueltas** para mezclarlo todo con todo, en 9 ranuras: cabeza, cara, cuello, torso, manos, piernas, pies, espalda y mascota. Muchas piezas tienen varios colores.
+- **16 mascotas** (pollito, cuy, llamita, búho, mini-dron, fantasmita…). Son solo de adorno: no golpean ni las golpean.
+- **Un código para compartirlo:** cada TinyME es un código del tipo `TM-XXXXX-…`. Cópialo y pásaselo a tus amigos, o pega el de otro para llevar su disfraz.
+- **Solo hay uno por navegador**, y en línea **todos ven tu disfraz**, píxel por píxel.
+- **La ropa no cambia nada:** un TinyME en calzoncillos pelea igual que uno con armadura. Lo que cambia es el **estilo**.
+
+### Los 5 estilos
+
+El estilo se elige en la selección de luchador, en cada pelea, con las flechas o los puntitos de debajo. Cada estilo tiene sus propias animaciones (hasta para quedarse quieto), sus especiales, su Comeback, su Ultimate y su propio fondo en la selección.
+
+<p align="center">
+  <img src="docs/img/tinyme-seleccion.jpg" alt="Cuatro TinyME en la selección: Pillo, Luchador, Pintor y Rockero" width="820">
+</p>
+
+| | Estilo | Cómo pelea | Comeback | Ultimate |
+|---|---|---|---|---|
+| 🎭 | **Pillo** | Escapista y tramposo: sábana para cambiarse de sitio, bomba de humo, caja sorpresa y cáscaras para que resbalen. | ¡Sorpresa! | ¡Todos son Pillo! |
+| 🤼 | **Luchador** | Lucha libre: agarre de comando, placaje que aguanta golpes, desde la tercera cuerda y plancha que entierra. | ¡Lazo de Campeón! | Súper Suplex Estelar |
+| 🎨 | **Pintor** | Distancia media: gotas de pintura cargables, rodillo que deja el suelo **resbaloso** y charco **pegajoso**. | ¡Obra Maestra! | Galería de Arte |
+| 🧱 | **Constructor** | Martillo y mazo: bloques que caen desde la grúa, carretilla, andamio que sirve de plataforma y martillazo que entierra. | ¡Demolición! | Obra Exprés |
+| 🎸 | **Rockero** | Guitarra eléctrica y **ritmo**: sus golpes pegan más en el pulso de la música. Acordes, deslizada de rodillas y amplificador. | ¡Acorde de Poder! | Concierto Final |
+
+### Ultimate Ruby de los TinyME
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/img/ult-todos-son-pillo.jpg" alt="¡Todos son Pillo!"><br><b>¡Todos son Pillo!</b> · Pillo<br>Envuelve al rival en una sábana a cuadros y aparecen seis Pillos de cartón con su mismo disfraz. ¿Cuál es el real?</td>
+    <td width="33%"><img src="docs/img/ult-super-suplex-estelar.jpg" alt="Súper Suplex Estelar"><br><b>Súper Suplex Estelar</b> · Luchador<br>Se pone la máscara, sale un ring, sube con el rival hasta las estrellas y lo clava en la lona. ¡1… 2… 3!</td>
+    <td width="33%"><img src="docs/img/ult-galeria-de-arte.jpg" alt="Galería de Arte"><br><b>Galería de Arte</b> · Pintor<br>Cae un lienzo sobre el rival, le pinta el retrato a brochazos, lo enmarca en dorado… y el cuadro estalla en colores.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/ult-obra-expres.jpg" alt="Obra Exprés"><br><b>Obra Exprés</b> · Constructor<br>Levanta un edificio de ladrillos encima del rival, clava la bandera en la cima, aprieta el detonador y… ¡BUM!</td>
+    <td><img src="docs/img/ult-concierto-final.jpg" alt="Concierto Final"><br><b>Concierto Final</b> · Rockero<br>La música se calla de golpe, se encienden los reflectores y suena un solo de guitarra que lanza ondas. ¡Gracias, arena!</td>
+    <td>Durante cualquier Ultimate, las mascotas se esfuman con un puf de humo y vuelven al terminar.<br><br>Los TinyME también hacen la <b>¡DUPLA!</b> en Equipos (sus técnicas cinematográficas en pareja llegarán más adelante).</td>
+  </tr>
+</table>
 
 ## 🗺️ Arenas
 
@@ -232,10 +279,14 @@ js/net.js           modo en línea (PeerJS, el anfitrión manda)
 js/menu.js          pantallas, bucle principal y filtro CRT
 js/select.js        modos, opciones, arenas y selección de luchador
 js/sonido.js        volumen de música y efectos
-js/characters/      un archivo por luchador (con sus ataques rubí)
+js/characters/      un archivo por luchador (con sus ataques rubí); tinyme_*.js: estilos, armario y catálogo
+js/tinyedit.js      el editor TU TINYME
+js/tinypets.js      las mascotas de los TinyME
 js/stages/          un archivo por arena
 js/items/           armas, lanzables y poderes
 js/modes/           práctica y tutorial
+docs/TINYME.md      diseño de los TinyME (reglas, estilos, código del disfraz)
+pruebas/            pruebas de los TinyME (local, en línea y test de oro)
 ```
 
 ---
