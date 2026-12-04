@@ -240,11 +240,21 @@ Muchas piezas tienen **2 a 4 variantes de color** fijas, elegidas a mano para qu
   - **en línea simulada**: anfitrión → mensajes JSON → invitado; lo que ve el invitado tiene que ser
     píxel por píxel lo del anfitrión, golpes y Ultimates incluidos;
   - las reglas de cada estilo (charco del Pintor, bloque y martillazo del Constructor, pulso y
-    amplificador del Rockero, una cáscara del Pillo).
-- **Prueba en línea real** (`pruebas/test_online.html`, ~3 min, necesita internet): dos juegos
-  conectados por PeerJS. El invitado manda su TinyME, se cambia de ropa en la sala y juega con
-  botones de verdad. En 5 rondas (cada estilo como anfitrión y como invitado) se comprueba:
-  - que los disfraces son los correctos y que se ve lo mismo en las dos pantallas;
+    amplificador del Rockero, una cáscara del Pillo);
+  - **con 3 y 4 jugadores** (todos contra todos y 2 contra 2, con TinyME y otros personajes):
+    - golpes y el Ultimate de cada uno, sin errores;
+    - los que no participan en un Ultimate se quedan quietos y todas las mascotas se esfuman;
+    - nadie usa el Ultimate contra un compañero, y nada depende de la ropa;
+    - en línea simulada el invitado ve lo mismo;
+    - la ¡DUPLA! funciona con un TinyME agarrando, ayudando a agarrar o como víctima.
+  - Ojo: en la Galería de Arte (Pintor) el lienzo se hace a la medida del rival, sombrero incluido.
+    Por eso, durante esa cinemática el pintor sube más o menos la escalera. Al terminar, todo queda igual.
+- **Prueba en línea real** (`pruebas/test_online.html`, ~8 min, necesita internet; `?solo=4` hace solo
+  las rondas de 4). Son tres juegos conectados por PeerJS: anfitrión y 2 invitados. Cada invitado manda su
+  TinyME, se cambia de ropa en la sala y juega con botones de verdad. Hay 5 rondas 1 contra 1 (cada
+  estilo como anfitrión y como invitado) y luego 2 rondas de 4 jugadores con una CPU (todos contra
+  todos y 2 contra 2). Sigue andando aunque el panel del navegador esté oculto. Se comprueba:
+  - que los disfraces son los correctos (la CPU, uno al azar) y que se ve lo mismo en todas las pantallas;
   - que los Ultimates, los sonidos (acorde del Rockero incluido) y el silencio de la música llegan;
   - que no aparece el aviso «dibuja distinto el disfraz».
 

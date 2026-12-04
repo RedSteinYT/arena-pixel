@@ -16,7 +16,7 @@ window.TT = (() => {
     Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
   const unseed = () => { Math.random = realRandom; };
-  const randCode = n => { seed(n); const c = TinyCode.encode(tinyRandomOutfit()); unseed(); return c; };
+  const randCode = n => { const prev = Math.random; seed(n); const c = TinyCode.encode(tinyRandomOutfit()); Math.random = prev; return c; };   // (sin tocar el azar de la prueba en curso)
   const nakedCode = () => TinyCode.encode(TINY_EMPTY());
 
   // ---------- configuración de una pelea de prueba ----------
@@ -71,6 +71,9 @@ window.TT = (() => {
   // ---------- firma de la simulación (para comparar dos partidas) ----------
   const r1 = v => Math.round(v * 10) / 10;
   function sig(g) {
+    // Galería de Arte (Pintor): el lienzo se hace a la medida del rival, con su sombrero y todo; durante esa
+    // cinemática el pintor sube más o menos la escalera. Es solo la película: al terminar todo queda igual.
+    if (g.duo && g.duo.kind === 'ult:tinyme_pintor') return 'galeria ' + g.frame;
     const s = [g.frame];
     for (const f of g.fighters) s.push(r1(f.x), r1(f.y), r1(f.vx), r1(f.vy), r1(f.lvx), r1(f.lvy), f.dmg, f.st, f.moveName || '', f.t || 0, f.stocks);
     for (const p of g.projectiles) s.push(p.kind, r1(p.x), r1(p.y), p.life);
@@ -295,6 +298,132 @@ window.TT = (() => {
     TT.note = `${frames} frames, ${(bytes / frames | 0)} bytes/frame`;
   });
 
+  // 8b. MÁS DE DOS JUGADORES (todos contra todos y equipos)
+  function cfgMulti(stage, chars, outfits, teams) {
+    const c = cfgOf(stage, chars[0], chars[1], outfits[0], outfits[1]);
+    c.players = chars.map((char, i) => {
+      const p = { device: 'test' + (i + 1), pal: i, team: teams ? teams[i] : i, char, level: 'hard', num: i + 1 };
+      if (CHARACTERS[char].tinyme) { p.outfit = outfits[i] || nakedCode(); p.tinyHash = tinyPixelHash(TinyCode.decode(p.outfit)); }
+      return p;
+    });
+    c.teams = !!teams; c.mode = teams ? '2v2' : chars.length === 3 ? '3ffa' : '4ffa';
+    return c;
+  }
+  // cada uno hace unos golpes contra el siguiente rival y luego TODOS hacen su Ultimate, uno tras otro
+  const MULTI_MOVES = ['jab', 'fsmash', 'nspc', 'sspc', 'dspc', 'uspc', 'nair', 'rubyCb'];
+  function multiScript(g) {
+    const steps = [], F = g.fighters, n = F.length, M = g.stage.main, cx = (M.x1 + M.x2) / 2;
+    const foe = i => F.find(f => f !== F[i] && !g.allies(f, F[i]));
+    const spread = (a, v) => { let k = 0; for (const f of F) if (f !== a && f !== v) { put(f, k++ % 2 ? M.x2 - 16 : M.x1 + 16, M.y, M); f.dir = k % 2 ? 1 : -1; } };
+    let t = 0;
+    for (let i = 0; i < n; i++) for (const m of MULTI_MOVES) {
+      steps.push({ at: t, fn: () => { const a = F[i], v = foe(i), air = AIR.has(m); spread(a, v);
+        put(a, cx - 14, air ? M.y - 30 : M.y, air ? null : M); put(v, cx + 10, M.y, M); a.dir = 1; v.dir = -1; v.dmg = 40; a.startMove(m, g); } });
+      t += 40;
+    }
+    const ults = [];
+    for (let i = 0; i < n; i++) {
+      const go = retry => () => {
+        const a = F[i], v = foe(i);
+        if (retry && v.lastHitBy === a && v.dmg >= 20) return;          // ya salió (si algo lo interrumpió, p. ej. un géiser, se repite)
+        g.projectiles.length = 0; g.zones.length = 0;                     // (campo limpio: que nada lo interrumpa)
+        spread(a, v); put(a, cx - 14, M.y, M); put(v, cx + 8, M.y, M); a.dir = 1; v.dir = -1; v.dmg = 0; v.lastHitBy = null;
+        if (!retry) ults.push({ a, v, others: [] });
+        const u = ults.find(u => u.a === a); u.others = F.filter(f => f !== a && f !== v).map(f => [f, f.x, f.y]);
+        a.startMove('rubyUlt', g);
+      };
+      steps.push({ at: t, fn: go(false) }, { at: t + 60, fn: go(true) });
+      t += 330;
+    }
+    return { steps, end: t + 60, ults };
+  }
+  const MULTI = [
+    { name: '4 TinyME, todos contra todos', stage: 'hielo', chars: ['tinyme_pillo', 'tinyme_rockero', 'tinyme_pintor', 'tinyme_luchador'] },
+    { name: '3 jugadores (2 TinyME + Coloso)', stage: 'balanza', chars: ['tinyme_constructor', 'coloso', 'tinyme_pillo'] },
+    { name: 'equipos 2 contra 2 (TinyME + Redstein contra TinyME + Runa)', stage: 'hielo', chars: ['tinyme_pintor', 'redstein', 'tinyme_constructor', 'runa'], teams: [0, 0, 1, 1] },
+    { name: 'equipos 2 contra 2 (dos TinyME por equipo)', stage: 'fortaleza', chars: ['tinyme_rockero', 'tinyme_luchador', 'tinyme_pillo', 'tinyme_constructor'], teams: [0, 0, 1, 1] },
+  ].filter(m => STAGE_ORDER.includes(m.stage));
+  for (const m of MULTI) test(`Varios jugadores · ${m.name}: golpes y Ultimates`, () => {
+    const probs = [];
+    seed(21); const g = newGame(cfgMulti(m.stage, m.chars, m.chars.map((_, i) => randCode(300 + i)), m.teams));
+    const S = multiScript(g); let cur = null, petBad = 0, moved = '';
+    try {
+      runScript(g, S.steps, S.end, (g2, f) => {
+        if (f % 4 === 0) semRender(g2);
+        const D = g2.duo;
+        if (D && D.ult) {
+          const u = S.ults.find(u => u.a === D.a); if (u && cur !== u) { cur = u; u.started = true; u.d0 = u.v.dmg; u.st0 = u.v.stocks; }
+          if (D.t - D.pre > 30) for (const q of g2.fighters) if (q._pet && !q._pet.gone) petBad++;
+          for (const [q, x, y] of cur ? cur.others : []) if ((Math.abs(q.x - x) > 0.5 || Math.abs(q.y - y) > 0.5) && !moved) moved = `${q.ch.id} se movió durante el Ultimate de ${D.a.ch.id}`;
+        } else if (cur) { cur.dmg = cur.v.dmg - cur.d0; cur.ko = cur.v.stocks !== cur.st0; cur = null; }
+      });
+    } catch (e) { unseed(); fail(`ERROR: ${e.message} ${(e.stack || '').split('\n')[1] || ''}`); }
+    unseed();
+    for (const u of S.ults) {
+      if (!u.started) probs.push(`el Ultimate de ${u.a.ch.id} no empezó`);
+      else if (u.ko) probs.push(`el Ultimate de ${u.a.ch.id} hizo KO directo`);
+      else if (!(u.dmg >= 20)) probs.push(`el Ultimate de ${u.a.ch.id} hizo poco daño (${u.dmg})`);
+    }
+    if (moved) probs.push(moved + ' (los demás tienen que quedarse quietos)');
+    if (petBad) probs.push('alguna mascota no se esfumó durante un Ultimate');
+    if (m.teams) for (const u of S.ults) if (g.allies(u.a, u.v)) probs.push(`${u.a.ch.id} usó el Ultimate contra un compañero`);
+    expect(!probs.length, probs.join(' · '));
+  });
+  for (const m of MULTI) test(`Varios jugadores · ${m.name}: nada depende de la ropa`, () => {
+    const sigs = [];
+    for (const k of [0, 1]) {
+      seed(23); const g = newGame(cfgMulti(m.stage, m.chars, m.chars.map((_, i) => k ? randCode(500 + i) : nakedCode()), m.teams));
+      const S = multiScript(g), out = []; runScript(g, S.steps, S.end, (g2, f) => { if (f % 3 === 0) out.push(sig(g2)); }); unseed(); sigs.push(out);
+    }
+    const i = sigs[0].findIndex((x, j) => x !== sigs[1][j]);
+    expect(i < 0, `con ropa la pelea cambia en el frame ${i * 3}`);
+  });
+  for (const m of MULTI) test(`Varios jugadores · ${m.name}: en línea el invitado ve lo mismo`, async () => {
+    seed(25); const cfg = cfgMulti(m.stage, m.chars, m.chars.map((_, i) => randCode(700 + i)), m.teams);
+    const H = newGame(cfg), cl = makeClient(cfg), S = multiScript(H); let bad = null, bytes = 0, frames = 0;
+    runScript(H, S.steps, S.end, (g, f) => {
+      bytes += cl.receive(g); frames++;
+      if (bad || f % 2) return;
+      if (semHash(g) !== semHash(cl.C)) { bad = `frame ${f}: distinto (${g.fighters.map(x => `${x.ch.id}:${x.st}/${x.moveName || '-'}`).join(' ')})`; TT.lastDiff = [semRender(g).toDataURL(), semRender(cl.C).toDataURL()]; }
+    });
+    unseed();
+    expect(!bad, bad);
+    TT.note = `${frames} frames, ${(bytes / frames | 0)} bytes/frame`;
+  });
+  // ¡DUPLA! en equipos: un TinyME agarra y su compañero golpea (y al revés: un TinyME como víctima de una dupla grande)
+  test('Equipos: ¡DUPLA! con un TinyME (agarra él, lo ayuda a agarrar, o es la víctima)', () => {
+    const probs = [];
+    const tryDuo = (chars, holder, hitter, victim, dmg) => {
+      seed(31); const g = newGame(cfgMulti('hielo', chars, chars.map((_, i) => randCode(900 + i)), [0, 0, 1, 1]));
+      const F = g.fighters, M = g.stage.main, cx = (M.x1 + M.x2) / 2, a = F[holder], b = F[hitter], v = F[victim];
+      for (const f of F) put(f, f === a || f === b || f === v ? cx : M.x1 + 20, M.y, M);
+      put(a, cx - 12, M.y, M); put(v, cx, M.y, M); put(b, cx + 16, M.y, M); a.dir = 1; b.dir = -1; v.dmg = dmg;
+      a.startMove('grab', g); let held = false, duo = null, simple = false, err = '';
+      try {
+        for (let i = 0; i < 160; i++) {
+          game = g; g.step({});
+          if (!held && a.st === 'hold' && a.holding === v) { held = true; put(b, v.x + 12, M.y, M); b.dir = -1; b.startMove('grab', g); }   // (la dupla: el compañero también lo agarra)
+          if (g.duo && !duo) duo = g.duo.kind;
+          if (v.duoA) simple = true;
+          if (i % 4 === 0) semRender(g);
+        }
+      } catch (e) { err = e.message; }
+      unseed(); game = null;
+      const who = `${a.ch.id} agarra, ${b.ch.id} golpea, ${v.ch.id} recibe`;
+      if (err) probs.push(`${who}: ERROR ${err}`);
+      else if (!held) probs.push(`${who}: el agarre no entró`);
+      else if (!duo && !simple) probs.push(`${who}: no hubo ¡DUPLA!`);
+      return duo || (simple ? 'simple' : '-');
+    };
+    const kinds = [];
+    kinds.push(tryDuo(['tinyme_pillo', 'redstein', 'bloque', 'runa'], 0, 1, 2, 20));          // el TinyME agarra
+    kinds.push(tryDuo(['redstein', 'tinyme_rockero', 'bloque', 'runa'], 0, 1, 2, 20));         // el TinyME agarra al que ya sujeta su compañero
+    kinds.push(tryDuo(['redstein', 'runa', 'tinyme_luchador', 'coloso'], 0, 1, 2, 90));        // el TinyME es la víctima de una dupla grande
+    expect(!probs.length, probs.join(' · '));
+    expect(kinds[2] === 'redstein+runa', 'con un TinyME de víctima no salió la dupla grande de Redstein y Runa (' + kinds[2] + ')');
+    TT.note = 'duplas: ' + kinds.join(', ');
+  });
+
   // 9. Reglas propias de cada estilo
   test('Pintor: el charco no se sale de la plataforma y los pies se pegan', () => {
     seed(4); const g = newGame(cfgOf('balanza', 'tinyme_pintor', 'redstein'));
@@ -358,5 +487,5 @@ window.TT = (() => {
     log(`${bad ? '✗' : '✓'} ${ok} pruebas bien, ${bad} mal · ${((performance.now() - t0) / 1000).toFixed(0)} s`, bad ? 'bad' : 'ok');
     return { ok, bad };
   }
-  return { run, list: () => T.map(t => t.name), STYLES, quant, sleep, seed, unseed, randCode, nakedCode, cfgOf, semRender, semHash, pixHash, sig, moveScript, runScript, newGame, put };
+  return { run, list: () => T.map(t => t.name), STYLES, quant, sleep, multiScript, cfgMulti, seed, unseed, randCode, nakedCode, cfgOf, semRender, semHash, pixHash, sig, moveScript, runScript, newGame, put };
 })();
