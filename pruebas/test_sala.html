@@ -23,7 +23,7 @@ Necesita internet (el servicio de salas de PeerJS). Sin sonido.</p>
 const log = (t, cls = 'info') => { const d = document.createElement('div'); d.className = cls; d.textContent = t; document.getElementById('log').appendChild(d); console.log(t); };
 const sleep = ms => new Promise(r => { const t0 = performance.now(), ch = new MessageChannel(); ch.port1.onmessage = () => { if (performance.now() - t0 >= ms) r(); else ch.port2.postMessage(0); }; ch.port2.postMessage(0); });
 const until = async (fn, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(100); } throw new Error('tiempo agotado esperando: ' + what); };
-const X = w => w.__X || (w.__X = w.eval('({ Net, Select, Sfx, TinyMine, TinyCode, get game() { return game; }, get screen() { return screen; } })'));
+const X = w => w.__X || (w.__X = w.eval('({ Net, Select, Sfx, TinyMine, TinyCode, Torneo, get game() { return game; }, get screen() { return screen; } })'));
 const H = document.getElementById('h').contentWindow;
 const A = document.getElementById('c1').contentWindow, B = document.getElementById('c2').contentWindow;
 let bad = 0, ok = 0;
@@ -253,6 +253,61 @@ async function main() {
   const t1 = performance.now();
   await until(() => AX().screen === 'title', 12000, 'que Ana vuelva a la portada');
   check(/Sala cerrada\. El anfitrión se retiró/.test(notice(A)), `el anfitrión dejó de responder: a los ${((performance.now() - t1) / 1000).toFixed(1)} s Ana vuelve a la portada con «${notice(A)}»`);
+  await backToTitle();
+
+  // ---------- 16. TORNEO en línea ----------
+  log('— 9. Torneo en línea');
+  for (const w of [B]) { thaw(w); if (X(w).Net.online) X(w).Net.leave(); if (X(w).screen !== 'title') w.eval("game = null; paused = false; go('title')"); }
+  const roomT = await openRoom('torneo');
+  devA = await enter(A, roomT); devB = await enter(B, roomT);
+  H.document.getElementById('oGo').click();
+  await until(() => HX().Select.screen === 'chars', 5000, 'la selección del torneo (sin elegir arena)');
+  check(true, 'en el torneo no se elige arena: de las opciones se pasa directo a los luchadores');
+  await until(() => [A, B].every(w => X(w).Select.screen === 'chars'), 10000, 'que los invitados lleguen a la selección');
+  const nPanels = () => H.document.querySelectorAll('#cPanels .cpanel').length;
+  check(nPanels() === 1 && !H.document.querySelector('#cPanels [data-act^="addcpu"]'), `sin casillas elegidas: un solo panel libre y sin + AÑADIR CPU (${nPanels()} paneles)`);
+  HX().Select._test.act('char:redstein'); AX().Select._test.act('char:brisa');
+  await until(() => slotOf(devA) >= 0, 5000, 'que Ana tenga casilla');
+  await sleep(300);
+  check(nPanels() === 3, `un panel por cada jugador que eligió + uno libre (${nPanels()} paneles)`);
+  check(!HX().Select._test.ready().ok, 'falta Beto (está en la sala): todavía no se puede empezar');
+  BX().Select._test.act('char:coloso');
+  await until(() => HX().Select._test.ready().ok, 5000, 'todos listos');
+  check(nPanels() === 3 || nPanels() === 4, `sala llena de 3: ${nPanels()} paneles, nada de 8`);
+  HX().Select._test.act('fight');
+  await until(() => HX().screen === 'torneo' && AX().screen === 'torneo' && BX().screen === 'torneo', 10000, 'el cuadro del torneo en los 3');
+  const TS = () => HX().Torneo.state;
+  check(TS().E.length === 8 && TS().E.filter(e => e.kind === 'human').length === 3, 'el cuadro tiene 8: los 3 jugadores y 5 CPU');
+  await until(() => AX().Torneo._test.view() && AX().Torneo._test.view().E.length === 8, 5000, 'que Ana vea el cuadro');
+  check(JSON.stringify(AX().Torneo._test.view().E.map(e => e.c)) === JSON.stringify(TS().E.map(e => e.char)), 'Ana ve el mismo cuadro que el anfitrión');
+  // CPU contra CPU: votan Ana y Beto (el anfitrión no vota): gana VERLA
+  H.eval(`(() => { const S = Torneo.state, m = Torneo._test.cur(); const cpus = S.E.map((e, i) => i).filter(i => S.E[i].kind === 'cpu');
+    const [i, j] = cpus; [S.E[m.a], S.E[i]] = [S.E[i], S.E[m.a]]; const k = S.E.findIndex((e, q) => e.kind === 'cpu' && q !== m.a); [S.E[m.b], S.E[k]] = [S.E[k], S.E[m.b]]; Torneo._test.setPhase('next'); })()`);
+  await until(() => AX().Torneo._test.view().phase === 'vote' && BX().Torneo._test.view().phase === 'vote', 8000, 'la votación en los invitados');
+  check(TS().phase === 'vote', 'CPU contra CPU: se abre la votación');
+  AX().Net.sendTVote('watch'); BX().Net.sendTVote('watch');
+  await until(() => Object.keys(TS().votes).length === 2, 5000, 'que lleguen los votos').catch(() => {});
+  check(Object.keys(TS().votes).length === 2, 'los votos de Ana y Beto llegan al anfitrión');
+  await until(() => TS().phase !== 'vote', 15000, 'que se cierre la votación (10 s: el anfitrión no votó)');
+  check(TS().res === 'watch' && Object.keys(TS().votes).length === 2, `los votos de Ana y Beto llegan y gana VERLA (${TS().res})`);
+  await until(() => HX().game && HX().game.cfg.tourney && AX().game && BX().game, 15000, 'la pelea CPU contra CPU en los 3');
+  check(HX().game.fighters.every(f => f.cpu), 'pelean las dos CPU y todos la miran');
+  H.eval('while (game.phase !== "play") game.step({}); const f = game.fighters[0]; f.stocks = 1; game.ko(f);');
+  await until(() => HX().screen === 'torneo' && AX().screen === 'torneo' && BX().screen === 'torneo', 30000, 'volver al cuadro');
+  check(TS().M[0].filter(m => m.w >= 0).length === 1 && TS().phase === 'advance', 'al acabar la pelea, todos vuelven al cuadro y el ganador avanza');
+  // Beto pelea y se va a mitad: una CPU sigue con su luchador
+  H.eval(`(() => { const S = Torneo.state; while (S.phase !== 'next' || !Torneo._test.cur()) Torneo.step(); const m = Torneo._test.cur();
+    const b = S.E.findIndex(e => e.dev === '${devB}'); if (b !== m.a && b !== m.b) { [S.E[m.a], S.E[b]] = [S.E[b], S.E[m.a]]; } Torneo._test.startMatch(); })()`);
+  await until(() => HX().game && HX().game.cfg.tourney && BX().game, 15000, 'la pelea de Beto');
+  await until(() => HX().game.phase === 'play', 15000, 'que empiece');
+  BX().Net.leave();
+  const fB = HX().game.fighters.find(f => f.cfg.device === devB);
+  await until(() => fB.cpu, 8000, 'que una CPU tome el luchador de Beto');
+  await sleep(500);
+  check(fB.cpu && !fB.out && fB.stocks > 0, 'Beto se fue a mitad de pelea: su luchador sigue, ahora como CPU (no explota)');
+  check(TS().E.some(e => e.left && e.kind === 'cpu' && e.char === 'coloso'), 'en el cuadro, Beto pasa a ser una CPU con su Coloso');
+  H.eval('Torneo.abort(); Net.leave();');
+  await until(() => AX().screen === 'title', 10000, 'que Ana vuelva a la portada');
   await backToTitle();
 
   // ---------- 15. cerrar la pestaña del anfitrión: aviso al momento ----------

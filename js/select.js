@@ -9,12 +9,14 @@ const Select = (() => {
     '2v2':  { cap: 4, teams: true,  name: 'EQUIPOS',            sub: 'Equipo rojo contra azul' },
     '3ffa': { cap: 3, teams: false, name: 'TRIPLE AMENAZA',     sub: 'Tres luchadores, todos contra todos' },
     '4ffa': { cap: 4, teams: false, name: 'TODOS CONTRA TODOS', sub: 'Cuatro luchadores, caos total' },
+    torneo: { cap: 4, teams: false, name: 'TORNEO',             sub: '8 luchadores, eliminación directa: solo uno se lleva la copa', tourney: true },
     practice: { cap: 1, teams: false, name: 'PRÁCTICA', sub: 'Tú contra el Dummy' },
   };
-  const MODE_ORDER = ['1v1', '2v2', '3ffa', '4ffa'];
+  const MODE_ORDER = ['1v1', '2v2', '3ffa', '4ffa', 'torneo'];
   const PCOL = ['#ff6b5e', '#5aa0ff', '#ffd34a', '#5ee08a'];           // color de cada jugador (J1..J4)
   const S = {
     mode: '1v1', stocks: 3, time: 5, stage: 'cielo', screen: null, items: true, ruby: true, events: true,
+    cpuLevel: 'normal',                   // TORNEO: dificultad de todas las CPU de relleno
     slots: [null, null, null, null],      // { type:'human'|'cpu', dev, char, locked, level, team }
     cur: {},                              // por dispositivo: { slot, carry }
     prevGame: null, prevStage: null, prevRandom: 0,
@@ -25,6 +27,7 @@ const Select = (() => {
   const $ = id => document.getElementById(id);
   const cs = dev => S.cur[dev] || (S.cur[dev] = { slot: -1, carry: -1 });
   const mode = () => MODES[S.mode];
+  const isTourney = () => !!mode().tourney;
   const humanNum = i => { let n = 0; for (let k = 0; k <= i; k++) if (S.slots[k] && S.slots[k].type === 'human') n++; return n; };
   const devColor = dev => { const c = S.cur[dev]; if (c && c.slot >= 0) return PCOL[c.slot]; return '#e8e2ff'; };
 
@@ -43,14 +46,15 @@ const Select = (() => {
   const modeCanvases = {};
   function buildMode() {
     const el = $('mCards'); el.innerHTML = '';
-    const ICON = { '1v1': '⚔', '2v2': '⚑', '3ffa': '✦', '4ffa': '✸' };
+    const ICON = { '1v1': '⚔', '2v2': '⚑', '3ffa': '✦', '4ffa': '✸', torneo: '🏆' };
     for (const id of MODE_ORDER) {
       const m = MODES[id], d = document.createElement('div');
       d.className = 'mcard m-' + id; d.dataset.act = 'mode:' + id;
-      d.innerHTML = `<canvas class="mart" width="${ModeArt.CW}" height="${ModeArt.CH}"></canvas>
+      const [cw, ch] = ModeArt.size(id);
+      d.innerHTML = `<canvas class="mart" width="${cw}" height="${ch}"></canvas>
         <div class="mshine"></div>
         <div class="mlabel"><span class="micon">${ICON[id]}</span><div><b>${m.name}</b><small>${m.sub}</small></div></div>
-        <div class="mplayers">${'<i></i>'.repeat(m.cap)}</div>`;
+        <div class="mplayers">${'<i></i>'.repeat(m.tourney ? 8 : m.cap)}</div>`;
       el.appendChild(d);
       modeCanvases[id] = d.querySelector('canvas');
     }
@@ -64,12 +68,14 @@ const Select = (() => {
     $('oItems').textContent = S.items ? 'SÍ' : 'NO';
     $('oRuby').textContent = S.ruby ? 'SÍ' : 'NO';
     $('oEvents').textContent = S.events ? 'SÍ' : 'NO';
-    const room = S.onlineSetup || Net.isHost;
+    $('oLevel').textContent = LEVEL_NAMES[S.cpuLevel];
+    const room = (S.onlineSetup || Net.isHost) && !isTourney();          // (en el torneo las arenas siempre son al azar)
     $('optArena').style.display = room ? '' : 'none';
+    $('optLevel').style.display = isTourney() ? '' : 'none';
     document.querySelector('#optScr .optList').classList.add('many');                // muchas opciones: filas compactas
-    document.querySelector('#optScr .optList').classList.toggle('more', !!room);       // (y aún más en línea, con ARENA)
+    document.querySelector('#optScr .optList').classList.toggle('more', !!room || isTourney());       // (y aún más en línea, con ARENA, o en el torneo)
     $('oArena').textContent = S.arenaVote ? 'VOTACIÓN' : 'ANFITRIÓN';
-    $('oNext').textContent = !S.onlineSetup ? 'ELEGIR ARENA ▶' : Net.isHost ? 'GUARDAR ▶' : 'CREAR SALA ▶';
+    $('oNext').textContent = !S.onlineSetup ? (isTourney() ? 'ELEGIR LUCHADORES ▶' : 'ELEGIR ARENA ▶') : Net.isHost ? 'GUARDAR ▶' : 'CREAR SALA ▶';
   }
   const timeTag = () => S.time ? ' · ' + S.time + ' MIN' : '';
   function tickModeArt(frame) {
@@ -180,11 +186,24 @@ const Select = (() => {
     const who = s.type === 'human' ? s.dev : carriedBy(i);
     return (who && !who.startsWith('net:') && hoverChar(who)) || s.hover || null;
   }
+  // TORNEO: solo jugadores de verdad. Un panel por cada uno y, si aún falta alguien de la sala (o caben más
+  // en este ordenador), un panel libre para unirse. Nada de CPU aquí: el resto hasta 8 se sortea al empezar.
+  function roomPeople() { return S.remote ? (S.roomN || 1) : Net.online ? Net.playerCount() : 4; }
+  function panelList() {
+    const m = mode();
+    if (!m.tourney) return [...Array(m.cap).keys()];
+    const filled = []; for (let i = 0; i < m.cap; i++) if (S.slots[i]) filled.push(i);
+    const free = freeSlot();
+    const people = S.remote || Net.online ? roomPeople() : 4;
+    if (free >= 0 && filled.length < people) { filled.push(free); filled.sort((a, b) => a - b); }
+    return filled;
+  }
   function renderPanels() {
-    const el = $('cPanels'), m = mode();
-    el.innerHTML = '';
-    el.style.setProperty('--n', m.cap); el.dataset.n = m.cap;
-    for (let i = 0; i < m.cap; i++) {
+    const el = $('cPanels'), m = mode(), list = panelList();
+    el.innerHTML = ''; panelCanvases.length = 0;
+    const hc = $('cHintCpu'); if (hc) hc.innerHTML = m.tourney ? 'En el torneo no se añaden CPU: <b>las plazas que falten hasta 8 se sortean</b>' : 'Para la CPU: <b>+ AÑADIR CPU</b>, elige su luchador y su <b>dificultad</b>';
+    el.style.setProperty('--n', list.length); el.dataset.n = list.length;
+    for (const i of list) {
       const s = S.slots[i], d = document.createElement('div');
       const col = PCOL[i];
       d.className = 'cpanel' + (s ? ' ' + s.type : ' empty') + (s && s.locked ? ' locked' : '') + (s && s.mine ? ' mine' : '') + (m.teams ? ' team' + slotTeam(i) : '');
@@ -194,7 +213,8 @@ const Select = (() => {
       if (!s) {
         head = `<span class="ptag">—</span>`;
         stage = `<div class="pjoin"><div>PULSA <b>ATACAR</b><br>PARA UNIRTE</div></div>`;
-        info = `<div class="prow"><span class="pbtn big" data-act="addcpu:${i}">+ AÑADIR CPU</span></div>`;
+        info = m.tourney ? `<div class="prow"><span class="tnote">🏆 Las plazas que falten hasta 8<br>serán CPU al azar</span></div>`
+          : `<div class="prow"><span class="pbtn big" data-act="addcpu:${i}">+ AÑADIR CPU</span></div>`;
       } else {
         const ch = s.char === 'random' ? MYSTERY : CHARACTERS[s.char];
         const who = s.type === 'cpu' ? 'CPU' : 'J' + humanNum(i);
@@ -334,6 +354,17 @@ const Select = (() => {
   }
   function ready() {
     const m = mode();
+    if (m.tourney) {
+      const humans = S.slots.filter(Boolean);
+      if (!humans.length) return { ok: false, msg: 'Pulsa ATACAR para unirte al torneo' };
+      if (humans.some(s => !s.locked)) return { ok: false, msg: 'Todos deben bloquear su elección' };
+      if (Net.isHost) {                                    // en línea: todos los de la sala entran al torneo
+        const has = key => S.slots.some(s => s && (key === 'host' ? !s.dev.startsWith('net:') : s.dev === key));
+        if (Net.roster().some(p => !has(p.key))) return { ok: false, msg: 'Faltan jugadores de la sala por unirse' };
+      }
+      if (S.remote && humans.length < roomPeople()) return { ok: false, msg: 'Faltan jugadores de la sala por unirse' };
+      return { ok: true };
+    }
     for (let i = 0; i < m.cap; i++) {
       if (!S.slots[i]) return { ok: false, msg: 'Faltan luchadores: únete o añade una CPU' };
       if (!S.slots[i].locked) return { ok: false, msg: 'Todos deben bloquear su elección' };
@@ -424,6 +455,7 @@ const Select = (() => {
         if (key === 'ruby') S.ruby = !S.ruby;
         if (key === 'events') S.events = !S.events;
         if (key === 'arena') S.arenaVote = !S.arenaVote;
+        if (key === 'level') { const L = ['easy', 'normal', 'hard']; S.cpuLevel = L[(L.indexOf(S.cpuLevel) + dir + 3) % 3]; }
         showOpts(); Sfx.blip();
         const v = el && el.closest('.optRow') && el.closest('.optRow').querySelector('.ov b');      // pequeño "pop" del valor
         if (v) { v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); }
@@ -500,7 +532,7 @@ const Select = (() => {
         }
         else join(dev, id0);
       } else if (kind === 'addcpu') {
-        if (!S.slots[i]) { S.slots[i] = { type: 'cpu', char: randomChar(), level: 'normal', locked: false, picked: false, team: mode().teams ? (i < 2 ? 0 : 1) : null }; c.carry = i; Sfx.join(); }
+        if (!S.slots[i] && !mode().tourney) { S.slots[i] = { type: 'cpu', char: randomChar(), level: 'normal', locked: false, picked: false, team: mode().teams ? (i < 2 ? 0 : 1) : null }; c.carry = i; Sfx.join(); }
       } else if (kind === 'panel') {
         const s = S.slots[i];
         if (!s) {
@@ -538,7 +570,8 @@ const Select = (() => {
   function backScreen() {
     Sfx.blip();
     if (S.screen === 'chars' && S.mode === 'practice') { Pointer.detach(); S.screen = null; go('title'); return; }
-    if (S.screen === 'chars') openStage();
+    if (S.screen === 'chars' && isTourney()) { if (Net.isHost) { Pointer.detach(); S.screen = null; Net.showLobby(); } else openOpts(); }
+    else if (S.screen === 'chars') openStage();
     else if (S.screen === 'stage' && Net.isHost) { S.vote = null; Pointer.detach(); S.screen = null; Net.showLobby(); }
     else if (S.screen === 'stage') openOpts();
     else if (S.screen === 'opts') openMode();
@@ -559,7 +592,7 @@ const Select = (() => {
         if (s && s.locked) { s.locked = false; Sfx.blip(); } else removeSlot(c.slot);
         renderPanels(); return;
       }
-      Sfx.blip(); if (S.mode === 'practice') { Pointer.detach(); S.screen = null; go('title'); } else openStage(); return;
+      Sfx.blip(); if (S.mode === 'practice') { Pointer.detach(); S.screen = null; go('title'); } else if (isTourney()) backScreen(); else openStage(); return;
     }
     if (S.screen === 'stage') { Sfx.blip(); if (Net.isHost) { S.vote = null; Pointer.detach(); S.screen = null; Net.showLobby(); } else openOpts(); return; }
     if (S.screen === 'opts') { Sfx.blip(); openMode(); return; }
@@ -580,6 +613,7 @@ const Select = (() => {
   function openMode() { if (S.mode === 'practice') { S.mode = S.prevMode || '1v1'; S.stage = S.prevStage || 'cielo'; } go('modeScr'); buildMode(); attach('mode'); }
   function openOpts() { go('optScr'); $('oModeTag').textContent = mode().name; showOpts(); attach('opts'); }
   function openStage() {
+    if (isTourney()) { S.stage = 'random'; S.vote = null; openChars(); return; }   // TORNEO: arenas al azar, directo a los luchadores
     S.vote = Net.isHost && S.arenaVote ? { votes: {}, phase: 'open', t: 0, tied: [], pick: null, winner: null } : null;
     openStageScreen();
     renderVote(stageState());
@@ -593,8 +627,13 @@ const Select = (() => {
     for (let i = mode().cap; i < 4; i++) if (S.slots[i]) removeSlot(i);
     go('charScr');
     const st = S.stage === 'random' ? 'ARENA ALEATORIA' : STAGES[S.stage].name.toUpperCase();
-    $('cModeTag').textContent = S.mode === 'practice' ? 'PRÁCTICA · CONTRA EL DUMMY · ARENA DE ENTRENAMIENTO' : `${mode().name} · ${S.stocks} VIDAS${timeTag()} · ${st}`;
+    $('cModeTag').textContent = modeTag(st);
     buildCharGrid(); renderPanels(); attach('chars');
+  }
+  function modeTag(st) {
+    if (S.mode === 'practice') return 'PRÁCTICA · CONTRA EL DUMMY · ARENA DE ENTRENAMIENTO';
+    if (isTourney()) return `TORNEO · ${S.stocks} VIDAS${timeTag()} · ARENAS AL AZAR · CPU ${LEVEL_NAMES[S.cpuLevel]}`;
+    return `${mode().name} · ${S.stocks} VIDAS${timeTag()} · ${st}`;
   }
   // PRÁCTICA: eliges tu luchador y peleas contra el Dummy en la arena de entrenamiento
   function openPractice(keep = false) {
@@ -627,7 +666,20 @@ const Select = (() => {
     const stage = S.stage === 'random' ? STAGE_ORDER[Math.random() * STAGE_ORDER.length | 0] : S.stage;
     return { teams: m.teams, stocks: S.stocks, time: S.time || 0, players, mode: S.mode, stage, items: S.items, ruby: S.ruby, events: S.events };
   }
-  function start() { Pointer.detach(); S.screen = null; startFight(cfg()); }
+  function start() {
+    Pointer.detach(); S.screen = null;
+    if (isTourney()) return Torneo.begin(tourneyPlayers(), { stocks: S.stocks, time: S.time || 0, items: S.items, ruby: S.ruby, events: S.events, level: S.cpuLevel });
+    startFight(cfg());
+  }
+  // TORNEO: los jugadores de verdad con su luchador (y su disfraz si es TinyME); el resto lo pone Torneo
+  function tourneyPlayers() {
+    const out = []; let num = 0;
+    for (let i = 0; i < 4; i++) {
+      const s = S.slots[i]; if (!s) continue;
+      out.push(withTiny({ dev: s.dev, char: s.char === 'random' ? randomChar() : s.char, num: ++num, name: slotName(s) || null, col: PCOL[i] }, s));
+    }
+    return out;
+  }
 
   // ============================================================
   //  En línea
@@ -659,7 +711,7 @@ const Select = (() => {
   // anfitrión: lo que ven los invitados
   function netState() {
     const cap = mode().cap;
-    return { mode: S.mode, stocks: S.stocks, time: S.time, stage: S.stage,
+    return { mode: S.mode, stocks: S.stocks, time: S.time, stage: S.stage, level: S.cpuLevel, room: Net.online ? Net.playerCount() : 0,
       slots: S.slots.slice(0, cap).map((s, i) => s && { type: s.type, owner: s.type === 'cpu' ? null : (s.dev.startsWith('net:') ? s.dev : 'host'),
         char: s.char, locked: !!s.locked, picked: !!s.picked, level: s.level || null, team: s.team, hover: hoverOf(i), name: slotName(s), tiny: slotTiny(s) }) };
   }
@@ -699,14 +751,15 @@ const Select = (() => {
     const structural = JSON.stringify([sel.mode, sel.stocks, sel.time, sel.stage, slots.map(x => x && [x.type, x.dev, x.char, x.locked, x.picked, x.level, x.team, x.name])]);
     const fresh = S.screen !== 'chars' || !S.remote;
     S.remote = me; S.mode = sel.mode; S.stocks = sel.stocks; S.time = sel.time || 0; S.stage = sel.stage; S.slots = slots;
+    S.cpuLevel = sel.level || 'normal'; const roomChanged = S.roomN !== sel.room; S.roomN = sel.room || 1;
     if (fresh) {
       S.cur = {}; S.lastStruct = structural; S.pend = 0;
       game = null;
       go('charScr');
       const st = S.stage === 'random' ? 'ARENA ALEATORIA' : STAGES[S.stage].name.toUpperCase();
-      $('cModeTag').textContent = `${mode().name} · ${S.stocks} VIDAS${timeTag()} · ${st}`;
+      $('cModeTag').textContent = modeTag(st);
       buildCharGrid(); renderPanels(); attach('chars');
-    } else if (structural !== S.lastStruct) { S.lastStruct = structural; renderPanels(); }
+    } else if (structural !== S.lastStruct || roomChanged) { S.lastStruct = structural; renderPanels(); }
   }
   function leaveRemote() { Pointer.forceGhosts(false); if (S.remote) { S.remote = null; S.remoteVote = null; if (S.screen) { Pointer.detach(); S.screen = null; } } }
 
@@ -829,7 +882,7 @@ const Select = (() => {
       }
     }
   }
-  return { openMode, openStage, openChars, tick, get screen() { return S.screen; }, state: S, ready, MODES,
+  return { openMode, openStage, openChars, tick, get screen() { return S.screen; }, state: S, ready, MODES, randomChar,
     netState, netJoin, netLeave, netSlot, remoteSel, leaveRemote, openPractice,
     stageState, remoteStage, netVote,
     openOnlineSetup() { S.onlineSetup = true; openMode(); },

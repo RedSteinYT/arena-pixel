@@ -28,7 +28,7 @@ const Net = (() => {
   // invitado
   let hostCtl = null, hostSt = null, myNum = 0, hostStatus = null, hostPaused = false, spectating = false;
   // salas: ¿ya se empezó (selección de arena/luchadores)? · quiénes abandonaron la pelea en curso
-  let started = false, leftDevs = new Set(), noteNames = [], noteT = 0;
+  let started = false, leftDevs = new Set(), cpuDevs = new Set(), noteNames = [], noteT = 0;
   // latido: cada uno avisa "sigo aquí" cada segundo; quien calla demasiado se da por ido
   // (pestaña cerrada de golpe, PC dormida, conexión caída: así nadie se queda congelado)
   const HB_EVERY = 1000, HB_LOST = 6000;
@@ -210,7 +210,9 @@ const Net = (() => {
     if (role !== 'host') return;
     // en plena pelea: su luchador explota y pierde todas sus vidas (los demás siguen jugando)
     const inFight = fighting && lastCfg && lastCfg.players.some(p => p.device === dev);
-    if (inFight) { leftDevs.add(dev); noteNames.push(P.name); noteT = 45; }
+    if (Torneo.active) Torneo.left(dev);                   // torneo: una CPU sigue con su luchador
+    if (inFight && lastCfg.tourney) { cpuDevs.add(dev); toast(P.name + ' salió: una CPU sigue con su luchador'); }
+    else if (inFight) { leftDevs.add(dev); noteNames.push(P.name); noteT = 45; }
     else if (fighting) toast(P.name + ' salió de la sala');
     else if (!P.expelled) toast(P.name + ' salió de la sala');
     checkAlone();
@@ -235,6 +237,9 @@ const Net = (() => {
       const n = noteNames.splice(0), txt = (n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1] + ' abandonaron' : n[0] + ' abandonó') + ' la partida a mitad de la pelea.';
       showNote(txt); sendAll({ t: 'note', text: txt });
     }
+    if (cpuDevs.size) for (const f of g.fighters) if (cpuDevs.has(f.device)) {
+      f.cpu = true; f.device = 'cpu'; f.label = 'CPU'; f.level = (g.cfg.players[f.slot] || {}).level || 'normal';
+    }
     if (!leftDevs.size || g.phase === 'end') return;
     for (const f of g.fighters) {
       if (!leftDevs.has(f.device) || f.out) continue;
@@ -253,6 +258,7 @@ const Net = (() => {
     else if (d.t === 'cur') { P.cur = Array.isArray(d.c) ? d.c.slice(0, 4) : []; P.curT = performance.now(); }
     else if (d.t === 'bye') drop(pid);
     else if (d.t === 'vote' && typeof d.s === 'string') Select.netVote('net:' + pid, d.s);
+    else if (d.t === 'tvote') Torneo.vote('net:' + pid, d.v);
   }
   // en qué pantalla está el anfitrión (los invitados le siguen)
   function hostScreen() {
@@ -262,6 +268,7 @@ const Net = (() => {
     if (screen === 'vs' || screen === 'game' || screen === 'pause') return 'fight';
     if (screen === 'controls') return ctrlReturn === 'pause' ? 'fight' : ({ modeScr: 'mode', stageScr: 'stage', charScr: 'chars' })[ctrlReturn] || 'lobby';
     if (screen === 'results') return 'results';
+    if (screen === 'torneo') return 'torneo';
     return 'lobby';
   }
   // punteros de la selección: cada uno ve los de los demás
@@ -305,13 +312,13 @@ const Net = (() => {
     const scr = hostScreen();
     fighting = scr === 'fight' || scr === 'results';
     const players = [{ n: 1, name: nick, host: true }].concat(Object.keys(peers).map(pid => ({ n: peers[pid].n, name: peers[pid].name })));
-    const st = { t: 'status', scr, players, room: roomInfo(), sel: scr === 'chars' ? Select.netState() : scr === 'stage' ? Select.stageState() : null, paused: !!(scr === 'fight' && paused) };
+    const st = { t: 'status', scr, players, room: roomInfo(), sel: scr === 'chars' ? Select.netState() : scr === 'stage' ? Select.stageState() : scr === 'torneo' ? Torneo.netState() : null, paused: !!(scr === 'fight' && paused) };
     const js = JSON.stringify(st);
     if (js !== lastStatus) { lastStatus = js; sendAll(st); }
   }
   function roomInfo() {
     const S = Select.state, M = Select.MODES[S.mode] || Select.MODES['1v1'];
-    return { mode: M.name, cap: roomCap, stocks: S.stocks, time: S.time || 0, items: !!S.items, ruby: S.ruby !== false, events: S.events !== false, vote: !!S.arenaVote };
+    return { mode: M.name, cap: roomCap, stocks: S.stocks, time: S.time || 0, items: !!S.items, ruby: S.ruby !== false, events: S.events !== false, vote: !!S.arenaVote, tourney: !!M.tourney, level: S.cpuLevel || 'normal' };
   }
   // tras simular: estado de la pelea para cada invitado (solo lo que cambió desde lo que confirmó)
   function hostSend(g) {
@@ -368,6 +375,7 @@ const Net = (() => {
       hostStatus = d; hostPaused = d.paused;
       if (d.scr === 'chars') Select.remoteSel(d.sel, 'net:' + peer.id);
       else if (d.scr === 'stage' && d.sel) Select.remoteStage(d.sel, 'net:' + peer.id);
+      else if (d.scr === 'torneo') Torneo.remote(d.sel);
       else if (d.scr === 'lobby' || d.scr === 'mode' || d.scr === 'stage') {
         if (screen !== 'online' && screen !== 'controls') { Select.leaveRemote(); game = null; go('online'); }
         renderUI();
@@ -536,7 +544,7 @@ const Net = (() => {
   // resumen de la sala: modo, vidas, tiempo, objetos, rubí y cómo se elige la arena
   function roomTags(R) {
     return `<div class="onlRoom"><span>MODO <b>${R.mode}</b></span><span>VIDAS <b>${R.stocks}</b></span><span>TIEMPO <b>${R.time ? R.time + ' MIN' : 'SIN LÍMITE'}</b></span>
-      <span>OBJETOS <b>${R.items ? 'SÍ' : 'NO'}</b></span><span>RUBÍ <b>${R.ruby !== false ? 'SÍ' : 'NO'}</b></span><span>EVENTOS <b>${R.events !== false ? 'SÍ' : 'NO'}</b></span><span>ARENA <b>${R.vote ? 'VOTACIÓN' : 'ANFITRIÓN'}</b></span></div>`;
+      <span>OBJETOS <b>${R.items ? 'SÍ' : 'NO'}</b></span><span>RUBÍ <b>${R.ruby !== false ? 'SÍ' : 'NO'}</b></span><span>EVENTOS <b>${R.events !== false ? 'SÍ' : 'NO'}</b></span><span>ARENA <b>${R.tourney ? 'AL AZAR' : R.vote ? 'VOTACIÓN' : 'ANFITRIÓN'}</b></span>${R.tourney ? `<span>CPU <b>${(LEVEL_NAMES[R.level] || 'NORMAL').toUpperCase()}</b></span>` : ''}</div>`;
   }
   function copy(txt, ok) {
     const done = () => { uiMsg = ok; renderUI(); };
@@ -581,9 +589,10 @@ const Net = (() => {
     record(v) { rec = v; },
     goodbye,
     hostSend, clientFrame,
-    sendStart(cfg) { lastCfg = cfg; leftDevs.clear(); noteNames = []; noteT = 0; sentFx = new WeakSet(); hostHist.clear(); for (const pid in peers) peers[pid].ack = -1; sendAll({ t: 'start', cfg }); },
+    sendStart(cfg) { lastCfg = cfg; leftDevs.clear(); cpuDevs.clear(); noteNames = []; noteT = 0; sentFx = new WeakSet(); hostHist.clear(); for (const pid in peers) peers[pid].ack = -1; sendAll({ t: 'start', cfg }); },
     sendSlot(d) { if (hostCtl && hostCtl.open) hostCtl.send(Object.assign({ t: 'slot' }, d)); },
     sendVote(id) { if (hostCtl && hostCtl.open) hostCtl.send({ t: 'vote', s: id }); },
+    sendTVote(v) { if (hostCtl && hostCtl.open) hostCtl.send({ t: 'tvote', v }); },
     create,
     // anfitrión: quiénes están en la sala (para la votación) y cuántos son
     roster: () => [{ key: 'host', n: 1, name: nick }].concat(Object.keys(peers).map(pid => ({ key: 'net:' + pid, n: peers[pid].n, name: peers[pid].name }))),

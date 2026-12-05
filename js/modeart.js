@@ -108,13 +108,58 @@ const ModeArt = (() => {
       fighter(c, g, 3, 108, GY, -1, 'usmash', T + 4, 3);
       burstAt(c, 92, GY - 30, T, '#ffffff', 0.8);
     },
+    // TORNEO (tarjeta ancha): el trofeo al centro sobre su pedestal, el cuadro de llaves
+    // encendiéndose hacia él y cuatro luchadores peleando a cada lado
+    torneo(c, T) {
+      const TW = 300, TH = 40, G2 = 37, TX = 178;
+      if (!bgCache.torneo) {
+        const cv = mkCanvas(TW, TH), x2 = cv.getContext('2d');
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          const d = Math.abs(x - TX) / (TW / 2), v = 0.75 - d * 0.55 - (y / TH) * 0.2;
+          x2.fillStyle = sceneDither(['#0c0726', '#24104a', '#4a2380', '#8a4a1a', '#e0901e'], clamp(v, 0, 0.999), x, y); x2.fillRect(x, y, 1, 1);
+        }
+        bgCache.torneo = cv;
+      }
+      c.drawImage(bgCache.torneo, 0, 0);
+      // rayos girando detrás del trofeo
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2 + T * 0.01;
+        withAlpha(c, 0.18, () => pline(c, TX, 18, TX + Math.cos(a) * 160, 18 + Math.sin(a) * 50, 1, '#ffe27a'));
+      }
+      // el cuadro de llaves: se enciende de afuera hacia el trofeo, en bucle
+      const k = (T % 180) / 180;
+      for (const sd of [-1, 1]) {
+        for (let r = 0; r < 3; r++) {
+          const n = 4 >> r, x0 = TX + sd * (110 - r * 30), x1 = TX + sd * (110 - (r + 1) * 30 + 6);
+          for (let j = 0; j < n; j++) {
+            const y = 4 + (j + 0.5) * (28 / n), lit = k > r * 0.25;
+            const col = lit ? '#ffd34a' : '#4a3480';
+            pline(c, x0, Math.round(y), x1, Math.round(y), 1, col);
+            if (j % 2 === 0 && n > 1) { const y2 = 4 + (j + 1.5) * (28 / n); pline(c, x1, Math.round(y), x1, Math.round(y2), 1, col); }
+          }
+        }
+      }
+      // suelo
+      rect(c, 0, G2, TW, TH - G2, '#0b0a24', 0.6); rect(c, 0, G2, TW, 1, '#ffd34a', 0.5);
+      // trofeo
+      Torneo.drawTrophy(c, TX, G2 + 1, 1, T, 0.45);
+      // luchadores: dos duelos a cada lado
+      const g = game('torneo', [['redstein', 0], ['runa', 1], ['brisa', 2], ['maniqui', 3]]);
+      fighter(c, g, 0, 102, G2, 1, 'fsmash', T, 3);
+      fighter(c, g, 1, 142, G2 + 3, -1, 'ftilt', T + 7, 3);
+      fighter(c, g, 2, 220, G2, 1, 'ftilt', T + 3, 3);
+      fighter(c, g, 3, 262, G2, -1, 'fsmash', T + 11, 3);
+      burstAt(c, 122, G2 - 14, T, '#ffd34a', 0.7); burstAt(c, 241, G2 - 14, T + 12, '#ffffff', 0.7);
+    },
   };
 
+  const SIZE = { torneo: [300, 40] };
   return {
     CW, CH,
+    size: id => SIZE[id] || [CW, CH],
     draw(id, canvas, T) {
       const c = canvas.getContext('2d'); c.imageSmoothingEnabled = false;
-      c.clearRect(0, 0, CW, CH);
+      c.clearRect(0, 0, canvas.width, canvas.height);
       const m = Sfx.muted; Sfx.muted = true;           // los menús no deben sonar a golpes
       SCENES[id](c, T);
       Sfx.muted = m;

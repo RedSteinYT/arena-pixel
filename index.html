@@ -77,6 +77,7 @@
   .slot { background: #120f2c; border: 3px solid var(--line); box-shadow: inset 0 0 0 2px #2a2456; padding: 10px 8px;
     min-height: 330px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
   .slot.off { opacity: .35; }
+  .tnote { display: inline-block; padding: .7em 1.2em; border: .15em dashed rgba(255,211,74,.55); color: #ffd34a; font-size: .8em; line-height: 1.6; text-align: center; }
   .slot .who { font-size: 12px; }
   .slot .dev { font-size: 8px; color: var(--muted); min-height: 2.4em; line-height: 1.5; }
   .slot canvas { width: 128px; height: 144px; image-rendering: pixelated; }
@@ -356,6 +357,12 @@
   .mcard .mplayers i:nth-child(3) { background: #ffd34a; } .mcard .mplayers i:nth-child(4) { background: #5ee08a; }
   .m-2v2 .mplayers i:nth-child(2) { background: #ff9a5e; } .m-2v2 .mplayers i:nth-child(3) { background: #5aa0ff; } .m-2v2 .mplayers i:nth-child(4) { background: #46e6d4; }
   .selscr .mcard.hov { transform: scale(1.015); filter: brightness(1.12); }
+  /* TORNEO: una franja ancha bajo las otras cuatro, con marco dorado */
+  .mcards:has(.m-torneo) { grid-template-rows: 1fr 1fr .72fr; }
+  .mcard.m-torneo { grid-column: 1 / -1; --bd: linear-gradient(90deg, #8a4a12, #ffd34a 30%, #fff3b0 50%, #ffd34a 70%, #8a4a12); }
+  .mcard.m-torneo .mlabel { bottom: .8em; }
+  .mcard.m-torneo .mplayers i { background: #ffd34a !important; width: .75em; height: .75em; }
+  .mcard.m-torneo .mplayers i:nth-child(-n+4) { background: #fff3b0 !important; }
 
   /* --- arena --- */
   .prevBox { --cut: 1.4em; border: 0; box-shadow: none; background: var(--gold); padding: .3em; }
@@ -898,6 +905,11 @@
           <div class="ot"><b>ARENA</b><small>En línea: la elige el anfitrión (los demás lo ven en vivo) o se vota entre todos.</small></div>
           <div class="ov"><span class="sbtn arr" data-act="opt:arena:-1">◀</span><b data-act="opt:arena:1" id="oArena">ANFITRIÓN</b><span class="sbtn arr" data-act="opt:arena:1">▶</span></div>
         </div>
+        <div class="optRow" id="optLevel" style="--oc:#c48cff; display:none">
+          <span class="oi">🤖</span>
+          <div class="ot"><b>CPU</b><small>Torneo: las plazas que falten hasta 8 son CPU al azar, todas con esta dificultad. Las arenas también salen al azar.</small></div>
+          <div class="ov"><span class="sbtn arr" data-act="opt:level:-1">◀</span><b data-act="opt:level:1" id="oLevel">MEDIO</b><span class="sbtn arr" data-act="opt:level:1">▶</span></div>
+        </div>
       </div>
       <div class="optGo"><span class="sbtn go" data-act="next" id="oNext">ELEGIR ARENA ▶</span></div>
       <div class="hintbar">Mueve tu puntero y elige · <b>Ratón</b> clic · <b>Teclado</b> WASD + J (atrás K) · <b>Mando</b> palanca + A (atrás B)</div>
@@ -938,7 +950,7 @@
       <div class="readyBar" id="readyBar" data-act="fight">¡LISTOS PARA PELEAR! · PULSA START / ENTER O HAZ CLIC AQUÍ</div>
       <div class="cMsg" id="cMsg"></div>
       <div class="cgrid" id="cGrid"></div>
-      <div class="hintbar">Elige un retrato para fijar tu luchador · pulsa el mismo otra vez (o <b>Atrás</b>) para cambiarlo · Para la CPU: <b>+ AÑADIR CPU</b>, elige su luchador y su <b>dificultad</b></div>
+      <div class="hintbar">Elige un retrato para fijar tu luchador · pulsa el mismo otra vez (o <b>Atrás</b>) para cambiarlo · <span id="cHintCpu">Para la CPU: <b>+ AÑADIR CPU</b>, elige su luchador y su <b>dificultad</b></span></div>
     </div>
   </div>
 
@@ -1042,6 +1054,7 @@
 <script src="js/events.js"></script>
 <script src="js/music.js"></script>
 <script src="js/vs.js"></script>
+<script src="js/torneo.js"></script>
 <script src="js/net.js"></script>
 <script src="js/modes/practica.js"></script>
 <script src="js/modes/tutorial.js"></script>

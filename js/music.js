@@ -116,6 +116,31 @@ const Music = (() => {
       },
       order: ['A', 'A', 'B', 'B'],
     },
+    // Torneo: "Camino a la Copa" (la menor épica): marcha de tambores y luego galope heroico
+    torneo: {
+      bpm: 132, lead: 'glead', loop: 1,
+      parts: {
+        I: { chords: ['A1m', 'F1', 'C2', 'G1'], drums: 'temple', bass: 'root', gtr: 'swell', pad: true },
+        A: { chords: ['A1m', 'F1', 'C2', 'G1'], drums: 'drive', bass: 'gallop', gtr: 'power', crash: true,
+             lead: 'A4:2 C5:2 E5:4 D5:2 C5:2 B4:4 | A4:2 C5:2 F5:4 E5:2 D5:2 C5:4 | E5:2 G5:2 C6:4 B5:2 A5:2 G5:4 | B5:6 A5:2 G5:4 D5:4' },
+        B: { chords: ['F1', 'G1', 'E2', 'A1m'], drums: 'metal', bass: 'eighth', gtr: 'gallop', crash: true, fill: true,
+             lead: 'A5:4 C6:4 B5:2 A5:2 F5:4 | B5:4 D6:4 C6:2 B5:2 G5:4 | G#5:4 B5:4 E6:6 D6:2 | C6:4 B5:2 C6:2 A5:8' },
+      },
+      order: ['I', 'A', 'A', 'B', 'B'],
+    },
+    // Campeón: fanfarria en do mayor y vuelta de honor
+    campeon: {
+      bpm: 120, lead: 'glead', loop: 1,
+      parts: {
+        I: { chords: ['C2', 'C2', 'G1', 'G1'], drums: 'half', bass: 'root', gtr: 'hits', pad: true, crash: true,
+             lead: 'G4:2 G4:2 G4:2 C5:10 | r:4 G4:2 C5:2 E5:8 | D5:2 D5:2 D5:2 G5:10 | F5:4 E5:4 D5:8' },
+        A: { chords: ['C2', 'F1', 'G1', 'C2'], drums: 'rock', bass: 'eighth', gtr: 'power', arp: 'square', crash: true,
+             lead: 'E5:4 G5:4 C6:6 B5:2 | A5:4 F5:4 C6:4 A5:4 | B5:4 G5:4 D6:4 B5:4 | C6:12 r:4' },
+        B: { chords: ['A1m', 'F1', 'D2m', 'G1'], drums: 'drive', bass: 'eighth', gtr: 'chug', crash: true, fill: true,
+             lead: 'C6:4 B5:2 A5:2 E5:4 A5:4 | C6:4 A5:2 F5:2 C6:4 F6:4 | F6:4 E6:2 D6:2 A5:4 D6:4 | D6:6 C6:2 B5:4 G5:4' },
+      },
+      order: ['I', 'A', 'B', 'A'],
+    },
   };
   for (const s of Object.values(SONGS)) for (const p of Object.values(s.parts)) { p.ch = p.chords.map(parseChord); p.mel = parseLead(p.lead); }
 

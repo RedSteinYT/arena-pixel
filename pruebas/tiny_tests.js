@@ -567,6 +567,143 @@ window.TT = (() => {
     TT.note = n + ' frames';
   });
 
+  // ---------- TORNEO ----------
+  const TOPTS = { stocks: 1, time: 0, items: false, ruby: true, events: false, level: 'hard' };
+  const tHumans = n => [['redstein', 'k1'], ['brisa', 'k2'], ['tinyme_pillo', 'k3'], ['coloso', 'k4']].slice(0, n)
+    .map(([char, dev], i) => Object.assign({ dev, char, num: i + 1, col: '#ffffff' }, CHARACTERS[char].tinyme ? { outfit: randCode(70 + i) } : {}));
+  // deja el combate actual como lo pida (CPU contra CPU, o con un jugador)
+  function tSetMatch(wantCpu) {
+    const S = Torneo.state, m = Torneo._test.cur(), isC = i => S.E[i].kind === 'cpu';
+    const pool = S.E.map((e, i) => i).filter(i => i !== m.a && i !== m.b);
+    const swap = (slot, cond) => { if (cond(S.E[m[slot]])) return; const j = pool.find(i => cond(S.E[i])); if (j == null) return; [S.E[m[slot]], S.E[j]] = [S.E[j], S.E[m[slot]]]; pool.splice(pool.indexOf(j), 1); };
+    if (wantCpu) { swap('a', e => e.kind === 'cpu'); swap('b', e => e.kind === 'cpu'); }
+    else swap('a', e => e.kind === 'human');
+    return isC(m.a) && isC(m.b);
+  }
+  function tDone() { Torneo._test.reset(); game = null; go('title'); }
+  test('Torneo: siempre 8, las CPU al azar con la misma dificultad, cuadro sorteado y arenas al azar', () => {
+    const errs = [], seats = new Set(), stages = new Set();
+    for (let run = 0; run < 24; run++) {
+      const nh = 1 + run % 4;
+      Torneo.begin(tHumans(nh), Object.assign({}, TOPTS));
+      const S = Torneo.state, E = S.E;
+      if (E.length !== 8) errs.push('son ' + E.length);
+      if (E.filter(e => e.kind === 'human').length !== nh) errs.push('jugadores: ' + E.filter(e => e.kind === 'human').length);
+      for (const e of E) if (!CHARACTERS[e.char]) errs.push('luchador raro: ' + e.char);
+      for (const e of E) if (e.kind === 'cpu' && CHARACTERS[e.char].tinyme && !e.outfit) errs.push('CPU TinyME sin disfraz');
+      seats.add(E.findIndex(e => e.dev === 'k1'));
+      for (let i = 0; i < 4; i++) {
+        const cfg = Torneo._test.fightCfg(); stages.add(cfg.stage);
+        if (!cfg.tourney || cfg.players.length !== 2) errs.push('pelea mal armada');
+        for (const p of cfg.players) if (p.device === 'cpu' && p.level !== 'hard') errs.push('CPU en ' + p.level);
+        if (cfg.players[0].pal === cfg.players[1].pal) errs.push('mismo color en los dos lados');
+        if (!STAGE_ORDER.includes(cfg.stage)) errs.push('arena rara ' + cfg.stage);
+      }
+    }
+    if (seats.size < 4) errs.push('el cuadro casi no cambia (J1 solo en ' + [...seats] + ')');
+    if (stages.size < 3) errs.push('casi siempre la misma arena');
+    tDone();
+    expect(!errs.length, errs.join(' · '));
+  });
+  test('Torneo: CPU contra CPU se vota — gana la mayoría; empate o nadie vota = se simula', () => {
+    const errs = [], D = Torneo._test.DUR;
+    const cases = [[{ k1: 'watch', k2: 'watch' }, 'watch'], [{ k1: 'watch', k2: 'sim' }, 'sim'], [{ k1: 'watch' }, 'watch'], [{}, 'sim'], [{ k1: 'sim', k2: 'sim' }, 'sim']];
+    for (const [votes, want] of cases) {
+      Torneo.begin(tHumans(2), Object.assign({}, TOPTS));
+      if (!tSetMatch(true)) { errs.push('no se pudo armar CPU contra CPU'); continue; }
+      Torneo._test.setPhase('next');
+      for (let i = 0; i < D.nextCpu + 2; i++) Torneo.step();
+      if (Torneo.state.phase !== 'vote') { errs.push('no se votó (' + Torneo.state.phase + ')'); continue; }
+      const V = Torneo._test.voters().map(v => v.key).sort().join();
+      if (V !== 'k1,k2') errs.push('votan: ' + V);
+      for (const k in votes) Torneo.vote(k, votes[k]);
+      Torneo.vote('intruso', 'watch');                                    // quien no está en la sala no cuenta
+      let n = 0; while (Torneo.state.phase === 'vote' && n++ < D.vote + 5) Torneo.step();
+      const S = Torneo.state;
+      if (S.res !== want) errs.push(`${JSON.stringify(votes)} → ${S.res} (tocaba ${want})`);
+      const all = Object.keys(votes).length === 2;
+      if (all && n > 40) errs.push('todos votaron y aún así esperó ' + n + ' frames');
+      if (!all && n < D.vote - 2) errs.push('cerró la votación antes de tiempo');
+      for (let i = 0; i < D.voteRes + 2; i++) Torneo.step();
+      if (want === 'sim' && S.phase !== 'sim') errs.push('no simuló (' + S.phase + ')');
+      if (want === 'watch' && screen !== 'vs' && screen !== 'game') errs.push('no empezó la pelea (' + screen + ')');
+      if (want === 'sim') {
+        const m = Torneo._test.cur(), r0 = S.round;
+        for (let i = 0; i < D.sim + 2; i++) Torneo.step();
+        if (m.w !== S.simW) errs.push('la simulación no dio el ganador que mostró');
+        const nx = S.M[r0 + 1][0]; if (nx.a !== (m.w ? m.b : m.a)) errs.push('el ganador simulado no pasó de ronda');
+      }
+      game = null;
+    }
+    tDone();
+    expect(!errs.length, errs.join(' · '));
+  });
+  test('Torneo: el cuadro avanza bien hasta el campeón (cuartos → semis → final)', () => {
+    const errs = [];
+    for (let run = 0; run < 12; run++) {
+      seed(900 + run);
+      Torneo.begin(tHumans(1 + run % 4), Object.assign({}, TOPTS));
+      const S = Torneo.state; let guard = 0;
+      while (S.phase !== 'champ' && guard++ < 40) {
+        if (S.phase !== 'next') { Torneo._test.setPhase('next'); continue; }
+        const m = Torneo._test.cur(); if (!m) { Torneo.step(); continue; }
+        Torneo._test.resolve(Math.random() < 0.5 ? 0 : 1);
+      }
+      unseed();
+      if (S.phase !== 'champ' && S.phase !== 'advance') errs.push('no llegó al campeón: ' + S.phase);
+      // cada ganador está en la ronda siguiente, y el campeón ganó la final
+      for (let r = 0; r < 2; r++) S.M[r].forEach((m, i) => { const w = m.w ? m.b : m.a, n = S.M[r + 1][i >> 1]; if ((i & 1 ? n.b : n.a) !== w) errs.push(`r${r} c${i}: el ganador no pasó`); });
+      const F = S.M[2][0]; if (S.champ !== (F.w ? F.b : F.a)) errs.push('el campeón no es el ganador de la final');
+      const seen = new Set(); for (const m of S.M[0]) { seen.add(m.a); seen.add(m.b); } if (seen.size !== 8) errs.push('en cuartos no están los 8');
+    }
+    tDone();
+    expect(!errs.length, errs.join(' · '));
+  });
+  test('Torneo: tras una pelea de verdad se vuelve al cuadro con el ganador; quien se va queda como CPU', () => {
+    const errs = [];
+    seed(321);
+    Torneo.begin(tHumans(2), Object.assign({}, TOPTS));
+    tSetMatch(false);
+    const S = Torneo.state, m = Torneo._test.cur(), hum = S.E[m.a];
+    Torneo._test.setPhase('next');
+    for (let i = 0; i < Torneo._test.DUR.auto + 2 && S.phase === 'next'; i++) Torneo.step();
+    for (let i = 0; i < 3000 && screen === 'vs'; i++) VS.step(false);       // la pantalla VS
+    if (S.phase !== 'fight' || !game) errs.push('no empezó la pelea');
+    else {
+      if (!game.cfg.tourney) errs.push('la pelea no sabe que es del torneo');
+      if (game.fighters[0].device !== hum.dev) errs.push('el jugador no está en su pelea');
+      game.phase = 'play'; game.phaseT = 300;
+      const f = game.fighters[0]; f.stocks = 1; game.ko(f);            // pierde el jugador
+      let n = 0; while (!(game.endSeq && game.endSeq.done) && n++ < 3000) game.step({});
+      Torneo.fightOver(game);
+      if (screen !== 'torneo') errs.push('no volvió al cuadro (' + screen + ')');
+      if (m.w !== 1) errs.push('ganador mal: ' + m.w);
+      if (!lostAt(S, m.a)) errs.push('el que perdió no figura eliminado');
+    }
+    // se va el otro jugador: una CPU sigue con su luchador
+    const other = S.E.find(e => e.kind === 'human' && e.dev !== hum.dev), ch = other.char;
+    Torneo.left(other.dev);
+    if (other.kind !== 'cpu' || other.char !== ch) errs.push('al irse no quedó una CPU con su luchador');
+    unseed(); tDone();
+    expect(!errs.length, errs.join(' · '));
+    function lostAt(S, e) { for (const r of S.M) for (const x of r) if (x.w >= 0 && (x.w ? x.a : x.b) === e) return true; return false; }
+  });
+  test('Torneo: el estado que viaja por la red es pequeño y el invitado dibuja lo mismo', () => {
+    const errs = [];
+    Torneo.begin(tHumans(3), Object.assign({}, TOPTS));
+    const st = Torneo.netState(), js = JSON.stringify(st);
+    if (js.length > 3000) errs.push('estado de ' + js.length + ' bytes');
+    if (JSON.parse(js).E.length !== 8) errs.push('no viajan los 8');
+    // se dibuja cada fase sin errores
+    const c = mkCanvas(W, H).getContext('2d');
+    for (const p of ['intro', 'next', 'vote', 'voteRes', 'sim', 'advance', 'champ']) {
+      Torneo._test.setPhase(p); if (p === 'advance') Torneo.state.adv = { r: 0, i: 0 }; if (p === 'champ') Torneo.state.champ = 0;
+      try { for (let i = 0; i < 3; i++) Torneo.render(c); } catch (e) { errs.push(p + ': ' + e.message); }
+    }
+    tDone();
+    expect(!errs.length, errs.join(' · '));
+  });
+
   // ---------- correr todo ----------
   async function run(log, filter) {
     let ok = 0, bad = 0; const t0 = performance.now();

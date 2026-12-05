@@ -194,11 +194,19 @@ El estilo se elige en la selección de luchador, en cada pelea, con las flechas 
 | **Equipos** | Rojo contra azul: 2 contra 2, o incluso 3 contra 1 si alguien se atreve. Aquí salen las DUPLAS. |
 | **Triple amenaza** | Tres luchadores, todos contra todos. |
 | **Todos contra todos** | Cuatro luchadores, caos total. |
+| **🏆 Torneo** | Ocho luchadores, eliminación directa: cuartos, semifinales y la gran final. Solo uno se lleva la copa. |
 | **🌐 En línea** | Hasta 4 amigos, cada uno desde su casa, con un código de sala. |
 | **🎯 Práctica** | Tú contra el Dummy, con vidas infinitas y tu mejor combo apuntado. |
 | **📘 Tutorial** | Seis lecciones (básicos, combos, avanzados, objetos, rubí y dupla) con tareas que te dicen qué pulsar con TU teclado o mando. |
 
 Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difícil.
+
+**🏆 Cómo va el torneo**
+
+- Siempre son **8**. En la selección solo están los jugadores de verdad (hasta 4, cada uno elige su luchador una vez para todo el torneo); el resto hasta 8 son **CPU al azar**, todas con la dificultad que elijas en las opciones de combate. Pueden repetirse luchadores.
+- El cuadro se **sortea** y cada pelea es en una **arena al azar**, con las mismas opciones de combate de siempre.
+- **CPU contra CPU:** todos votan (10 s) si la quieren **ver** (ATAQUE) o **simular** (ESPECIAL). Gana la mayoría; si hay empate o nadie vota, se simula: las dos cabezas chocan espadas unos segundos y una de ellas sale volando.
+- Al final, el campeón sube al podio con la copa. En línea, si alguien se va a mitad del torneo, una CPU sigue con su luchador; los que no pelean miran la pelea en vivo.
 
 <p align="center">
   <img src="docs/img/tutorial-rubi.jpg" alt="Tutorial: lección RUBÍ" width="49%">
@@ -245,7 +253,7 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 
 - **Solo el anfitrión** pone CPU, empieza la pelea, puede **✕ QUITAR** a cualquiera de su casilla y **🚫 EXPULSAR** a un amigo de la sala. Un invitado solo puede quitarse a sí mismo (por ejemplo, si se va un momento: lo cambiáis por una CPU y vuelve después).
 - El anfitrión es el único que tiene que pelear sí o sí. Un invitado sin casilla **mira la pelea** en vivo.
-- Si un amigo **abandona a mitad de la pelea**, sale un aviso y su luchador explota y pierde todas sus vidas: los demás siguen jugando.
+- Si un amigo **abandona a mitad de la pelea**, sale un aviso y su luchador explota y pierde todas sus vidas: los demás siguen jugando. En el **torneo** no explota: una CPU sigue con su luchador.
 - Si se van **todos los invitados**, la sala se cierra (en plena pelea, al terminarla). Si se va **el anfitrión**, la sala se cierra al momento para todos.
 - Una CPU TinyME lleva el TinyME del anfitrión; cada amigo que elige TinyME lleva el suyo.
 - **No hace falta mirar la ventana:** aunque el anfitrión (o un invitado) minimice o tape su navegador, la pelea sigue para todos (eso sí, el navegador solo recibe teclado y mando en la ventana que tienes delante).

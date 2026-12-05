@@ -258,7 +258,8 @@ $('bCtrlBack').onclick = () => closeControls();
 $('bResume').onclick = () => setPause(false);
 $('bQuit').onclick = () => {
   const c = game && game.cfg; game = null; paused = false;
-  if (c && c.tutorial) Tutorial.quit();
+  if (c && c.tourney) Torneo.abort();
+  else if (c && c.tutorial) Tutorial.quit();
   else if (c && c.practice) Select.openPractice(true);
   else Select.openChars(true);
 };
@@ -370,7 +371,7 @@ function padUI() {
     const active = r.raw.some(Boolean) || Math.abs(r.mx) > 0.6 || Math.abs(r.my) > 0.6;
     if (active) lastPadKind = Input.kind(dev);
     if (uiLock > 0) { padDir(dev); continue; }
-    if (POINTER_SCREENS.includes(screen) || screen === 'vs') continue;   // ahí manda el puntero / la pantalla VS
+    if (POINTER_SCREENS.includes(screen) || screen === 'vs' || screen === 'torneo') continue;   // ahí manda el puntero / la pantalla VS / el torneo
     const dir = padDir(dev);
     const ok = Input.pressed(dev, 'atk'), back = Input.pressed(dev, 'spc'), start = Input.pressed(dev, 'start');
 
@@ -486,7 +487,7 @@ function frameBody(now) {
 
   // música: el tema de la arena en la pelea, el de los menús en el resto (y silencio en la VS)
   const inFight = game && (screen === 'game' || (screen === 'controls' && ctrlReturn === 'pause'));
-  Music.want(screen === 'vs' ? null : inFight ? game.stage.id : 'menu', inFight && (paused || screen === 'controls'));
+  Music.want(screen === 'vs' ? null : inFight ? game.stage.id : screen === 'torneo' ? Torneo.song() : 'menu', inFight && (paused || screen === 'controls'));
   // música dinámica: se ahoga y entra la capa de cine en las técnicas; algo ahogada en la cámara lenta final
   Music.setEvent(inFight ? EventSys.playing(game) : null);
   Music.hush(inFight && game.duo && game.duo.hush);
@@ -504,6 +505,20 @@ function frameBody(now) {
       dctx.fillStyle = OUTLINE; dctx.fillRect(0, 0, disp.width, disp.height);
       dctx.drawImage(buf, ox, oy, W * S, H * S);
       VS.renderText(TXT);
+      return;
+    }
+  }
+
+  // TORNEO: el cuadro, la votación, la simulación y el campeón (todo en el lienzo)
+  if (screen === 'torneo') {
+    acc += dt;
+    while (acc >= STEP && screen === 'torneo') { Torneo.step(); acc -= STEP; }
+    if (screen === 'torneo') {
+      if (bgFrame) return;
+      Torneo.render(bctx);
+      dctx.fillStyle = OUTLINE; dctx.fillRect(0, 0, disp.width, disp.height);
+      dctx.drawImage(buf, 0, 0, W * S, H * S);
+      Torneo.renderText(TXT);
       return;
     }
   }
@@ -535,7 +550,10 @@ function frameBody(now) {
     Sfx.muted = false;
     if (active === demo) for (const f of demo.fighters) if (f.out) { f.out = false; f.stocks = 99; f.respawn(); }
   } else acc = 0;
-  if (screen === 'game' && game && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) showResults();
+  if (screen === 'game' && game && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) {
+    if (game.cfg.tourney) { resultsShown = true; if (!Net.isClient) Torneo.fightOver(game); }   // torneo: de vuelta al cuadro (el invitado espera al anfitrión)
+    else showResults();
+  }
   if (bgFrame) return;                  // reloj de fondo: nadie mira, no se dibuja
 
   // dibujo
