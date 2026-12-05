@@ -116,7 +116,7 @@ const Torneo = (() => {
     if (clicked === 'watch' || clicked === 'sim') { const v = clicked; clicked = null; vote(Net.isHost ? 'host' : (voters()[0] || {}).key, v); }
   }
   function step() {
-    if (Net.isClient) { t++; clientInput(); return; }
+    if (Net.isClient) { t++; if (R && R.phase === 'champ') champSounds(t); clientInput(); return; }
     if (!T) return;
     T.pt++; t = T.pt; lastPh = T.ph;
     const P = T.phase, m = cur();
@@ -144,7 +144,7 @@ const Torneo = (() => {
     } else if (P === 'advance') {
       if (T.pt >= DUR.advance) setPhase(T.round >= 3 ? 'champ' : 'next');
     } else if (P === 'champ') {
-      if (T.pt === 1) Sfx.crowd();
+      champSounds(T.pt);
       if (T.pt > 90 && confirmPressed()) again();
       else if (T.pt > 90 && backPressed()) exit();
     }
@@ -155,6 +155,12 @@ const Torneo = (() => {
     if (k === 186) Sfx.vsSwing();
     if (k === 200) Sfx.ko();
     if (k === 214) Sfx.remate();
+  }
+  let lastBoom = -1;
+  function champSounds(k) {
+    if (k === 1 || k % 240 === 120) Sfx.crowd();
+    const n = Math.floor((uiFrame - 26) / FW_EVERY);        // cada fuego que explota (uno sí, uno no, para no saturar)
+    if (n >= 1 && n !== lastBoom) { lastBoom = n; if (n % 2 === 0) Sfx.thunderFar(); }
   }
   // invitado: solo vota
   let myVote = null;
@@ -385,11 +391,21 @@ const Torneo = (() => {
 
   // ---------- líneas del cuadro ----------
   const DIM = '#3a2a6a', LIT = '#ffd34a';
-  function hl(c, x0, x1, y, col) { const a = Math.min(x0, x1), b = Math.max(x0, x1); rect(c, a, y - 1, b - a + 1, 3, OUTLINE); rect(c, a, y, b - a + 1, 1, col); }
-  function vl(c, x, y0, y1, col) { const a = Math.min(y0, y1), b = Math.max(y0, y1); rect(c, x - 1, a, 3, b - a + 1, OUTLINE); rect(c, x, a, 1, b - a + 1, col); }
+  // las líneas se juntan y se dibujan en dos pasadas (primero todos los contornos, después todos los
+  // colores) para que en las esquinas y uniones el contorno de un tramo no corte al otro
+  let segs = [];
+  function hl(c, x0, x1, y, col) { const a = Math.min(x0, x1), b = Math.max(x0, x1); segs.push([a, y, b - a + 2, 2, col]); }
+  function vl(c, x, y0, y1, col) { const a = Math.min(y0, y1), b = Math.max(y0, y1); segs.push([x, a, 2, b - a + 2, col]); }
+  function flushLines(c) {
+    for (const [x, y, w, h] of segs) rect(c, x - 1, y - 1, w + 2, h + 2, OUTLINE);
+    for (const [x, y, w, h, col] of segs) if (col === DIM) rect(c, x, y, w, h, col);
+    for (const [x, y, w, h, col] of segs) if (col !== DIM) { rect(c, x, y, w, h, col); if (w > h) rect(c, x, y, w, 1, '#fff3b0'); else rect(c, x, y, 1, h, '#fff3b0'); }
+    segs = [];
+  }
   // un tramo encendido a medias (la chispa que avanza): de (x0,y0) a (x1,y1) en "L" (primero horizontal)
   function drawLines(c, V, T0) {
     const M = V.M, adv = V.phase === 'advance' ? V.adv : null, k = adv ? clamp(t / 40, 0, 1) : 1;
+    segs = []; let spark = null;
     for (let r = 0; r < 3; r++) for (let i = 0; i < M[r].length; i++) {
       const [a, b, w] = M[r][i], J = junction(r, i), isAdv = adv && adv.r === r && adv.i === i;
       const lit = s => w === s && (!isAdv || k > 0);
@@ -416,10 +432,12 @@ const Torneo = (() => {
         if (k2 >= 1) hl(c, J.x, J.nx, J.ny, LIT);
         if (isAdv && k < 1) {                                  // chispa en la punta
           const sx = k1 < 1 ? xm : J.x, sy = k1 < 1 ? y : Math.round(y + (J.ny - y) * k2);
-          glow(c, sx, sy, 6, '#fff3b0', 0.5, 3); px(c, sx, sy, '#ffffff');
+          spark = [sx, sy];
         }
       }
     }
+    flushLines(c);
+    if (spark) { const [sx, sy] = spark; glow(c, sx + 1, sy + 1, 8, '#fff3b0', 0.6, 3); rect(c, sx - 1, sy - 1, 4, 4, '#ffffff'); }
   }
 
   // ---------- tarjetas ----------
@@ -663,9 +681,95 @@ const Torneo = (() => {
     return champF;
   }
   const confetti = [];
+  const hsh = n => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return (n ^ (n >>> 15)) >>> 0; };
+  // ---------- fuegos artificiales (sin estado: todo sale del reloj) ----------
+  const FW_EVERY = 26, FW_COLS = [['#ff5a7a', '#ffd0dc'], ['#ffd34a', '#fff6c8'], ['#43c6f0', '#d0f4ff'], ['#5ee08a', '#d8ffe4'], ['#c48cff', '#f0e0ff'], ['#ff9a3a', '#ffe0c0']];
+  function fireworks(c, T0) {
+    const n0 = Math.floor(T0 / FW_EVERY);
+    for (let n = n0 - 4; n <= n0; n++) {
+      if (n < 1) continue;
+      const h = hsh(n * 7919 + 13), age = T0 - n * FW_EVERY, x = 30 + h % (W - 60), by = 34 + (h >>> 9) % 80, col = FW_COLS[(h >>> 4) % FW_COLS.length];
+      const RISE = 26;
+      if (age < RISE) {                                         // el cohete subiendo, con su estela
+        const k = age / RISE, ry = Math.round(236 - (236 - by) * (1 - (1 - k) * (1 - k))), rx = x + Math.round(Math.sin(k * 3 + n) * 2);
+        for (let i = 1; i < 6; i++) rect(c, rx, ry + i * 3, 2, 2, i < 3 ? '#ffc23a' : '#7a3c10', 1 - i / 6);
+        rect(c, rx - 1, ry - 1, 4, 4, OUTLINE); rect(c, rx, ry, 2, 2, '#ffffff');
+        continue;
+      }
+      const tt = age - RISE; if (tt > 70) continue;
+      if (tt < 10) glow(c, x, by, 26 + tt * 3, col[0], 0.6 * (1 - tt / 10), 3);
+      const N = 28 + h % 8, sp = 1.7 + ((h >>> 6) % 5) * 0.15, a = clamp(1.2 - tt / 70, 0, 1), col2 = FW_COLS[((h >>> 4) + 2) % FW_COLS.length];
+      for (let i = 0; i < N; i++) {
+        const ang = i / N * Math.PI * 2 + (h % 100) * 0.01, d = sp * (tt - tt * tt / 150) * (i % 2 ? 0.55 : 1), inner = i % 2 === 1;
+        const px0 = Math.round(x + Math.cos(ang) * d * 1.15), py0 = Math.round(by + Math.sin(ang) * d + tt * tt * 0.006);
+        if (((tt >> 2) + i) % 5 === 0 && tt > 40) continue;            // chisporroteo al apagarse
+        const cc = inner ? col2 : col;
+        if (tt < 34) rect(c, Math.round(x + Math.cos(ang) * d * 0.85 * 1.15), Math.round(by + Math.sin(ang) * d * 0.85), 2, 2, cc[0], a * 0.5);   // estela
+        rect(c, px0 - 1, py0 - 1, 3, 3, tt < 16 ? cc[1] : cc[0], a); if (tt < 22) rect(c, px0, py0, 1, 1, '#ffffff', a);
+      }
+    }
+  }
+
+  // ---------- el público: vitorea, salta y agita banderas ----------
+  const SHIRTS = ['#e8443f', '#3d7ef2', '#ffd34a', '#5ee08a', '#c48cff', '#ff9a3a', '#f0f0ff', '#2fb59a'];
+  const SKIN = ['#ffd0a8', '#e8a878', '#c07848', '#8a5030'], HAIR = ['#2a1a10', '#6a3a1a', '#f0c060', '#1a1020', '#a02818'];
+  function fan(c, x, yb, s, T0, front) {
+    const jumpy = s % 3 === 0, ph = (T0 * (jumpy ? 0.2 : 0.12) + s) % (Math.PI * 2);
+    const j = Math.round(Math.max(0, Math.sin(ph)) * (jumpy ? 5 : 2));
+    const shirt = front ? shadeHex(SHIRTS[s % SHIRTS.length], -0.62) : SHIRTS[s % SHIRTS.length];
+    const skin = front ? shadeHex(SKIN[(s >>> 3) % 4], -0.6) : SKIN[(s >>> 3) % 4], hair = HAIR[(s >>> 5) % HAIR.length];
+    const y = yb - j, up = ((T0 >> 3) + s) & 1;
+    // brazos (arriba, celebrando; unos los agitan)
+    const arm = (ax, dir) => { const wave = up ? 0 : dir; rect(c, ax - 1 + wave, y - 22, 4, 9, OUTLINE); rect(c, ax + wave, y - 21, 2, 8, shirt); rect(c, ax + wave, y - 23, 2, 2, skin); };
+    arm(x - 1, -1); arm(x + 7, 1);
+    // cuerpo y cabeza (con contorno)
+    rect(c, x - 1, y - 14, 10, 15, OUTLINE); rect(c, x, y - 13, 8, 14, shirt); rect(c, x, y - 13, 8, 2, shadeHex(shirt, 0.25));
+    rect(c, x, y - 21, 8, 8, OUTLINE); rect(c, x + 1, y - 20, 6, 6, skin); rect(c, x + 1, y - 21, 6, 2, hair);
+    if (!front) { rect(c, x + 2, y - 18, 1, 1, OUTLINE); rect(c, x + 5, y - 18, 1, 1, OUTLINE); rect(c, x + 3, y - 16, 2, 1, (T0 >> 4) & 1 ? '#7a1a1a' : OUTLINE); }
+    // bandera con los colores de los jugadores
+    if (s % 5 === 1) {
+      const fx = x + 8 + (up ? 0 : 1), fy = y - 34, fc = PCOL[(s >>> 2) % 4], wv = (T0 >> 3) & 1;
+      rect(c, fx, fy, 2, 14, '#7a3c10');
+      rect(c, fx + 2, fy + wv, 9, 6, OUTLINE); rect(c, fx + 2, fy + 1 + wv, 8, 4, front ? shadeHex(fc, -0.4) : fc); rect(c, fx + 2, fy + 1 + wv, 8, 1, '#ffffff', 0.4);
+    }
+  }
+  function crowd(c, T0) {
+    // fila de atrás (iluminada) y fila de delante (a contraluz)
+    for (let i = 0; i < 40; i++) fan(c, i * 13 - 6, 256, hsh(i * 31 + 7), T0, false);
+    for (let i = 0; i < 37; i++) fan(c, i * 14 - 2, 272, hsh(i * 57 + 101), T0 + 7, true);
+  }
+
+  // ---------- el pedestal del trofeo: columna de mármol con filos de oro ----------
+  let pedC = null;
+  function pedestal() {
+    if (pedC) return pedC;
+    const Wp = 40, Hp = 58, cv = mkCanvas(Wp + 2, Hp + 2), c = cv.getContext('2d'), cx = Wp / 2 + 1;
+    const MARB = ['#2e2450', '#4a3c78', '#7a6aa8', '#b8acd8', '#e8e0ff'];
+    const marble = (x0, y0, w, h, cut) => {
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const u = x / (w - 1), vein = Math.sin((x * 0.9 + y * 0.35) + Math.sin(y * 0.5) * 2) > 0.93 ? -0.25 : 0;
+        c.fillStyle = sceneDither(MARB, clamp(0.85 - Math.abs(u - 0.3) * 1.1 + vein - (cut ? 0.1 : 0), 0, 0.999), x0 + x, y0 + y); c.fillRect(x0 + x, y0 + y, 1, 1);
+      }
+    };
+    const gold = (x0, y0, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { c.fillStyle = sceneDither(GOLD, clamp(0.85 - x / w * 0.6 + (y === 0 ? 0.15 : 0), 0, 0.999), x0 + x, y0 + y); c.fillRect(x0 + x, y0 + y, 1, 1); } };
+    // tapa con filo de oro
+    gold(cx - 18, 1, 36, 3); marble(cx - 16, 4, 32, 4); gold(cx - 16, 8, 32, 2);
+    // capitel: curvas a los lados
+    marble(cx - 13, 10, 26, 3);
+    // fuste con estrías
+    marble(cx - 10, 13, 20, 32);
+    for (const sx of [-6, -2, 2, 6]) for (let y = 14; y < 44; y++) { c.fillStyle = sx < 0 ? '#e8e0ff' : '#2e2450'; c.globalAlpha = 0.35; c.fillRect(cx + sx, y, 1, 1); c.globalAlpha = 1; }
+    // anillo dorado con rubí en el centro del fuste
+    gold(cx - 11, 26, 22, 3);
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.abs(x) + Math.abs(y) <= 2) { c.fillStyle = Math.abs(x) + Math.abs(y) === 2 ? '#7a0a26' : x + y < 0 ? '#ff8aa0' : '#c41a44'; c.fillRect(cx + x, 27 + y, 1, 1); }
+    // base escalonada
+    gold(cx - 13, 45, 26, 2); marble(cx - 15, 47, 30, 5); gold(cx - 18, 52, 36, 2); marble(cx - 19, 54, 38, 4);
+    pedC = outlined(cv);
+    return pedC;
+  }
+
   function renderChamp(c, V) {
     const T0 = uiFrame, E = V.E[V.champ];
-    // rayos dorados
     drawStage(c, T0);
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 18; i++) {
@@ -674,15 +778,16 @@ const Torneo = (() => {
       c.beginPath(); c.moveTo(W / 2, 150); c.lineTo(W / 2 + Math.cos(a) * 400, 150 + Math.sin(a) * 400); c.lineTo(W / 2 + Math.cos(a2) * 400, 150 + Math.sin(a2) * 400); c.closePath(); c.fill();
     }
     c.restore();
+    fireworks(c, T0);
     // podio
-    const py = 214;
-    for (let yy = 0; yy < 34; yy++) for (let xx = -46; xx <= 46; xx++) {
+    const py = 198;
+    for (let yy = 0; yy < 50; yy++) for (let xx = -46; xx <= 46; xx++) {
       const edge = yy === 0 || Math.abs(xx) === 46;
-      c.fillStyle = edge ? '#ffc23a' : sceneDither(['#1a1030', '#2e1f52', '#4a3480'], 0.7 - xx / 92 - yy / 80, xx + 400, yy); c.fillRect(W / 2 + xx, py + yy, 1, 1);
+      c.fillStyle = edge ? '#ffc23a' : sceneDither(['#1a1030', '#2e1f52', '#4a3480'], 0.7 - xx / 92 - yy / 120, xx + 400, yy); c.fillRect(W / 2 + xx, py + yy, 1, 1);
     }
-    rect(c, W / 2 - 48, py - 2, 97, 2, '#fff3b0');
+    rect(c, W / 2 - 48, py - 2, 97, 2, '#fff3b0'); rect(c, W / 2 - 47, py - 3, 95, 1, OUTLINE);
     // "1" de oro en el podio
-    for (const [x, y] of [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 5], [1, 5], [0, 6], [1, 6], [-1, 7], [0, 7], [1, 7], [2, 7]]) rect(c, W / 2 + x * 2 - 1, py + 9 + y * 2, 2, 2, '#ffd34a');
+    for (const [x, y] of [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 5], [1, 5], [0, 6], [1, 6], [-1, 7], [0, 7], [1, 7], [2, 7]]) rect(c, W / 2 + x * 2 - 1, py + 12 + y * 2, 2, 2, '#ffd34a');
     // el campeón, grande (como en la pantalla VS), con su pose de victoria
     if (E) {
       const f = champFighter(E), k = 3;
@@ -693,12 +798,18 @@ const Torneo = (() => {
       glow(c, W / 2, py - 26, 46, '#ffd34a', 0.25, 4);
       c.drawImage(tmp, 0, 0, SPR, SPR, Math.round(W / 2 - OX * k - 10), py - OY * k + hop, SPR * k, SPR * k);
     }
-    // trofeo junto al campeón
-    drawTrophy(c, W / 2 + 72, py - 2, 2, T0, 0.4);
+    // el trofeo, sobre su pedestal de mármol
+    const pd = pedestal(), pxl = W / 2 + 88, pTop = 248 - pd.height + 1;
+    glow(c, pxl, pTop - 30, 40, '#ffd34a', 0.18, 4);
+    c.drawImage(pd, Math.round(pxl - pd.width / 2), pTop);
+    drawTrophy(c, pxl, pTop + 2, 2, T0, 0.4);
+    // el público
+    crowd(c, T0);
     // confeti
-    if (confetti.length < 90 && T0 % 2 === 0) confetti.push({ x: (T0 * 37) % W, y: -4, vx: ((T0 * 13) % 7 - 3) * 0.15, vy: 0.6 + (T0 % 5) * 0.15, col: ['#ff5a7a', '#ffd34a', '#43c6f0', '#5ee08a', '#c48cff', '#ffffff'][T0 % 6], w: 2 + (T0 % 3 === 0) });
+    if (confetti.length < 110 && T0 % 2 === 0) confetti.push({ x: (T0 * 37) % W, y: -4, vx: ((T0 * 13) % 7 - 3) * 0.15, vy: 0.6 + (T0 % 5) * 0.15, col: ['#ff5a7a', '#ffd34a', '#43c6f0', '#5ee08a', '#c48cff', '#ffffff'][T0 % 6], w: 2 + (T0 % 3 === 0) });
     for (const p of confetti) { p.x += p.vx + Math.sin((p.y + p.x) * 0.05) * 0.3; p.y += p.vy; const fl = Math.abs(Math.sin((p.y + p.x) * 0.15)) > 0.5; rect(c, Math.round(p.x), Math.round(p.y), fl ? p.w + 1 : 1, fl ? 2 : p.w + 1, p.col); }
     for (let i = confetti.length - 1; i >= 0; i--) if (confetti[i].y > H) confetti.splice(i, 1);
+    if (t > 90) { rect(c, 0, 253, W, 15, '#0a0620', 0.78); rect(c, 0, 253, W, 1, '#ffc23a', 0.7); }
     if (t < 16) rect(c, 0, 0, W, H, '#ffffff', 1 - t / 16);
   }
 
@@ -712,8 +823,8 @@ const Torneo = (() => {
       X.text('¡CAMPEÓN DEL TORNEO!', W / 2, 14, s === 24 && t < 8 ? 24 : 16, (uiFrame >> 3) & 1 ? '#ffd34a' : '#fff3b0', 'center');
       if (E) X.text(nameOf(E), W / 2, 40, 12, E.h ? E.col : '#e8e2ff', 'center');
       if (t > 90) {
-        if (Net.isClient) X.text('Esperando al anfitrión…', W / 2, 256, 8, '#cfc8f0', 'center');
-        else X.text('ATAQUE: OTRO TORNEO  ·  ESPECIAL: SALIR', W / 2, 256, 8, '#ffffff', 'center');
+        if (Net.isClient) X.text('Esperando al anfitrión…', W / 2, 257, 8, '#cfc8f0', 'center');
+        else X.text('ATAQUE: OTRO TORNEO  ·  ESPECIAL: SALIR', W / 2, 257, 8, '#ffffff', 'center');
       }
       return;
     }
