@@ -1465,7 +1465,7 @@ const Jefe = (() => {
     if (J.outro || g.duo || g.cam.z > 1.02) return;
     if (!J.result || J.result === 'lose') {
       t.text('CLAUDE', BAR.x, BAR.y - 11, 8, COL.hot);
-      t.text(J.close ? `FASE ${J.phase} · ${J.phase === 6 ? '¡GOLPE DE GRACIA!' : '¡PARA EL RAYO!'}` : `FASE ${J.phase} · ${PH_NAMES[J.phase]}`, BAR.x + BAR.w, BAR.y - 11, 8, J.close && (J.tt >> 3) % 2 ? '#ffffff' : '#ffe3c0', 'right');
+      t.text(J.close ? (J.phase === 6 ? '¡GOLPE DE GRACIA!' : '¡PARA EL RAYO!') : `FASE ${J.phase} · ${PH_NAMES[J.phase]}`, BAR.x + BAR.w, BAR.y - 11, 8, J.close && (J.tt >> 3) % 2 ? '#ffffff' : '#ffe3c0', 'right');
       const st = status();
       if (st) { const w = st.txt.length * 8 + 26, x = Math.round((W - w) / 2); t.text(st.txt, x + 16, BAR.y + BAR.h + 7, 8, st.blink && (J.tt >> 4) % 2 ? '#ffffff' : st.col); }
     }

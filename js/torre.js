@@ -108,7 +108,7 @@ const Torre = (() => {
     game = null; paused = false;
     if (res === 'win') {
       const lives = Math.max(0, info.stocks || 0), fast = Math.max(0, Math.round((480 - (info.secs || 0)) * 1) * 10);
-      tally([['¡CLAUDE DERROTADO!', 10000], [`VIDAS ×${lives}`, 1000 * lives], ['RAPIDEZ', fast]]);
+      tally([['¡JEFE FINAL!', 10000], [`VIDAS ×${lives}`, 1000 * lives], ['RAPIDEZ', fast]]);
     } else lose();
     enter();
   }
@@ -577,8 +577,9 @@ const Torre = (() => {
       X.text(T.floor === 7 ? '¡CIMA!' : '¡PISO ' + T.floor + '!', x + 8, y + 22, 24, blink ? '#ffd34a' : '#ffffff');
       X.text(T.floor === 7 ? 'Claude cayó' : 'Superado', x + 8, y + 50, 16, '#ffd34a');
       for (let i = 0; i < n; i++) {
-        X.text(L[i][0].replace(/[¡!]/g, ''), x + 12, y + 101 + i * 22, 8, '#ffe3c0');
-        X.text('+' + L[i][1].toLocaleString('es'), x + w - 12, y + 101 + i * 22, 8, L[i][1] ? '#5ee08a' : '#8a80b8', 'right');
+        const num = '+' + L[i][1].toLocaleString('es'), lab = L[i][0].replace(/[¡!]/g, '').slice(0, 20 - num.length);
+        X.text(lab, x + 12, y + 101 + i * 22, 8, '#ffe3c0');
+        X.text(num, x + w - 12, y + 101 + i * 22, 8, L[i][1] ? '#5ee08a' : '#8a80b8', 'right');
       }
       if (T.pt >= TALLY_STEP * (L.length + 1)) X.text('TOTAL +' + T.tally.total.toLocaleString('es'), x + w / 2, y + 220, 8, '#ffd34a', 'center');
       foot();
