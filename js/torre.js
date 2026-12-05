@@ -458,7 +458,8 @@ const Torre = (() => {
     // aguja y Claude (o tu bandera, si ya ganaste)
     const sp = spire(), spY = base(7) - FH - SPIRE_H;
     c.drawImage(sp, TX - TW / 2 - 2, spY - 2);
-    if (P !== 'done') {
+    const beaten = P === 'done' || (T.floor === 7 && (P === 'clear'));
+    if (!beaten) {
       const bob = Math.sin(T0 * 0.05) * 3;
       for (let k = 0; k < 6; k++) { const a = T0 * 0.02 + k * Math.PI / 3, r = 64; rect(c, Math.round(TX + Math.cos(a) * r) - 2, Math.round(CORE_Y + Math.sin(a) * r * 0.35 + 20) - 2, 4, 4, k % 2 ? '#ffd27a' : '#f0782e'); }
       Jefe.drawIcon(c, TX, CORE_Y + bob, T0, { eye: T.floor >= 6 ? 'angry' : T.floor >= 4 ? 'focus' : 'calm' });
@@ -573,8 +574,8 @@ const Torre = (() => {
       } else if (P === 'floor') X.text('ESPECIAL: salir', x + w / 2, y + 234, 8, '#8a80b8', 'center');
     } else if (P === 'clear') {
       const L = T.tally.lines, n = Math.min(L.length, Math.floor(T.pt / TALLY_STEP));
-      X.text(T.floor === 7 ? '¡LA CIMA!' : '¡PISO ' + T.floor + '!', x + 8, y + 22, 24, blink ? '#ffd34a' : '#ffffff');
-      X.text(T.floor === 7 ? 'Claude derrotado' : 'Superado', x + 8, y + 50, 16, '#ffd34a');
+      X.text(T.floor === 7 ? '¡CIMA!' : '¡PISO ' + T.floor + '!', x + 8, y + 22, 24, blink ? '#ffd34a' : '#ffffff');
+      X.text(T.floor === 7 ? 'Claude cayó' : 'Superado', x + 8, y + 50, 16, '#ffd34a');
       for (let i = 0; i < n; i++) {
         X.text(L[i][0].replace(/[¡!]/g, ''), x + 12, y + 101 + i * 22, 8, '#ffe3c0');
         X.text('+' + L[i][1].toLocaleString('es'), x + w - 12, y + 101 + i * 22, 8, L[i][1] ? '#5ee08a' : '#8a80b8', 'right');
