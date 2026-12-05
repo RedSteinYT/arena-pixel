@@ -365,8 +365,7 @@
   .m-2v2 .mplayers i:nth-child(2) { background: #ff9a5e; } .m-2v2 .mplayers i:nth-child(3) { background: #5aa0ff; } .m-2v2 .mplayers i:nth-child(4) { background: #46e6d4; }
   /* elegido: se levanta y brilla con borde dorado vivo; los demás se apagan un poco */
   .selscr .mcard.hov { transform: translateY(-.5em) scale(1.035); z-index: 2;
-    background: linear-gradient(var(--ang, 165deg), #fff3b0, var(--gold) 30%, var(--m1) 55%, var(--gold) 80%, #fff3b0); animation: mcardGlow 1.6s linear infinite; }
-  @keyframes mcardGlow { 0%, 100% { filter: brightness(1.12); } 50% { filter: brightness(1.28); } }
+    background: linear-gradient(var(--ang, 165deg), #fff3b0, var(--gold) 30%, var(--m1) 55%, var(--gold) 80%, #fff3b0); filter: brightness(1.18); }
   .mcards:has(.hov) .mcard:not(.hov) { filter: saturate(.6) brightness(.72); }
   .selscr .mcard.hov .mlabel b { color: var(--gold); }
   /* TORNEO: franja ancha, marco dorado, rótulo a la izquierda */
