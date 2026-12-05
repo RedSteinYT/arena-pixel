@@ -224,10 +224,13 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 | Escudo | `L` / `Shift izq.` | `Ctrl der.` / `Num 3` |
 | Agarre / objeto | `Ñ` / `H` | `,` / `Num 4` |
 | Ataque fuerte | `U` | `M` / `Num 5` |
+| **Burla** | `I` / `E` | `N` / `Num 6` |
 | **Ataque rubí** | Ataque + Especial a la vez | Ataque + Especial a la vez |
 | **Concentrarse** (Ultimate) | Escudo + Especial, mantenidos | Escudo + Especial, mantenidos |
 
-**Mandos:** Xbox, PlayStation y Nintendo, sin configurar nada. Si el navegador no detecta tu mando, pulsa cualquier botón con la página abierta. Todos los botones están en **CONTROLES**, en el menú principal.
+**Mandos:** Xbox, PlayStation y Nintendo, sin configurar nada. Si el navegador no detecta tu mando, pulsa cualquier botón con la página abierta. Todos los botones están en **CONTROLES**, en el menú principal. En el mando, la burla va en **Vista / Create / −**.
+
+**😜 Burlas:** quieto en el suelo y con las manos libres, pulsa BURLA. Cada luchador y cada estilo TinyME tiene la suya: RedStein clava la espada y se apoya en ella, Maniquí se echa un baile robot, Coloso bosteza y espanta a unos pajaritos, el Constructor se sienta a tomar café sobre un bloque… Eso sí: mientras te burlas no puedes cubrirte, así que cualquier golpe te la corta. Y cuidado: si una CPU te saca del escenario y le da tiempo, también se va a reír de ti.
 
 ## 🌐 Jugar en línea
 

@@ -70,6 +70,18 @@ function aiDecide(f, g) {
     return I;
   }
 
+  // BURLA (antes de elegir objetivo: en 1 contra 1 el rival aún está reapareciendo y no hay a quién atacar):
+  // tras sacar a alguien, si nadie está cerca y pisa suelo firme lejos del borde, se ríe de ti
+  if (f.st === 'burla') return I;
+  if (f.tauntWant > 0) {
+    f.tauntWant--;
+    const M2 = f.plat || M, safe = f.grounded && f.st === 'ground' && f.x > M2.x1 + 24 && f.x < M2.x2 - 24;
+    const near = g.fighters.some(o => o !== f && o.alive() && o.st !== 'respawn' && !g.allies(f, o) && Math.abs(o.x - f.x) + Math.abs(o.y - f.y) < 120);
+    if (safe && !near && Math.abs(f.vx) < 0.5 && !f.item && f.tauntWant < 270) { f.tauntWant = 0; I.tnt = true; const o = g.fighters.find(o => o !== f && !o.out && !g.allies(f, o) && o.x > -500); if (o) f.dir = sgn(o.x - f.x) || f.dir; return I; }
+    if (safe && !near && Math.abs(f.vx) >= 0.5) return I;        // frena primero (quieto para burlarse)
+    if (!safe && !near && f.grounded && f.st === 'ground' && f.tauntWant > 40) { I.mx = sgn((M2.x1 + M2.x2) / 2 - f.x) * 0.6; return I; }   // muy al borde: se aleja un poco
+  }
+
   // ---- elegir objetivo ----
   let tgt = null, best = 1e9;
   for (const o of g.fighters) {

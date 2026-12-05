@@ -34,7 +34,7 @@ class Fighter {
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.dmg = 0;
     this.inp = blankInput(); this.prev = blankInput();
-    this.buf = { jump: 0, atk: 0, spc: 0, shd: 0, grab: 0, str: 0 };
+    this.buf = { jump: 0, atk: 0, spc: 0, shd: 0, grab: 0, str: 0, tnt: 0 };
     this.flickX = 99; this.flickY = 99;
     this.animT = 0;
     this.baseS = Object.assign({}, this.S); this.item = null; this.buffs = {}; this.frozen = 0;   // objetos
@@ -64,8 +64,8 @@ class Fighter {
   takeInput(inp) {
     this.prev = this.inp; this.inp = inp;
     const I = inp, P = this.prev;
-    for (const k of ['jump', 'atk', 'spc', 'shd', 'grab', 'str']) {
-      if (I[k] && !P[k]) this.buf[k] = (k === 'shd' || k === 'grab') ? 6 : 10;   // los ataques se recuerdan un poco más (combos más fáciles)
+    for (const k of ['jump', 'atk', 'spc', 'shd', 'grab', 'str', 'tnt']) {
+      if (I[k] && !P[k]) this.buf[k] = (k === 'shd' || k === 'grab' || k === 'tnt') ? 6 : 10;   // los ataques se recuerdan un poco más (combos más fáciles)
       else if (this.buf[k] > 0 && this.hitlag <= 0) this.buf[k]--;   // durante el impacto se guarda
     }
     // "flick" = mover la palanca rápido (para ataques fuertes y caída rápida)
@@ -247,6 +247,14 @@ class Fighter {
         if (this.t >= 150) this.setSt('ground');
         break;
       case 'win': case 'lose': this.friction(); break;          // animación de victoria / derrota
+      case 'burla': {
+        this.friction();
+        const B = this.ch.burla;
+        if (B.frame) B.frame(this, this.t, g);
+        if (!this.grounded) this.setSt('air');                    // (se le fue el suelo: una plataforma que se mueve)
+        else if (this.t >= B.dur) this.setSt('ground');
+        break;
+      }
       case 'portal': case 'gone': this.t++; return;              // apareciendo por el portal / fuera de escena
       case 'ledge': this.stLedge(g); return;
       case 'hold': this.stHold(g); break;
@@ -267,6 +275,10 @@ class Fighter {
     this.t++;
   }
 
+  startBurla(g) {
+    this.setSt('burla'); this.move = null; this.moveName = null; this.vx *= 0.3; this.runT = 0;
+    const B = this.ch.burla; if (B.start) B.start(this, g);
+  }
   friction() { if (this.grounded) { const f = this.S.fric * (this.plat && this.plat.fric != null ? this.plat.fric : 1) * (this.zFric ?? 1); this.vx = Math.abs(this.vx) <= f ? 0 : this.vx - sgn(this.vx) * f; } }
 
   stGround(g) {
@@ -283,6 +295,8 @@ class Fighter {
     }
     if (this.use('spc')) { this.special(g); return; }
     if (this.use('atk')) { this.groundAttack(g); return; }
+    // BURLA: solo de pie, quieto y con las manos libres. Dura lo suyo y no se puede cortar: si te pegan, te la comes
+    if (this.use('tnt') && this.ch.burla && !this.item && Math.abs(I.mx) <= 0.25 && I.my < 0.6) { this.startBurla(g); return; }
     // dejarse caer de plataformas finas
     if (I.my > 0.8 && this.flickY <= 3 && this.plat && !this.plat.solid) {
       this.grounded = false; this.plat = null; this.dropT = 12; this.y += 1; this.setSt('air'); return;

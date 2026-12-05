@@ -42,7 +42,7 @@ function rng(seed) {
   };
 }
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function blankInput() { return { mx: 0, my: 0, cx: 0, cy: 0, jump: false, atk: false, spc: false, shd: false, grab: false, str: false, start: false }; }
+function blankInput() { return { mx: 0, my: 0, cx: 0, cy: 0, jump: false, atk: false, spc: false, shd: false, grab: false, str: false, start: false, tnt: false }; }
 function boxHit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
 
 // ---------------- Sonido sintetizado ----------------
@@ -331,6 +331,15 @@ const Sfx = (() => {
     squeak() { tone(1250, 'triangle', 0.035, 0.09, 1550); tone(1550, 'triangle', 0.03, 0.08, 1150, 0.09); },                                   // rueda de la carretilla
     whistle() { tone(1900, 'sine', 0.05, 0.12, 2500); tone(2500, 'sine', 0.05, 0.16, 1700, 0.13); },                                    // ¡fiu-fiuu! (llama a la grúa)
     beep() { tone(1650, 'square', 0.06, 0.08); },
+    // burlas (js/burlas.js)
+    pat() { noise(0.16, 0.05, 1400); tone(240, 'triangle', 0.06, 0.05, 160); },                                                  // palmadita
+    chestThump() { sub(110, 55, 0.4, 0.14); noise(0.12, 0.06, 0, 0, { lp: 700 }); crunch(140, 0.05, 0.06); },                // ¡bum! en el pecho de piedra
+    robo(n = 0) { tone(700 + n * 180, 'square', 0.05, 0.07); tone(350 + n * 90, 'square', 0.03, 0.05, null, 0.05); },          // pitido robótico
+    bookSnap() { noise(0.25, 0.07, 900); sub(160, 80, 0.2, 0.08); },                                                           // ¡plas! el libro se cierra
+    sip() { noise(0.05, 0.22, 0, 0, { sweep: [700, 2200], q: 2 }); tone(420, 'sine', 0.03, 0.12, 620, 0.2); },               // sorbito
+    yawn() { tone(260, 'sawtooth', 0.05, 1.1, 120, 0, 0.3, 0.2); tone(130, 'sine', 0.06, 1.1, 70, 0, 0.3, 0.2); },            // bostezo de gigante
+    chirp() { for (let i = 0; i < 3; i++) tone(2600 + i * 300, 'sine', 0.03, 0.06, 3400, i * 0.09); },                         // pajaritos
+    growl() { tone(90, 'sawtooth', 0.08, 0.5, 70, 0, 0.3); noise(0.15, 0.45, 0, 0, { lp: 500 }); },                             // rugido de piedra
     // TinyME · Rockero
     powerChord(k = 1, root = 82.4) {                                                                                                     // ¡ACORDE! quinta + octava, con púa
       dist([root, root * 1.498, root * 2], 0.1 * Math.min(1.6, k), 0.45 + 0.45 * k, 0, { lp: 2600 + 600 * k, wet: 0.35 });

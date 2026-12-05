@@ -472,6 +472,84 @@ window.TT = (() => {
     expect(n <= 1, `${n} cáscaras a la vez`);
   });
 
+  // ---------- burlas ----------
+  const BURLA_IDS = () => Object.keys(CHARACTERS).filter(id => CHARACTERS[id].burla);
+  const tntIn = on => Object.assign(blankInput(), { tnt: on });
+  test('Burlas: cada luchador y estilo tiene la suya, entra y vuelve al suelo (y se dibuja)', () => {
+    const ids = BURLA_IDS(), errs = [];
+    for (const id of ['redstein', 'brisa', 'runa', 'bloque', 'maniqui', 'coloso', ...STYLES.map(tid)]) if (!ids.includes(id)) errs.push(id + ': sin burla');
+    for (const id of ids) {
+      seed(7); const g = newGame(cfgOf('hielo', id, 'redstein')); const a = g.fighters[0], v = g.fighters[1], M = g.stage.main, cx = (M.x1 + M.x2) / 2;
+      put(a, cx - 30, M.y, M); put(v, cx + 90, M.y, M);
+      let seen = false, back = false;
+      const dur = a.ch.burla.dur;
+      try {
+        for (let i = 0; i < dur + 20; i++) {
+          game = g; g.step({ test1: tntIn(i === 0) });
+          if (a.st === 'burla') { seen = true; if (i % 4 === 0) semRender(g); }
+          else if (seen && a.st === 'ground') { back = true; break; }
+        }
+      } catch (e) { errs.push(id + ': ' + e.message); }
+      unseed();
+      if (!seen) errs.push(id + ': no entró en la burla');
+      else if (!back) errs.push(id + ': no volvió al suelo');
+    }
+    expect(!errs.length, errs.join(' · '));
+    TT.note = ids.length + ' burlas';
+  });
+  test('Burlas: no en el aire, ni corriendo, ni con objeto; un golpe la corta', () => {
+    seed(7); const g = newGame(cfgOf('hielo', 'redstein', 'bloque')); const a = g.fighters[0], v = g.fighters[1], M = g.stage.main, cx = (M.x1 + M.x2) / 2;
+    put(a, cx, M.y - 40, null); put(v, cx + 90, M.y, M);
+    for (let i = 0; i < 3; i++) { game = g; g.step({ test1: tntIn(i === 0) }); }
+    expect(a.st !== 'burla', 'se burló en el aire');
+    put(a, cx, M.y, M);
+    for (let i = 0; i < 3; i++) { game = g; g.step({ test1: Object.assign(tntIn(i === 0), { mx: 1 }) }); }
+    expect(a.st !== 'burla', 'se burló corriendo');
+    put(a, cx, M.y, M); a.item = { id: Object.keys(ITEMS)[0], uses: 3 };
+    for (let i = 0; i < 3; i++) { game = g; g.step({ test1: tntIn(i === 0) }); }
+    expect(a.st !== 'burla', 'se burló con un objeto en la mano');
+    a.item = null;
+    for (let i = 0; i < 10; i++) { game = g; g.step({}); }
+    put(a, cx, M.y, M); put(v, cx + 14, M.y, M); a.dir = 1; v.dir = -1; const d0 = a.dmg;
+    game = g; g.step({ test1: tntIn(true) });
+    expect(a.st === 'burla', 'no empezó la burla (' + a.st + ')');
+    for (let i = 0; i < 6; i++) { game = g; g.step({}); }
+    v.startMove('jab', g);
+    for (let i = 0; i < 20; i++) { game = g; g.step({}); }
+    unseed();
+    expect(a.dmg > d0, 'el golpe no conectó');
+    expect(a.st !== 'burla', 'el golpe no cortó la burla');
+  });
+  test('Burlas: la CPU que te saca se ríe de ti (si tiene tiempo)', () => {
+    seed(7); const cfg = cfgOf('hielo', 'maniqui', 'redstein'); cfg.players[0].device = 'cpu'; cfg.players[0].level = 'hard';
+    const g = newGame(cfg); const k = g.fighters[0], v = g.fighters[1], M = g.stage.main, cx = (M.x1 + M.x2) / 2;
+    put(k, cx, M.y, M);
+    v.lastHitBy = k; v.lastHitT = g.frame;
+    const r = Math.random; Math.random = () => 0; g.ko(v); Math.random = r;
+    expect(k.tauntWant > 0, 'tras el KO no quiso burlarse');
+    let seen = false;
+    for (let i = 0; i < 300 && !seen; i++) { game = g; g.step({}); if (k.st === 'burla') seen = true; }
+    unseed();
+    expect(seen, 'la CPU nunca se burló');
+  });
+
+  test('En línea: el invitado ve cada burla igual que el anfitrión (incluido el giro del Pillo)', async () => {
+    const errs = []; let n = 0;
+    for (const id of BURLA_IDS()) {
+      seed(11); const cfg = cfgOf('hielo', id, 'tinyme_rockero', randCode(303), randCode(404));
+      const H = newGame(cfg), cl = makeClient(cfg); const a = H.fighters[0], v = H.fighters[1], M = H.stage.main, cx = (M.x1 + M.x2) / 2;
+      put(a, cx - 30, M.y, M); put(v, cx + 90, M.y, M);
+      for (let i = 0; i < a.ch.burla.dur + 10; i++) {
+        game = H; H.step({ test1: tntIn(i === 2) }); cl.receive(H); n++;
+        if (i % 2) continue;
+        if (semHash(H) !== semHash(cl.C)) { errs.push(`${id}: distinto en t=${a.t} (${a.st})`); TT.lastDiff = [semRender(H).toDataURL(), semRender(cl.C).toDataURL()]; break; }
+      }
+      unseed(); await sleep(0);
+    }
+    expect(!errs.length, errs.join(' · '));
+    TT.note = n + ' frames';
+  });
+
   // ---------- correr todo ----------
   async function run(log, filter) {
     let ok = 0, bad = 0; const t0 = performance.now();

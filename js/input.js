@@ -17,12 +17,12 @@ const Input = (() => {
     kb1: {
       name: 'Teclado 1',
       left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-      jump: ['Space'], atk: ['KeyJ', 'KeyF'], spc: ['KeyK', 'KeyG'], shd: ['KeyL', 'ShiftLeft'], grab: ['Semicolon', 'KeyH'], str: ['KeyU'],
+      jump: ['Space'], atk: ['KeyJ', 'KeyF'], spc: ['KeyK', 'KeyG'], shd: ['KeyL', 'ShiftLeft'], grab: ['Semicolon', 'KeyH'], str: ['KeyU'], tnt: ['KeyI', 'KeyE'],
     },
     kb2: {
       name: 'Teclado 2',
       left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-      jump: ['Numpad0', 'ShiftRight'], atk: ['Numpad1', 'Period'], spc: ['Numpad2', 'Slash'], shd: ['Numpad3', 'ControlRight'], grab: ['Numpad4', 'Comma'], str: ['Numpad5', 'KeyM'],
+      jump: ['Numpad0', 'ShiftRight'], atk: ['Numpad1', 'Period'], spc: ['Numpad2', 'Slash'], shd: ['Numpad3', 'ControlRight'], grab: ['Numpad4', 'Comma'], str: ['Numpad5', 'KeyM'], tnt: ['KeyN', 'Numpad6'],
     },
   };
   const any = codes => codes.some(c => down.has(c));
@@ -32,7 +32,7 @@ const Input = (() => {
       mx: (any(m.right) ? 1 : 0) - (any(m.left) ? 1 : 0),
       my: (any(m.down) ? 1 : 0) - (any(m.up) ? 1 : 0),
       cx: 0, cy: 0,
-      jump: any(m.jump), atk: any(m.atk), spc: any(m.spc), shd: any(m.shd), grab: any(m.grab), str: any(m.str), start: false,
+      jump: any(m.jump), atk: any(m.atk), spc: any(m.spc), shd: any(m.shd), grab: any(m.grab), str: any(m.str), start: false, tnt: any(m.tnt),
     };
   }
 
@@ -63,6 +63,7 @@ const Input = (() => {
       mx, my, cx: dz(ax(2)), cy: dz(ax(3)),
       jump: b(2) || b(3), atk: b(map.atk), spc: b(map.spc),
       shd: b(6) || b(7), grab: b(4) || b(5), start: b(9),   // gatillos = escudo · botones superiores = agarre
+      tnt: b(8),                                            // Vista / Create / − = burla
       raw: p.buttons.map(x => !!(x && x.pressed)),
     };
   }

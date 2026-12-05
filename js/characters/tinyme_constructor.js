@@ -404,7 +404,7 @@
   const BIG = new Set(['fsmash', 'usmash', 'dsmash', 'rubyCb']);
   ch.draw = (s, f, p, A, frame) => {
     const st = f.st, mine = ownPropVisible(f), T = f.animT || 0;
-    const idle = mine && ((st === 'ground' && Math.abs(f.vx) <= 0.4 && !(f.inp && f.inp.my > 0.6)) || (st === 'select' && (T % 260) >= 60 && (T % 260) < 200));
+    const idle = mine && ((st === 'ground' && Math.abs(f.vx) <= 0.4 && !(f.inp && f.inp.my > 0.6)) || st === 'burla' || (st === 'select' && (T % 260) >= 60 && (T % 260) < 200));
     if (idle) {                                                                      // el martillo, de pie en el suelo (apoyado)
       const b = A([8, -10]); drawHammer(s, b[0], b[1] - 1, 0, 1);
     }

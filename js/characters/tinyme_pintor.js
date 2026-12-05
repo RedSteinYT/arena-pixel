@@ -434,11 +434,11 @@
   const NO_BRUSH = new Set(['sspc', 'dspc', 'rubyUlt', 'grab', 'pummel', 'fthrow', 'bthrow', 'uthrow', 'dthrow']);
   ch.draw = (s, f, p, A, frame) => {
     const st = f.st, mine = ownPropVisible(f);
-    const showPal = mine && ['select', 'taunt', 'win', 'ground', 'air'].includes(st) && p.bh[1] > -16;
+    const showPal = mine && ['select', 'taunt', 'win', 'ground', 'air', 'burla'].includes(st) && p.bh[1] > -16;
     const T = f.animT || 0, col = st === 'select' || st === 'win' || st === 'taunt' ? RAIN[(T >> 5) % 7] : colOf(f);
     if (showPal) { const b = A(p.bh); tinyMatrix(s, PAL_S, b[0] - 4, b[1] - 2, PAL_COL); }        // paleta (detrás del cuerpo)
     tinyDraw(s, f, p, A);
-    if (!mine || st === 'lose' || st === 'grabbed' || st === 'hitstun' || st === 'hold' || st === 'shield') return;
+    if (!mine || st === 'lose' || st === 'grabbed' || st === 'hitstun' || st === 'hold' || st === 'shield' || st === 'burla') return;   // (en la burla, el pincel lo dibuja js/burlas.js)
     if (st === 'attack' && NO_BRUSH.has(f.moveName)) return;
     const big = f._ultBrush || (st === 'attack' && f.moveName === 'rubyCb');
     const h = A(p.fh), n = A(p.neck), ax = h[0] - n[0], ay = h[1] - n[1], L = Math.hypot(ax, ay) || 1;

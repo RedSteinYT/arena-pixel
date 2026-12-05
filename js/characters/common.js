@@ -119,6 +119,8 @@ function poseFor(f) {
     if (!call('select', T)) call('idle', T);
   } else if (st === 'taunt') {                   // pantalla VS: cada uno amenaza a su manera
     if (!call('taunt', T) && !call('select', T)) call('idle', T);
+  } else if (st === 'burla') {                   // burla en plena pelea (botón de burla): cada luchador la suya
+    if (ch.burla && ch.burla.pose) ch.burla.pose(p, f, f.t, z);
   } else if (st === 'win') {                     // victoria: cada luchador la suya (si no, brazos en alto)
     if (!call('win', T)) {
       const k = (T >> 4) % 2;
@@ -225,7 +227,10 @@ function renderFighter(c, f, frame) {
   const s = sprCtx;
   s.clearRect(0, 0, SPR, SPR);
   const A = v => [OX + Math.round(v[0]), OY + Math.round(v[1])];
+  const BU = f.st === 'burla' && f.ch.burla;               // utilería de la burla: detrás y delante del cuerpo
+  if (BU && BU.back) BU.back(s, f, p, A, f.t);
   f.ch.draw(s, f, p, A, frame);
+  if (BU && BU.front) BU.front(s, f, p, A, f.t);
   if (tint) {
     s.globalCompositeOperation = 'source-atop'; s.fillStyle = tint; s.fillRect(0, 0, SPR, SPR);
     s.globalCompositeOperation = 'source-over';

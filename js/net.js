@@ -84,7 +84,7 @@ const Net = (() => {
     });
   }
   function sendAll(msg, chan = 'ctl') { for (const pid in peers) { const c = peers[pid][chan]; if (c && c.open) c.send(msg); } }
-  const IN_KEYS = ['jump', 'atk', 'spc', 'shd', 'grab', 'str', 'start'];
+  const IN_KEYS = ['jump', 'atk', 'spc', 'shd', 'grab', 'str', 'start', 'tnt'];
   const r2 = v => Math.round(v * 100) / 100;
   function packInput(I) { let b = 0; IN_KEYS.forEach((k, i) => { if (I[k]) b |= 1 << i; }); return [r2(I.mx), r2(I.my), r2(I.cx), r2(I.cy), b]; }
   function unpackInput(a) { const I = blankInput(); [I.mx, I.my, I.cx, I.cy] = a; IN_KEYS.forEach((k, i) => { I[k] = !!(a[4] & (1 << i)); }); return I; }

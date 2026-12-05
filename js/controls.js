@@ -13,6 +13,7 @@ const Controls = (() => {
     shd:   { name: 'ESCUDO',         col: '#a46bf2' },
     grab:  { name: 'AGARRAR',        col: '#ff7ad9' },
     smash: { name: 'ATAQUE FUERTE',  col: '#f08a2e' },
+    burla: { name: 'BURLA',          col: '#46e6d4' },
     pause: { name: 'PAUSA',          col: '#a49cc8' },
   };
   const FONT = `font-family="'Press Start 2P', monospace"`;
@@ -47,6 +48,7 @@ const Controls = (() => {
       for (const k of ['jump', 'atk', 'spc', 'shd', 'grab']) km[k].forEach((c, i) => { map[c] = { fn: k, p: num, alt: i > 0 }; });
     }
     for (const [dev, num] of [['kb1', 1], ['kb2', 2]]) Input.keymaps[dev].str.forEach((c, i) => { map[c] = { fn: 'smash', p: num, alt: i > 0 }; });
+    for (const [dev, num] of [['kb1', 1], ['kb2', 2]]) Input.keymaps[dev].tnt.forEach((c, i) => { map[c] = { fn: 'burla', p: num, alt: i > 0 }; });
     map.Escape = { fn: 'pause', p: 0 };
     return map;
   }
@@ -97,6 +99,7 @@ const Controls = (() => {
         ['move', [m.up, m.left, m.down, m.right].map(a => nm(a[0])).join(' ')],
         ['jump', m.jump.map(nm).join(' / ')], ['atk', m.atk.map(nm).join(' / ')],
         ['spc', m.spc.map(nm).join(' / ')], ['shd', m.shd.map(nm).join(' / ')], ['grab', m.grab.map(nm).join(' / ')], ['smash', m.str.map(nm).join(' / ')],
+        ['burla', m.tnt.map(nm).join(' / ')],
       ];
       return `<div class="lg" style="grid-template-columns: repeat(3, auto)"><div class="lgt" style="color:${color}">${title}</div>${rows.map(([f, k]) =>
         `<div class="lgr"><span class="chip" style="background:${FN[f].col}"></span><b>${FN[f].name}</b><span>${esc(k)}</span></div>`).join('')}</div>`;
@@ -176,6 +179,7 @@ const Controls = (() => {
       { fn: 'grab', side: 'L', y: 96, pts: [[198, 103, 0]], key: L.bumpers[0] },
       { fn: 'move', side: 'L', y: 162, pts: [[...L.ls, 15], [...L.dp, 0]], key: 'PALANCA IZQ. · CRUCETA' },
       { fn: 'pause', side: 'L', y: 250, pts: [[...L.start, 7]], key: kind === 'xbox' ? 'MENÚ' : kind === 'ps' ? 'OPTIONS' : '+' },
+      { fn: 'burla', side: 'L', y: 206, pts: [[...L.sel, 7]], key: kind === 'xbox' ? 'VISTA' : kind === 'ps' ? 'CREATE' : '−' },
       { fn: 'shd', side: 'R', y: 44, pts: [[438, 89, 0]], key: L.triggers[1] },
       { fn: 'grab', side: 'R', y: 84, pts: [[442, 103, 0]], key: L.bumpers[1] },
       { fn: 'jump', side: 'R', y: 128, pts: faceOf('jump').map(f => [...face(f), 11]), key: lab('jump') },

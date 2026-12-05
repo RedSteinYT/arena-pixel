@@ -166,7 +166,7 @@ class Game {
     for (const f of [...winners, ...losers]) f.invuln = 9999;
   }
   // ¿se le ve de pie en el escenario?
-  standing(f) { return !f.out && f.grounded && ['ground', 'landing', 'attack', 'shield', 'win', 'lose'].includes(f.st) && f.x > 8 && f.x < W - 8; }
+  standing(f) { return !f.out && f.grounded && ['ground', 'landing', 'attack', 'shield', 'win', 'lose', 'burla'].includes(f.st) && f.x > 8 && f.x < W - 8; }
   stepEnd() {
     const E = this.endSeq; if (!E) return;
     E.t++;
@@ -522,7 +522,11 @@ class Game {
     if (f.heldBy) { f.heldBy.holding = null; f.heldBy = null; }
     ItemSys.onKO(f);                                       // se pierden el objeto y los poderes
     f.falls++;
-    if (f.lastHitBy && this.frame - f.lastHitT < 480 && f.lastHitBy !== f) f.lastHitBy.kos++;
+    if (f.lastHitBy && this.frame - f.lastHitT < 480 && f.lastHitBy !== f) {
+      const k = f.lastHitBy; k.kos++;
+      // la CPU que te saca a veces se ríe de ti (si tiene tiempo: ver ai.js)
+      if (k.cpu && k.ch.burla && Math.random() < (({ easy: 0.25, normal: 0.4, hard: 0.55 })[k.level] ?? 0.4)) k.tauntWant = 300;
+    }
     f.stocks--;
     if (f.stocks <= 0) {
       f.out = true; f.st = 'dead'; this.placing.push(f);
