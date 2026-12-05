@@ -412,6 +412,12 @@
   #title button { font-size: clamp(10px, 1.4cqw, 22px); border: 0; box-shadow: none; padding: .9em 2.4em; color: #fff; text-shadow: .1em .1em 0 var(--ink);
     clip-path: polygon(.8em 0, 100% 0, calc(100% - .8em) 100%, 0 100%); background: linear-gradient(180deg, #3a2f78, #211a4e); }
   #title button.go { font-size: clamp(14px, 2cqw, 32px); background: linear-gradient(180deg, #ff5a4a, #c01c30); animation: pulse 1.4s ease-in-out infinite; }
+  /* LA TORRE: piedra dorada con brillo naranja (el fuego de Claude en la cima) */
+  #title button.torre { background: linear-gradient(180deg, #ffb347, #c8551c); box-shadow: inset 0 -.25em 0 #7a2a12; }
+  #title button.torre::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 45%, transparent 60%);
+    background-size: 250% 100%; animation: torreShine 2.6s linear infinite; pointer-events: none; }
+  #title button.torre { position: relative; }
+  @keyframes torreShine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
   #title button:hover, #title button.focus { filter: brightness(1.25); transform: translateY(-.1em); outline: none; }
   .panel { --cut: 1.2em; border: 0; box-shadow: none; background: linear-gradient(160deg, rgba(40,28,90,.92), rgba(12,9,34,.95));
     backdrop-filter: blur(4px); padding: 2em 2.4em; }
@@ -799,7 +805,7 @@
       <h1>ARENA<br>PÍXEL</h1>
       <div class="sub">UN JUEGO DE REDSTEIN</div>
       <button class="go" id="bPlay">▶ JUGAR</button>
-      <button id="bOnline">🌐 EN LÍNEA</button>
+      <div class="titleRow"><button id="bTorre" class="torre">🏰 LA TORRE</button><button id="bOnline">🌐 EN LÍNEA</button></div>
       <div class="titleRow"><button id="bPrac">🎯 PRÁCTICA</button><button id="bTut">📘 TUTORIAL</button></div>
       <div class="titleRow"><button id="bTiny">👕 TU TINYME</button><button id="bCtrlTitle">CONTROLES</button></div>
       <p style="margin-top:18px;text-align:center">Teclado o mando: Xbox · PlayStation · Nintendo</p>
@@ -1055,6 +1061,8 @@
 <script src="js/music.js"></script>
 <script src="js/vs.js"></script>
 <script src="js/torneo.js"></script>
+<script src="js/jefe.js"></script>
+<script src="js/torre.js"></script>
 <script src="js/net.js"></script>
 <script src="js/modes/practica.js"></script>
 <script src="js/modes/tutorial.js"></script>

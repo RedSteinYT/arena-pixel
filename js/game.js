@@ -26,7 +26,7 @@ class Game {
     this.stage = buildStage(cfg.stage);
     STAGE = this.stage;
     this.teams = cfg.teams;
-    this.fighters = cfg.players.map((p, i) => new Fighter(i, p, cfg.stocks));
+    this.fighters = cfg.players.map((p, i) => new Fighter(i, p, p.stocks || cfg.stocks));   // (la torre da vidas distintas a cada uno)
     this.projectiles = [];
     this.zones = [];                                     // zonas en el suelo (ver stepZones)
     this.fx = [];

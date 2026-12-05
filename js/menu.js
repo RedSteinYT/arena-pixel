@@ -240,6 +240,7 @@ for (const b of document.querySelectorAll('#creator .crBtn')) b.onclick = () => 
 $('bOnline').onclick = () => { Sfx.unlock(); Sfx.blip(); Net.open(); };
 const notOnline = () => { if (Net.online) { toast('Sal de la sala en línea para practicar'); return false; } return true; };
 $('bPrac').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Select.openPractice(); };
+$('bTorre').onclick = () => { Sfx.unlock(); Sfx.blip(); if (Net.online) { toast('Sal de la sala en línea para subir la torre'); return; } Select.openTower(); };
 $('bTut').onclick = () => { Sfx.unlock(); Sfx.blip(); if (notOnline()) Tutorial.openMenu(); };
 $('bTutBack').onclick = () => { Sfx.blip(); go('title'); };
 $('bTiny').onclick = () => { Sfx.unlock(); Sfx.blip(); TinyEdit.open(); };
@@ -259,6 +260,7 @@ $('bResume').onclick = () => setPause(false);
 $('bQuit').onclick = () => {
   const c = game && game.cfg; game = null; paused = false;
   if (c && c.tourney) Torneo.abort();
+  else if (c && c.torre) Torre.abort();
   else if (c && c.tutorial) Tutorial.quit();
   else if (c && c.practice) Select.openPractice(true);
   else Select.openChars(true);
@@ -371,7 +373,7 @@ function padUI() {
     const active = r.raw.some(Boolean) || Math.abs(r.mx) > 0.6 || Math.abs(r.my) > 0.6;
     if (active) lastPadKind = Input.kind(dev);
     if (uiLock > 0) { padDir(dev); continue; }
-    if (POINTER_SCREENS.includes(screen) || screen === 'vs' || screen === 'torneo') continue;   // ahí manda el puntero / la pantalla VS / el torneo
+    if (POINTER_SCREENS.includes(screen) || screen === 'vs' || screen === 'torneo' || screen === 'torre') continue;   // ahí manda el puntero / la pantalla VS / el torneo
     const dir = padDir(dev);
     const ok = Input.pressed(dev, 'atk'), back = Input.pressed(dev, 'spc'), start = Input.pressed(dev, 'start');
 
@@ -487,7 +489,7 @@ function frameBody(now) {
 
   // música: el tema de la arena en la pelea, el de los menús en el resto (y silencio en la VS)
   const inFight = game && (screen === 'game' || (screen === 'controls' && ctrlReturn === 'pause'));
-  Music.want(screen === 'vs' ? null : inFight ? game.stage.id : screen === 'torneo' ? Torneo.song() : 'menu', inFight && (paused || screen === 'controls'));
+  Music.want(screen === 'vs' ? null : inFight ? game.stage.id : screen === 'torneo' ? Torneo.song() : screen === 'torre' ? Torre.song() : 'menu', inFight && (paused || screen === 'controls'));
   // música dinámica: se ahoga y entra la capa de cine en las técnicas; algo ahogada en la cámara lenta final
   Music.setEvent(inFight ? EventSys.playing(game) : null);
   Music.hush(inFight && game.duo && game.duo.hush);
@@ -523,6 +525,20 @@ function frameBody(now) {
     }
   }
 
+  // LA TORRE: la torre, cada piso, la cuenta de puntos y el final (todo en el lienzo)
+  if (screen === 'torre') {
+    acc += dt;
+    while (acc >= STEP && screen === 'torre') { Torre.step(); acc -= STEP; }
+    if (screen === 'torre') {
+      if (bgFrame) return;
+      Torre.render(bctx);
+      dctx.fillStyle = OUTLINE; dctx.fillRect(0, 0, disp.width, disp.height);
+      dctx.drawImage(buf, 0, 0, W * S, H * S);
+      Torre.renderText(TXT);
+      return;
+    }
+  }
+
   const active = (screen === 'game' || screen === 'results' || (screen === 'controls' && ctrlReturn === 'pause')) && game ? game : bgFrame ? null : demo;   // (la demo de fondo no corre si nadie mira)
   const frozen = active === game && (paused || screen !== 'game' && screen !== 'results');
   if (active && !frozen && Net.isClient && active === game) {
@@ -550,8 +566,9 @@ function frameBody(now) {
     Sfx.muted = false;
     if (active === demo) for (const f of demo.fighters) if (f.out) { f.out = false; f.stocks = 99; f.respawn(); }
   } else acc = 0;
-  if (screen === 'game' && game && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) {
-    if (game.cfg.tourney) { resultsShown = true; if (!Net.isClient) Torneo.fightOver(game); }   // torneo: de vuelta al cuadro (el invitado espera al anfitrión)
+  if (screen === 'game' && game && !game.cfg.boss && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) {
+    if (game.cfg.tourney) { resultsShown = true; if (!Net.isClient) Torneo.fightOver(game); }
+    else if (game.cfg.torre) { resultsShown = true; Torre.fightOver(game); }               // torre: de vuelta a la torre   // torneo: de vuelta al cuadro (el invitado espera al anfitrión)
     else showResults();
   }
   if (bgFrame) return;                  // reloj de fondo: nadie mira, no se dibuja

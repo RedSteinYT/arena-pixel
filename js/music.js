@@ -128,6 +128,27 @@ const Music = (() => {
       },
       order: ['I', 'A', 'A', 'B', 'B'],
     },
+    // LA TORRE: mi menor épica, la subida piso a piso
+    torre: {
+      bpm: 116, lead: 'glead', loop: 1,
+      parts: {
+        I: { chords: ['E2m', 'C2', 'G1', 'D2'], drums: 'temple', bass: 'root', gtr: 'swell', pad: true, arp: 'bell' },
+        A: { chords: ['E2m', 'C2', 'G1', 'D2'], drums: 'drive', bass: 'eighth', gtr: 'power', pad: true, crash: true,
+             lead: 'E5:4 G5:4 B5:6 A5:2 | G5:4 E5:4 C5:8 | D5:4 G5:4 B5:4 D6:4 | C#6:8 D6:8' },
+        B: { chords: ['C2', 'D2', 'B1m', 'E2m'], drums: 'rock', bass: 'gallop', gtr: 'gallop', crash: true, fill: true,
+             lead: 'E6:4 D6:2 C6:2 G5:4 C6:4 | F#6:4 E6:2 D6:2 A5:4 D6:4 | D#6:4 F#6:4 B6:6 A6:2 | G6:4 F#6:4 E6:8' },
+      },
+      order: ['I', 'A', 'A', 'B', 'B'],
+    },
+    // fin de la torre (caíste): campanas tristes en la menor
+    torreFin: {
+      bpm: 76, lead: 'bell', loop: 0,
+      parts: {
+        A: { chords: ['A1m', 'F1', 'D2m', 'E2'], drums: 'soft', bass: 'long', gtr: 'swell', pad: true,
+             lead: 'E5:8 C5:4 A4:4 | A4:8 C5:4 F5:4 | F5:6 E5:2 D5:8 | B4:8 G#4:8' },
+      },
+      order: ['A', 'A'],
+    },
     // Campeón: fanfarria en do mayor y vuelta de honor
     campeon: {
       bpm: 120, lead: 'glead', loop: 1,
@@ -250,6 +271,14 @@ const Music = (() => {
       lfo.connect(lg);
       for (const det of [0, 9]) { const o = osc('sawtooth', hz(m), t, end + 0.15, det); lg.connect(o.detune); o.connect(g); }
       g.connect(leadIn); g.connect(dlyIn);
+    } else if (kind === 'brass') {                       // trompetas: sierras con filtro que se abre y vibrato tardío
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 1.8;
+      f.frequency.setValueAtTime(600, t); f.frequency.linearRampToValueAtTime(2800, t + 0.05); f.frequency.exponentialRampToValueAtTime(1500, t + Math.max(0.15, dur));
+      const g = envGain(t, 0.1, 0.025, dur, 0.12), lfo = osc('sine', 5, t, end + 0.2), lg = ac.createGain();
+      lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(dur > 0.3 ? 11 : 0, t + Math.min(dur, 0.4));
+      lfo.connect(lg);
+      for (const det of [-8, 0, 7]) { const o = osc('sawtooth', hz(m), t, end + 0.15, det); lg.connect(o.detune); o.connect(f); }
+      f.connect(g); g.connect(leadIn); g.connect(dlyIn);
     } else if (kind === 'square') {                      // chiptune brillante
       const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200;
       const g = envGain(t, 0.07, 0.005, dur * 0.9, 0.06);
