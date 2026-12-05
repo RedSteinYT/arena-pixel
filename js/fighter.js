@@ -276,7 +276,7 @@ class Fighter {
   }
 
   startBurla(g) {
-    this.setSt('burla'); this.move = null; this.moveName = null; this.vx *= 0.3; this.runT = 0;
+    this.setSt('burla'); this.move = null; this.moveName = null; this.vx *= 0.3; this.runT = 0; this.burlaDir = this.dir;
     const B = this.ch.burla; if (B.start) B.start(this, g);
   }
   friction() { if (this.grounded) { const f = this.S.fric * (this.plat && this.plat.fric != null ? this.plat.fric : 1) * (this.zFric ?? 1); this.vx = Math.abs(this.vx) <= f ? 0 : this.vx - sgn(this.vx) * f; } }

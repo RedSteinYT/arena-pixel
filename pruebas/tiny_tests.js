@@ -533,6 +533,23 @@ window.TT = (() => {
     expect(seen, 'la CPU nunca se burló');
   });
 
+  test('Burlas: si la pelea se acaba en plena burla, la pose de victoria sale bien (CPU incluida)', () => {
+    const errs = [];
+    for (const [who, cpu] of [['tinyme_pillo', true], ['maniqui', true], ['coloso', false]]) {
+      seed(5); const cfg = cfgOf('hielo', who, 'redstein'); cfg.stocks = 1; if (cpu) cfg.players[0].device = 'cpu';
+      const g = newGame(cfg); const a = g.fighters[0], v = g.fighters[1], M = g.stage.main, cx = (M.x1 + M.x2) / 2;
+      put(a, cx, M.y, M); put(v, cx + 100, M.y, M); a.dir = 1;
+      a.startBurla(g); for (let i = 0; i < 20; i++) { game = g; g.step({}); }          // (el Pillo ya se ha dado la vuelta)
+      a.tauntWant = 300;
+      v.lastHitBy = a; v.lastHitT = g.frame; g.ko(v);                                     // la última vida: se acaba
+      for (let i = 0; i < 260 && a.st !== 'win'; i++) { game = g; g.step({}); if (a.st === 'burla') { errs.push(who + ': se burló en la victoria'); break; } }
+      unseed();
+      if (a.st !== 'win') errs.push(`${who}: sin pose de victoria (${a.st})`);
+      else if (a.dir !== 1) errs.push(who + ': gana mirando al revés');
+      if (a.tauntWant > 0) errs.push(who + ': la CPU aún quiere burlarse');
+    }
+    expect(!errs.length, errs.join(' · '));
+  });
   test('En línea: el invitado ve cada burla igual que el anfitrión (incluido el giro del Pillo)', async () => {
     const errs = []; let n = 0;
     for (const id of BURLA_IDS()) {

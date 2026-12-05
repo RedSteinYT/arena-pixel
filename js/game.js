@@ -161,6 +161,8 @@ class Game {
     }
     const losers = reason === 'time' ? this.fighters.filter(f => !f.out && !winners.includes(f)) : [];
     this.phase = 'end'; this.phaseT = 0;
+    for (const f of this.fighters) if (f.st === 'burla') { f.dir = f.burlaDir || f.dir; f.setSt('ground'); }   // se acabó: la burla se corta (y el Pillo vuelve a mirar al frente)
+    for (const f of this.fighters) f.tauntWant = 0;                       // y la CPU ya no se burla en la victoria
     this.endSeq = { reason, winners, losers, step: 'settle', t: 0, done: false, focus: null, portal: [] };
     if (reason === 'ko' && !this.finalSlow) { this.slow = 66; this.shake = Math.max(this.shake, 6); }   // si no se vio venir, cámara lenta ahora
     for (const f of [...winners, ...losers]) f.invuln = 9999;
