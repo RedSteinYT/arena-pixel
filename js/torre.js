@@ -420,159 +420,199 @@ const Torre = (() => {
   }
 
   // ---------------- la isla flotante ----------------
-  // césped con borde que cuelga, tierra con piedritas y raíces, roca tallada en facetas con luz de luna
-  // por la izquierda y luz de atardecer por debajo, cristales que nacen de la roca, enredaderas y un manantial
-  const ISW = 300, ISH = 172, IS_TOP = 8, ISY = -2 - IS_TOP;        // ISY: y del mundo donde se dibuja el lienzo
+  // no es una sola roca: varios peñascos de distinto largo, apretados bajo un manto de musgo que se derrama
+  // por sus bordes y baja por las grietas; enredaderas colgando, un manantial con su cascada,
+  // y pedazos que se desprendieron flotando alrededor (piedras y dos islitas)
+  const ISW = 300, ISH = 132, IS_TOP = 8, ISY = -2 - IS_TOP;        // ISY: y del mundo donde se dibuja el lienzo
   const GRASS = ['#143426', '#1d4a30', '#2a6436', '#3c823c', '#57a244', '#7cc452', '#a6e068', '#d2fa8e'];
-  const SOIL = ['#1c0f0c', '#2e1912', '#45271a', '#5e3822', '#7a4c2e', '#946238'];
-  const ROCK8 = ['#0f0a1e', '#1a1430', '#261d44', '#352a5a', '#473a72', '#5c4c8a', '#7664a4', '#9682c0'];
+  const ROCKW = ['#110b1a', '#201628', '#312336', '#453444', '#5c4754', '#755e66', '#91787a', '#b0968e', '#d0b6a6'];   // sombras malva → luz cálida
   const CRY = ['#0a1c34', '#16507e', '#2486bc', '#46bde6', '#8ae8fc', '#e2fdff'];
-  const LEFT = [[0, 8], [5, 7], [10, 10], [17, 12], [24, 18], [31, 17], [38, 24], [46, 30], [53, 29], [60, 38], [68, 46], [76, 52], [84, 62], [92, 70], [99, 68], [107, 80], [115, 93], [123, 106], [131, 118], [138, 132], [144, 146], [149, 156]];
-  const RIGHT = [[0, 292], [5, 293], [10, 290], [17, 288], [23, 283], [31, 285], [38, 277], [45, 271], [53, 266], [61, 261], [67, 253], [75, 247], [83, 239], [91, 229], [99, 225], [107, 213], [115, 203], [123, 191], [131, 180], [138, 170], [144, 162], [149, 156]];
-  const SPIKES = [[70, 84, 12, 20], [226, 92, 12, 22], [118, 126, 10, 16], [186, 132, 10, 14], [150, 146, 8, 12]];   // [x, y, ancho, largo] estalactitas
-  const ISL_CRYSTALS = [            // [x, y, ángulo, largo, ancho] (coordenadas de la isla, y desde el césped)
-    [[33, 44, 3.4, 13, 5], [36, 49, 2.75, 9, 4], [31, 39, 3.9, 7, 3]],
-    [[264, 54, -0.3, 13, 5], [262, 60, 0.35, 9, 4], [266, 49, -0.85, 7, 3]],
-    [[112, 92, 2.0, 12, 5], [117, 93, 1.45, 9, 4], [108, 89, 2.6, 6, 3]],
-    [[208, 104, 1.2, 12, 5], [203, 104, 1.75, 8, 4]],
-    [[150, 152, 1.57, 12, 5], [145, 150, 2.0, 8, 4], [155, 150, 1.15, 8, 4]],
+  // peñascos: polígono (y desde el césped), arista entre la cara con luz y la de sombra (x e inclinación)
+  const BLOCKS = [
+    { p: [[22, 5], [284, 5], [270, 22], [240, 40], [204, 58], [160, 66], [118, 60], [80, 46], [50, 30], [30, 18]], back: true },
+    { p: [[42, 4], [92, 4], [92, 20], [88, 22], [87, 38], [80, 52], [74, 54], [70, 62], [63, 58], [58, 44], [52, 40], [46, 24]], r: 70, s: 0.14 },
+    { p: [[122, 4], [168, 4], [167, 22], [163, 36], [160, 52], [153, 58], [147, 70], [141, 62], [135, 50], [128, 42], [126, 26]], r: 149, s: 0.16 },
+    { p: [[198, 4], [242, 4], [241, 18], [238, 30], [230, 34], [226, 48], [218, 52], [210, 46], [206, 32], [200, 16]], r: 224, s: 0.12 },
+    { p: [[264, 2], [291, 2], [290, 12], [286, 20], [278, 26], [272, 24], [268, 14]], r: 281, s: 0.1 },
+    { p: [[12, 2], [51, 3], [52, 18], [48, 24], [48, 30], [40, 34], [34, 32], [28, 36], [20, 28], [16, 14]], r: 34, s: 0.1 },
+    { p: [[86, 4], [129, 4], [128, 24], [124, 28], [123, 46], [116, 64], [112, 66], [106, 84], [100, 72], [96, 54], [92, 50], [89, 30]], r: 110, s: 0.09 },
+    { p: [[161, 4], [206, 4], [206, 28], [202, 32], [201, 50], [194, 64], [190, 80], [184, 92], [178, 80], [176, 66], [170, 58], [166, 40], [163, 28]], r: 187, s: 0.1 },
+    { p: [[234, 3], [273, 4], [272, 20], [268, 30], [262, 32], [258, 42], [250, 44], [244, 36], [238, 24]], r: 258, s: 0.12 },
+  ].map(B => { const ys = B.p.map(q => q[1]); B.top = Math.min(...ys); B.bot = Math.max(...ys); return B; });
+  const ISL_CRYSTALS = [            // [x, y, ángulo, largo, ancho]: escondidos en las grietas entre peñascos
+    [[125, 36, 1.9, 9, 4], [128, 38, 1.35, 6, 3]],
+    [[202, 40, 1.25, 9, 4], [199, 42, 1.85, 6, 3]],
+    [[44, 26, 2.3, 8, 4], [47, 29, 1.7, 5, 3]],
   ];
-  function edgeAt(L, y) { for (let k = 1; k < L.length; k++) if (y <= L[k][0]) { const [y0, x0] = L[k - 1], [y1, x1] = L[k]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return L[L.length - 1][1]; }
-  const grassTop = x => x < 15 ? Math.round((15 - x) * (15 - x) / 22) : x > 285 ? Math.round((x - 285) * (x - 285) / 22) : 0;
-  const soilBot = x => 12 + Math.round(1.6 * Math.sin(x * 0.11) + 1.2 * Math.sin(x * 0.29 + 1) + (hsh(x >> 2) % 3) * 0.7);
+  // pedazos que se desprendieron: [x, y, ancho, alto, vaivén, velocidad, con musgo]
+  const DEBRIS = [
+    [36, 50, 7, 6, 1.2, 0.040, 1], [55, 76, 9, 7, 1.5, 0.031, 1], [42, 88, 4, 3, 1.0, 0.052, 0], [80, 74, 5, 4, 1.2, 0.046, 0],
+    [94, 92, 8, 6, 1.6, 0.030, 0], [128, 64, 10, 8, 1.4, 0.035, 1], [143, 80, 5, 4, 1.0, 0.050, 0], [159, 62, 4, 3, 0.8, 0.060, 0],
+    [163, 88, 7, 5, 1.4, 0.041, 0], [205, 70, 9, 7, 1.5, 0.033, 1], [222, 82, 4, 4, 1.0, 0.055, 0], [233, 60, 6, 5, 1.3, 0.043, 0],
+    [252, 56, 5, 4, 1.0, 0.050, 0], [19, 82, 5, 4, 1.0, 0.045, 0], [118, 90, 3, 3, 0.8, 0.065, 0], [196, 92, 3, 3, 0.8, 0.07, 0],
+    [104, 91, 3, 2, 0.6, 0.08, 0], [110, 97, 2, 2, 0.6, 0.09, 0], [182, 99, 4, 3, 0.7, 0.07, 0], [145, 77, 4, 3, 0.7, 0.075, 0], [151, 83, 3, 2, 0.6, 0.085, 0],
+    [68, 70, 3, 3, 0.7, 0.07, 0], [220, 59, 3, 2, 0.6, 0.08, 0], [30, 44, 3, 3, 0.7, 0.07, 0], [262, 40, 4, 3, 0.8, 0.06, 0], [112, 76, 6, 5, 1.2, 0.038, 1],
+  ];
+  const ISLETS = [[20, 58, 20, 11, 1.6, 0.032], [240, 72, 24, 12, 1.8, 0.027]];   // islitas: [x, y, ancho, alto, vaivén, velocidad]
+  const flatTop = x => x >= 10 && x <= 258;                          // donde se apoyan la torre, los balcones y el manantial
+  const mossTop = x => flatTop(x) ? 0 : x < 10 ? Math.round((10 - x) * (10 - x) / 14) : Math.max(-3, Math.round(-2.2 * Math.abs(Math.sin(x * 0.21)) - 0.6 * Math.sin(x * 0.53))) + (x > 286 ? Math.round((x - 286) * (x - 286) / 10) : 0);
   function island() {
     if (islandCv) return islandCv;
-    const w = ISW, h = ISH, cv = mkCanvas(w, h), c = cv.getContext('2d'), Y = y => y + IS_TOP;
-    const put = (x, y, col) => rect(c, x, Y(y), 1, 1, col);
-    const r = rng(73);
-    // roca en estratos: bandas onduladas, cada una partida en bloques por grietas casi verticales;
-    // luz de luna desde arriba a la izquierda, más oscura cuanto más abajo
-    const bands = []; { let y = 9, b = 0; while (y < 160) { const hb = 5 + hsh(b * 97 + 3) % 12; const cr = []; let x = 10 + hsh(b * 7) % 40; while (x < w) { cr.push({ x, sl: ((hsh(x + b * 5) % 13) - 6) / 10, f: 0.45 + (hsh(x * 3 + b) % 6) / 10 }); x += 28 + hsh(x * 3 + b * 11) % 46; } bands.push({ y, h: hb, j: (hsh(b * 31) % 5) - 2, jr: (hsh(b * 53) % 5) - 2, o: ((hsh(b * 7) % 3) - 1) * 0.3, cr }); y += hb; b++; } }
-    const bTop = (b, x) => bands[b].y + Math.round(2.5 * Math.sin(x * 0.035 + b * 1.7) + 1.2 * Math.sin(x * 0.11 + b * 2.3));
-    const bandAt = (x, y) => { for (let b = bands.length - 1; b >= 0; b--) if (y >= bTop(b, x)) return b; return -1; };
-    const inStrata = (x, y) => {
-      if (y < 0) return false;
-      const b = Math.max(0, bandAt(x, y)), B = bands[b];
-      if (y <= 149) { const yy = clamp(y, B.y, B.y + B.h), l = edgeAt(LEFT, Math.min(149, yy)) + B.j, rr = edgeAt(RIGHT, Math.min(149, yy)) + B.jr; if (x >= l && x <= rr) return true; }
-      for (const [sx, sy, sw, sl] of SPIKES) if (y >= sy && y < sy + sl) { const k = 1 - (y - sy) / sl; if (Math.abs(x - sx) <= sw / 2 * k) return true; }
-      return false;
-    };
-    const crackAt = (x, y, b) => { const B = bands[b], t0 = bTop(b, x); for (const q of B.cr) { const yy = y - t0; if (yy > B.h * q.f) continue; const cx = q.x + Math.round(yy * q.sl); if (x === cx) return 1; if (x === cx + 1) return 2; } return 0; };
-    const R = new Int8Array(w * h).fill(-1);          // tono de cada píxel de roca (−1 = aire)
-    for (let y = 0; y < h - IS_TOP; y++) for (let x = 0; x < w; x++) {
-      if (!inStrata(x, y)) continue;
-      const b = Math.max(0, bandAt(x, y)), B = bands[b], yc = Math.min(149, y), mid = (edgeAt(LEFT, yc) + edgeAt(RIGHT, yc)) / 2, hw = Math.max(12, (edgeAt(RIGHT, yc) - edgeAt(LEFT, yc)) / 2);
-      const u = clamp((x - mid) / hw, -1.2, 1.2);
-      const v = 5.9 - (y / 150) * 4.2 - u * 1.9 + 0.5 * Math.sin(x * 0.031 + y * 0.05) + 0.35 * Math.sin(x * 0.09 - y * 0.07 + 1) + B.o;
-      const f = clamp(v, 0, 6.999), i0 = Math.floor(f), thr = (BAYER[y & 3][x & 3] + 0.5) / 16;
-      R[y * w + x] = f - i0 > thr ? i0 + 1 : i0;
-    }
-    const RT = (x, y) => (x < 0 || x >= w || y < 0 || y >= h - IS_TOP) ? -1 : R[y * w + x];
-    for (let y = 0; y < h - IS_TOP; y++) for (let x = 0; x < w; x++) {
-      let k = RT(x, y); if (k < 0) continue;
-      const b = Math.max(0, bandAt(x, y)), bDn = bandAt(x, y + 1), bUp = bandAt(x, y - 1), cr = crackAt(x, y, b);
-      if (bDn !== b && RT(x, y + 1) >= 0) k = Math.max(0, k - 2);                       // junta entre estratos (sombra)
-      else if (bUp !== b && RT(x, y - 1) >= 0 && hsh(x >> 3) % 3) k = Math.min(7, k + 1);   // canto de arriba que coge la luz
-      else if (cr === 1) k = Math.max(0, k - 2);                                          // grieta
-      else if (cr === 2) k = Math.min(7, k + 1);                                          // su borde iluminado
-      const sb = soilBot(x); if (y < sb + 4) k = Math.max(0, k - (sb + 4 - y > 2 ? 2 : 1));
-      let col = ROCK8[k];
-      if (RT(x, y + 1) < 0 && y > 20) col = y > 60 ? '#d06a6a' : '#a8507a';               // luz de atardecer por debajo
-      else if (RT(x + 1, y) < 0 && y > 16) col = '#7a4272';
-      else if (RT(x - 1, y) < 0 && y > 14) col = ROCK8[Math.min(7, k + 2)];               // luz de luna en la orilla izquierda
+    const w = ISW, h = ISH, cv = mkCanvas(w, h), c = cv.getContext('2d'), RH = h - IS_TOP;
+    const put = (x, y, col) => rect(c, x, y + IS_TOP, 1, 1, col);
+    const dq = (v, x, y, n) => { const f = clamp(v, 0, n - 1.001), i0 = Math.floor(f); return f - i0 > (BAYER[y & 3][x & 3] + 0.5) / 16 ? i0 + 1 : i0; };
+    // de quién es cada píxel (el último peñasco de la lista va delante)
+    const own = new Int8Array(w * RH).fill(-1);
+    for (let y = 0; y < RH; y++) for (let x = 0; x < w; x++) for (let b = BLOCKS.length - 1; b >= 0; b--) if (inPoly(BLOCKS[b].p, x + 0.5, y + 0.5)) { own[y * w + x] = b; break; }
+    const O = (x, y) => (x < 0 || x >= w || y < 0 || y >= RH) ? -1 : own[y * w + x];
+    const lit = (b, x, y) => { const B = BLOCKS[b]; return !B.back && x < B.r + (y - B.top) * B.s; };
+    // grietas: caminos que bajan torcidos dentro de cada peñasco
+    const crack = new Uint8Array(w * RH);
+    BLOCKS.forEach((B, b) => {
+      if (B.back) return;
+      const n = 2 + hsh(b * 17) % 2;
+      for (let k = 0; k < n; k++) {
+        let x = Math.round(B.p[0][0] + 5 + hsh(b * 31 + k * 7) % Math.max(4, B.p[1][0] - B.p[0][0] - 10)), y = B.top + 8 + hsh(b * 13 + k) % 14;
+        const len = 7 + hsh(b * 5 + k * 3) % 14, lean = hsh(b + k) % 2 ? 1 : -1;
+        for (let i = 0; i < len; i++) { if (O(x, y) !== b) break; crack[y * w + x] = 1; y++; if (hsh(x * 7 + y * 3 + k) % 3 === 0) x += lean; }
+      }
+      // fracturas casi horizontales (estratos)
+      for (let k = 0; k < 2; k++) {
+        const fy = Math.round(B.top + (B.bot - B.top) * (0.3 + k * 0.3)) + hsh(b * 7 + k) % 4;
+        for (let x = B.p[0][0]; x < B.p[1][0]; x++) { const y = fy + Math.round(Math.sin(x * 0.2 + b) * 1.2 + (x - B.p[0][0]) * 0.06); if (O(x, y) === b && hsh(x * 3 + k + b) % 5) crack[y * w + x] = 2; }
+      }
+    });
+    // la roca
+    for (let y = 0; y < RH; y++) for (let x = 0; x < w; x++) {
+      const b = O(x, y); if (b < 0) continue;
+      const B = BLOCKS[b], t = (y - B.top) / Math.max(1, B.bot - B.top), L = lit(b, x, y);
+      let v = B.back ? 2.6 - (y / 70) * 1.4 : L ? 7.2 - t * 3.2 : 4.0 - t * 2.0;
+      v += 0.5 * Math.sin(x * 0.07 + y * 0.11 + b) + 0.3 * Math.sin(x * 0.19 - y * 0.05 + b * 2);
+      let k = dq(v, x, y, ROCKW.length);
+      if (L && !lit(b, x + 1, y) && O(x + 1, y) === b) k = Math.min(8, k + 1);                                      // arista que coge la luz
+      const lf = O(x - 1, y), lf2 = O(x - 2, y), rt = O(x + 1, y), dn = O(x, y + 1);
+      if ((lf >= 0 && lf > b) || (lf2 >= 0 && lf2 > b && lf !== b)) k = Math.max(0, k - 2);                          // sombra de un peñasco de delante
+      if ((rt >= 0 && rt > b) || (dn >= 0 && dn > b)) k = Math.min(k, 1);                                            // hendidura entre peñascos
+      if (crack[y * w + x]) k = Math.min(k, 1); else if ((x + 1 < w && crack[y * w + x + 1] === 1 && L) || (y + 1 < RH && crack[(y + 1) * w + x] === 2)) k = Math.min(8, k + 1);
+      if (y > 3 && hsh(x * 131 + y * 71) % 29 === 0) k = Math.max(0, k - 1);                                         // poros
+      if (y < 9) k = Math.max(0, k - (9 - y > 4 ? 2 : 1));                                                           // sombra bajo el musgo
+      let col = ROCKW[k];
+      if (dn < 0 && y > 12) col = L ? '#d0786a' : '#8a4a62';                                                         // luz de atardecer por debajo
+      else if (lf < 0 && y > 8) col = ROCKW[Math.min(8, k + 2)];                                                     // luz por la orilla izquierda
       put(x, y, col);
     }
-    // musgo en las facetas de arriba que miran a la luz
-    for (let y = 0; y < 60; y++) for (let x = 0; x < w; x++) { const k = RT(x, y); if (k < 4 || RT(x, y - 1) >= 0 && y > soilBot(x) + 1) continue; const hh = hsh((x >> 2) * 31 + (y >> 1) * 17); if (hh % 5 < 2) { put(x, y, hh % 2 ? '#3f7a44' : '#5e9a4c'); if (RT(x, y + 1) >= 0 && hsh(x * 3 + y) % 3 === 0) put(x, y + 1, '#2c5a38'); } }
-    // tierra con piedritas
-    for (let x = 0; x < w; x++) {
-      const gt = grassTop(x), sb = soilBot(x);
-      for (let y = gt + 5; y < sb; y++) {
-        if (RT(x, y) < 0 && y > 7) continue;
-        const k = y < gt + 7 ? 1 : y > sb - 2 ? 2 : (3 + ((x >> 1) + (y >> 1)) % 2 * (hsh(x + y * 5) % 3 ? 0 : 1));
-        put(x, y, SOIL[Math.min(5, k + (x < 40 ? 1 : 0))]);
-      }
+    // musgo en las caras: manchas arriba, tiras que bajan por las hendiduras y matas en los salientes
+    for (let y = 6; y < RH; y++) for (let x = 0; x < w; x++) {
+      const b = O(x, y); if (b < 0 || BLOCKS[b].back) continue;
+      const L = lit(b, x, y), cl = hsh((x >> 1) * 53 + (y >> 1) * 97 + b);
+      const seam = (O(x + 1, y) > b && O(x + 1, y) >= 0) || (O(x - 1, y) >= 0 && O(x - 1, y) !== b) || crack[y * w + x];
+      const pTop = Math.max(0, 0.75 - (y - 6) / 20), pSeam = y < 40 ? 0.55 : 0.25;
+      if ((cl % 100) / 100 < pTop * (L ? 0.9 : 0.5) || (seam && (cl % 100) / 100 < pSeam)) put(x, y, GRASS[L ? (cl % 3 ? 4 : 5) : (cl % 2 ? 2 : 3)]);
+      else if (O(x, y - 1) < 0 && y > 10 && cl % 3 === 0) put(x, y, GRASS[L ? 5 : 3]);                                // musgo en salientes
     }
-    for (let x = 6; x < w - 6; x += 5 + hsh(x * 3) % 6) { const y = 8 + hsh(x) % 4, pw = 2 + hsh(x * 5) % 2; for (let k = 0; k < pw; k++) { put(x + k, y, '#8a7a9a'); put(x + k, y + 1, '#5a4c6a'); } put(x, y, '#b6a8c6'); }
-    // raíces: bajan desde la tierra; las de las orillas cuelgan en el aire
-    for (let x = 4; x < w - 4; x += 13 + hsh(x * 11) % 14) {
-      let rx = x, len = 4 + hsh(x * 13) % 14; const edge = x < 40 || x > 260; if (edge) len += 8;
-      for (let y = soilBot(x) - 1; y < soilBot(x) + len; y++) {
-        if (hsh(rx * 3 + y * 7) % 4 === 0) rx += hsh(y + x) % 2 ? 1 : -1;
-        if (RT(rx, y) < 0 && !edge) break;
-        put(rx, y, y % 3 ? '#3a2216' : '#6a4228');
-        if (y < soilBot(x) + 3) put(rx + 1, y, '#2a180e');
-      }
-    }
-    // cristales que nacen de la roca (con su base metida en ella)
+    // cristales en las grietas
     const prism = (bx, by, ang, l, wd) => {
-      const dx = Math.cos(ang), dy = Math.sin(ang), qx = -dy, qy = dx, lit = qx * LIGHT[0] + qy * LIGHT[1] > 0 ? 1 : -1;
-      const R = Math.ceil(l + wd);
+      const dx = Math.cos(ang), dy = Math.sin(ang), qx = -dy, qy = dx, lt = qx * LIGHT[0] + qy * LIGHT[1] > 0 ? 1 : -1, R = Math.ceil(l + wd);
       for (let y = Math.floor(by - R); y <= by + R; y++) for (let x = Math.floor(bx - R); x <= bx + R; x++) {
         const px = x + 0.5 - bx, py = y + 0.5 - by, t = px * dx + py * dy, s = px * qx + py * qy;
         if (t < -1 || t > l + 1) continue;
-        const hw = (t < l * 0.62 ? wd / 2 : wd / 2 * (l - t) / (l * 0.38));
+        const hw = t < l * 0.62 ? wd / 2 : wd / 2 * (l - t) / (l * 0.38);
         if (Math.abs(s) <= hw && t >= 0 && t <= l) {
-          const side = Math.sign(s) * lit;
+          const side = Math.sign(s) * lt;
           let col = Math.abs(s) < 0.6 ? CRY[5] : side > 0 ? CRY[4] : CRY[2];
           if (Math.abs(s) > hw - 0.8) col = side > 0 ? CRY[3] : CRY[1];
-          if (t < 1.5) col = CRY[1];
-          if (t > l - 2) col = CRY[5];
+          if (t < 1.5) col = CRY[1]; if (t > l - 2) col = CRY[5];
           put(x, y, col);
         } else if (Math.abs(s) <= hw + 1 && t >= -1 && t <= l + 1) put(x, y, CRY[0]);
       }
     };
     for (const cl of ISL_CRYSTALS) for (const p of cl.slice().reverse()) prism(...p);
-    // enredaderas que cuelgan del borde del césped
-    for (const [vx, len, ph] of [[20, 26, 0], [52, 14, 1], [99, 30, 2], [131, 18, 3], [178, 34, 4], [214, 16, 5], [247, 28, 6], [276, 20, 7]]) {
-      let x = vx;
-      for (let y = 6; y < 6 + len; y++) {
-        x = vx + Math.round(Math.sin(y * 0.28 + ph) * 1.4);
-        put(x, y, GRASS[2]);
-        if (y % 3 === ph % 3 && y > 8) { const sd = (y >> 1) % 2 ? 1 : -1; put(x + sd, y, GRASS[4]); put(x + sd * 2, y, GRASS[5]); put(x + sd, y - 1, GRASS[5]); }
-      }
-      put(x, 6 + len, GRASS[4]); put(x + 1, 6 + len, GRASS[5]);
-    }
-    // el césped: borde que se curva en las puntas, filas con luz y hierba que cuelga
-    for (let x = 6; x < w - 6; x++) {
-      const gt = grassTop(x), lip = 1 + (hsh((x >> 1) * 7) % 4) + (hsh(x * 3) % 3 === 0 ? 1 : 0);
-      for (let y = gt; y < gt + 6 + lip; y++) {
-        const d = y - gt;
-        let k = d === 0 ? 6 : d === 1 ? 5 : d < 3 ? (((x + y) & 1) ? 5 : 4) : d < 4 ? 4 : d < 5 ? 3 : d < 6 ? 2 : 1;
-        if (d === 0 && hsh(x * 17) % 7 === 0) k = 7;
+    // el manto de musgo: matas redondas con luz, que se derraman más por las hendiduras
+    const seamsX = []; BLOCKS.forEach(B => { if (!B.back) seamsX.push(B.p[0][0], B.p[1][0]); });
+    const clumps = []; for (let x = 8; x < w - 6; x += 5 + hsh(x * 7) % 5) clumps.push(x);
+    for (let x = 6; x < w - 4; x++) {
+      const top = mossTop(x), nearSeam = seamsX.some(sx => Math.abs(sx - x) < 3);
+      let bot = 6 + Math.round(2 * Math.abs(Math.sin(x * 0.15)) + (hsh(x >> 2) % 3));
+      if (nearSeam) bot += 4 + hsh(x * 3) % 6;
+      if (x < 16 || x > 284) bot = Math.max(bot, top + 7);
+      let ck = 0; for (let k = 0; k < clumps.length; k++) if (clumps[k] <= x) ck = k;
+      const c0 = clumps[ck], c1 = clumps[ck + 1] || w, cx = (c0 + c1) / 2, half = Math.max(2, (c1 - c0) / 2), u = (x - cx) / half;
+      for (let y = top; y < bot; y++) {
+        if (y >= 3 && O(x, y) < 0 && O(x - 1, y) < 0 && O(x + 1, y) < 0 && y > top + 4) continue;   // por fuera de la roca solo cuelga un poco
+        const wv = (y - top) / Math.max(1, bot - top);
+        let k = dq(6.6 - wv * 4.6 - u * 0.9, x, y, GRASS.length);
+        if (Math.abs(x - c0) < 0.5 && y > top + 1) k = Math.max(0, k - 2);                              // separación entre matas
+        if (y === top && hsh(x * 17) % 6 === 0) k = 7;
         put(x, y, GRASS[k]);
       }
+      // flecos de hierba que cuelgan
+      const fr = hsh(x * 29) % 4; for (let y = bot; y < bot + fr; y++) put(x, y, GRASS[y === bot + fr - 1 ? 1 : 2]);
     }
-    // matas de hierba y florecitas por encima (lejos de la torre)
-    for (let x = 8; x < w - 8; x += 4 + hsh(x * 19) % 6) {
-      if (x > 70 && x < 230) continue;
-      const gt = grassTop(x);
-      for (let k = 0; k < 3; k++) { const hgt = 2 + hsh(x * 7 + k) % 3; for (let y = 1; y <= hgt; y++) put(x + k - 1 + (y > 2 ? (k - 1) : 0), gt - y, y === hgt ? GRASS[7] : GRASS[5]); }
-      if (hsh(x * 23) % 3 === 0) { const fc = ['#ff8ab0', '#ffffff', '#9ad0ff', '#ffd34a'][hsh(x) % 4], fx = x + 2, fy = gt - 4; put(fx, fy - 1, fc); put(fx - 1, fy, fc); put(fx + 1, fy, fc); put(fx, fy + 1, fc); put(fx, fy, '#ffd34a'); put(fx, fy + 2, GRASS[3]); put(fx, fy + 3, GRASS[3]); }
+    // enredaderas: bajan por la roca y siguen colgando en el aire
+    for (const [vx, len, ph] of [[18, 34, 0], [47, 22, 1], [63, 40, 2], [97, 52, 3], [118, 30, 4], [141, 44, 5], [177, 58, 6], [196, 36, 7], [219, 46, 8], [247, 38, 9], [270, 30, 10], [288, 24, 11]]) {
+      let x = vx; const y0 = 7 + hsh(vx) % 4;
+      for (let y = y0; y < y0 + len; y++) {
+        x = vx + Math.round(Math.sin(y * 0.24 + ph) * 1.5);
+        put(x, y, GRASS[2]);
+        if ((y + ph) % 3 === 0 && y > y0 + 1) { const sd = ((y >> 1) + ph) % 2 ? 1 : -1; put(x + sd, y, GRASS[4]); put(x + sd * 2, y, GRASS[5]); put(x + sd, y - 1, GRASS[5]); }
+      }
+      put(x, y0 + len, GRASS[4]); put(x + 1, y0 + len, GRASS[5]); put(x, y0 + len + 1, GRASS[3]);
+    }
+    // matas y florecitas encima (fuera de donde se paran la torre y los balcones)
+    for (let x = 3; x < w - 3; x += 3 + hsh(x * 19) % 4) {
+      if (x > 34 && x < 258) continue;
+      const top = mossTop(x);
+      for (let k = 0; k < 3; k++) { const hgt = 2 + hsh(x * 7 + k) % 3; for (let y = 1; y <= hgt; y++) put(x + k - 1 + (y > 2 ? (k - 1) : 0), top - y, y === hgt ? GRASS[7] : GRASS[5]); }
+      if (hsh(x * 23) % 3 === 0) { const fc = ['#ff8ab0', '#ffffff', '#9ad0ff', '#ffd34a'][hsh(x) % 4], fx = x + 1, fy = top - 4; put(fx, fy - 1, fc); put(fx - 1, fy, fc); put(fx + 1, fy, fc); put(fx, fy + 1, fc); put(fx, fy, '#ffd34a'); put(fx, fy + 2, GRASS[3]); }
     }
     // el manantial: un charquito arriba a la izquierda que alimenta la cascada
-    for (let x = 11; x < 30; x++) { const gt = grassTop(x); put(x, gt, x < 13 ? '#9ae0ff' : '#5ab8e8'); put(x, gt + 1, '#2f7ec0'); if (x % 5 === 2) put(x, gt, '#e8faff'); }
-    for (const [x, hgt] of [[30, 6], [32, 4], [10, 0]]) for (let y = 1; y <= hgt; y++) put(x, -y, y === hgt ? '#c8a860' : GRASS[4]);
+    for (let x = 11; x < 30; x++) { put(x, 0, x < 13 ? '#9ae0ff' : '#5ab8e8'); put(x, 1, '#2f7ec0'); if (x % 5 === 2) put(x, 0, '#e8faff'); }
+    for (const [x, hgt] of [[30, 6], [32, 4], [34, 5]]) for (let y = 1; y <= hgt; y++) put(x, -y, y === hgt ? '#c8a860' : GRASS[4]);
     islandCv = outlined(cv);
     return islandCv;
   }
-  // cascada que cae del manantial por la orilla izquierda (animada) y una rocota flotando a su lado
-  let chunkCv = null;
-  function rockChunk() {
-    if (chunkCv) return chunkCv;
-    const w = 18, h = 14, cv = mkCanvas(w, h), c = cv.getContext('2d');
-    const poly = [[1, 3], [5, 1], [12, 1], [17, 4], [15, 8], [11, 12], [7, 13], [4, 9]];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (!inPoly(poly, x + 0.5, y + 0.5)) continue;
-      const facet = x + y * 0.7 < 10 ? 6 : x - y > 6 ? 3 : y > 8 ? 2 : 4;
-      rect(c, x, y, 1, 1, ROCK8[facet]);
+  // un pedazo de roca suelto (facetas con luz, borde de atardecer y a veces musgo encima)
+  const bitCache = {};
+  function rockBit(w, h, seed, moss) {
+    const key = w + ':' + h + ':' + seed + ':' + moss; if (bitCache[key]) return bitCache[key];
+    const cv = mkCanvas(w + 2, h + 2), c = cv.getContext('2d'), cx = 1 + w / 2, cy = 1 + h / 2, pts = [];
+    for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + k / 6 * Math.PI * 2 + ((hsh(seed * 7 + k) % 100) / 100 - 0.5) * 0.7, rr = 0.8 + (hsh(seed * 13 + k) % 100) / 500, s = Math.sin(a); pts.push([cx + Math.cos(a) * w / 2 * rr, cy + s * h / 2 * rr * (s < 0 ? 0.8 : 1.15)]); }
+    const IN = (x, y) => inPoly(pts, x + 0.5, y + 0.5);
+    for (let y = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++) {
+      if (!IN(x, y)) continue;
+      const L = (x - cx) * 0.8 + (y - cy) * 0.5 < 0;
+      let col = ROCKW[L ? (y < cy ? 7 : 6) : (y < cy ? 4 : 3)];
+      if (!IN(x, y + 1)) col = L ? '#d0786a' : '#8a4a62';
+      else if (!IN(x, y - 1)) col = moss ? GRASS[L ? 5 : 3] : ROCKW[L ? 8 : 5];
+      else if (moss && !IN(x, y - 2) && hsh(x * 5 + seed) % 2) col = GRASS[L ? 4 : 2];
+      rect(c, x, y, 1, 1, col);
     }
-    for (let x = 4; x < 14; x++) rect(c, x, 2 + (x > 11 ? 1 : 0), 1, 1, x % 3 ? '#a8507a' : ROCK8[2]);
-    for (let x = 2; x < 16; x++) { rect(c, x, 1, 1, 1, x < 13 ? GRASS[5] : GRASS[3]); if (x < 15) rect(c, x, 2, 1, 1, GRASS[3]); }
-    rect(c, 5, 0, 1, 1, GRASS[7]); rect(c, 9, 0, 1, 1, GRASS[6]); rect(c, 12, 0, 1, 1, GRASS[6]);
-    rect(c, 8, 12, 1, 1, '#d06a6a'); rect(c, 9, 11, 1, 1, '#d06a6a'); rect(c, 12, 10, 1, 1, '#a8507a');
-    return (chunkCv = outlined(cv));
+    return (bitCache[key] = outlined(cv));
   }
+  // islita: un manto de musgo con su roca colgando y una enredadera
+  function islet(w, h, seed) {
+    const key = 'i' + w + ':' + h + ':' + seed; if (bitCache[key]) return bitCache[key];
+    const cv = mkCanvas(w + 2, h + 8), c = cv.getContext('2d'), Y = 4;
+    const poly = [[1, Y + 2], [w + 1, Y + 2], [w - 1, Y + 5], [w * 0.72, Y + h * 0.7], [w * 0.55, Y + h], [w * 0.4, Y + h * 0.78], [w * 0.22, Y + h * 0.62], [3, Y + 5]];
+    for (let y = 0; y < h + 8; y++) for (let x = 0; x < w + 2; x++) {
+      if (!inPoly(poly, x + 0.5, y + 0.5)) continue;
+      const L = x < w * 0.5 + (y - Y) * 0.15, t = (y - Y) / h;
+      let col = ROCKW[clamp(Math.round((L ? 7 : 4) - t * 2.5), 1, 8)];
+      if (!inPoly(poly, x + 0.5, y + 1.5)) col = L ? '#d0786a' : '#8a4a62';
+      rect(c, x, y, 1, 1, col);
+    }
+    for (let x = 1; x < w + 1; x++) { const bot = Y + 3 + hsh(x * 3 + seed) % 3; for (let y = Y; y < bot; y++) rect(c, x, y, 1, 1, GRASS[y === Y ? 6 : y === bot - 1 ? 2 : 4]); }
+    for (let x = 2; x < w; x += 3 + hsh(x + seed) % 3) { const hgt = 1 + hsh(x * 7 + seed) % 3; for (let y = 1; y <= hgt; y++) rect(c, x, Y - y, 1, 1, y === hgt ? GRASS[7] : GRASS[5]); }
+    const fx = Math.round(w * 0.6); rect(c, fx, Y - 3, 1, 1, '#ff8ab0'); rect(c, fx - 1, Y - 2, 1, 1, '#ff8ab0'); rect(c, fx + 1, Y - 2, 1, 1, '#ff8ab0'); rect(c, fx, Y - 2, 1, 1, '#ffd34a');
+    for (let y = Y + 3; y < Y + h + 2; y++) rect(c, Math.round(w * 0.3 + Math.sin(y * 0.4) * 1.2), y, 1, 1, y % 3 ? GRASS[2] : GRASS[4]);
+    return (bitCache[key] = outlined(cv));
+  }
+  function drawDebris(c, T0) {
+    const y0 = ISY + IS_TOP;
+    DEBRIS.forEach(([x, y, w, h, amp, sp, moss], n) => c.drawImage(rockBit(w, h, n + 3, moss), x - 1, y0 + y - 1 + Math.round(Math.sin(T0 * sp + n * 1.9) * amp)));
+    ISLETS.forEach(([x, y, w, h, amp, sp], n) => c.drawImage(islet(w, h, n + 11), x - 1, y0 + y - 5 + Math.round(Math.sin(T0 * sp + n * 2.4) * amp)));
+  }
+  // cascada que cae del manantial por la orilla izquierda (animada)
   function waterfall(c, T0) {
     const x0 = 7, y0 = ISY + IS_TOP;                 // borde izquierdo del chorro · y del mundo del césped
     // el agua se asoma por la orilla
@@ -590,9 +630,6 @@ const Torre = (() => {
     }
     // gotitas que salpican
     for (let i = 0; i < 7; i++) { const t = (T0 * 0.7 + i * 19) % 40, sx = x0 + 3 + (i % 2 ? 1 : -1) * (2 + t * 0.12 * (1 + i % 3)), sy = y0 + 2 + t * 0.6 + t * t * 0.01; rect(c, Math.round(sx), Math.round(sy), 1, 1, '#e8faff', 0.8 * (1 - t / 40)); }
-    // la rocota que flota junto a la cascada
-    const bob = Math.round(Math.sin(T0 * 0.035) * 1.5);
-    c.drawImage(rockChunk(), 22, y0 + 58 + bob);
   }
   // matas de hierba delante del pie de la torre
   let tuftCv = null;
@@ -787,6 +824,7 @@ const Torre = (() => {
     // la isla y la torre
     c.drawImage(island(), TX - ISW / 2, ISY);
     crystalGlow(c, T0);
+    drawDebris(c, T0);
     waterfall(c, T0);
     for (let i = 1; i <= 7; i++) {
       const st = floorState(i), F = FLOORS[i], spr = floorSprite(i, st, F.kind), y = base(i) - FH;
@@ -828,7 +866,7 @@ const Torre = (() => {
     else drawFig(c, me, mx, standY(fl), 1, P === 'clear' ? 'win' : P === 'lost' ? 'lose' : 'ground', P === 'clear' || P === 'lost' ? T.pt : T0, P === 'lost');
     for (const d of T.dust) rect(c, Math.round(d.x) - 1, Math.round(d.y) - 1, 3, 3, '#e8dcc8', 1 - d.t / 26);
     // nubes de abajo (mar de nubes bajo la isla)
-    c.drawImage(cl, -((cxo * 3) % (W * 2)), 70); c.drawImage(cl, W * 2 - ((cxo * 3) % (W * 2)), 70);
+    c.drawImage(cl, -((cxo * 3) % (W * 2)), 78); c.drawImage(cl, W * 2 - ((cxo * 3) % (W * 2)), 78);
     c.restore();
     if (P === 'done') fireworks(c, T.pt);
     // el panel de la derecha
@@ -953,5 +991,5 @@ const Torre = (() => {
   function wrap(str, n) { const out = []; let cur = ''; for (const w of str.split(' ')) { if ((cur + ' ' + w).trim().length > n) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) out.push(cur); return out; }
 
   return { begin, step, render, renderText, fightOver, abort, song, get active() { return !!T; }, get state() { return T; },
-    _test: { art: () => ({ island, balcony, gargoyle, rockChunk }), tally, lose, setPhase, startFloor, claudeOver, fightCfg, set floor(n) { T.floor = n; T.reached = n; rollFoes(); } } };
+    _test: { art: () => ({ island, balcony, gargoyle, rockBit, islet }), tally, lose, setPhase, startFloor, claudeOver, fightCfg, set floor(n) { T.floor = n; T.reached = n; rollFoes(); } } };
 })();
