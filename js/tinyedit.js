@@ -77,7 +77,10 @@ const TinyEdit = (() => {
   let lockT = 0;
   function lockMsg(L) {
     const el = $('tinyLockMsg');
-    el.querySelector('small').textContent = L.map(x => '🔒 ' + x.def.name + ' · logro «' + Logros.nameOf(x.def.reward) + '»').join('   ');
+    // una línea por logro, con sus piezas (así se lee de un vistazo aunque sean muchas)
+    const by = {}; for (const x of L) (by[x.def.reward] = by[x.def.reward] || []).push(x.def.name);
+    const sm = el.querySelector('small'); sm.innerHTML = '';
+    for (const id in by) { const d = document.createElement('div'); d.innerHTML = '🔒 <em></em> '; d.querySelector('em').textContent = Logros.nameOf(id); d.append(by[id].join(' · ')); sm.appendChild(d); }
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     Sfx.brk && Sfx.brk();
     clearTimeout(lockT); lockT = setTimeout(() => el.classList.remove('on'), 4200);
