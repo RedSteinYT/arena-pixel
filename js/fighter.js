@@ -252,7 +252,7 @@ class Fighter {
         const B = this.ch.burla;
         if (B.frame) B.frame(this, this.t, g);
         if (!this.grounded) this.setSt('air');                    // (se le fue el suelo: una plataforma que se mueve)
-        else if (this.t >= B.dur) this.setSt('ground');
+        else if (this.t >= B.dur) { this.burlasOk = (this.burlasOk || 0) + 1; this.setSt('ground'); }   // burla completa (para el logro «Mírame bien»)
         break;
       }
       case 'portal': case 'gone': this.t++; return;              // apareciendo por el portal / fuera de escena

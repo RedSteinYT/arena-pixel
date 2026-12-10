@@ -85,7 +85,7 @@ const Logros = (() => {
     // ---------------- BRONCE ----------------
     { id: 'arena', t: 0, g: 'espada', name: '¡A la arena!', desc: 'Termina tu primera pelea.' },
     { id: 'ko', t: 0, g: 'ko', name: 'Primer KO', desc: 'Saca a un rival de la arena.' },
-    { id: 'mirame', t: 0, g: 'lengua', name: 'Mírame bien', desc: 'Haz tu burla después de un KO, antes de que el rival reaparezca.' },
+    { id: 'mirame', t: 0, g: 'lengua', name: 'Mírame bien', desc: 'Completa una burla sin que te la interrumpan con un golpe.' },
     { id: 'graduado', t: 0, g: 'birrete', name: 'Graduado', desc: 'Completa las 6 lecciones del Tutorial.', goal: s => [cnt(s.lessons, LESSON_IDS()), LESSON_IDS().length || 6] },
     { id: 'saco', t: 0, g: 'puno', name: 'Saco de boxeo', desc: 'Haz un combo de 10 golpes en Práctica.', goal: s => [Math.min(10, s.bestPrac || 0), 10] },
     { id: 'turista', t: 0, g: 'pin', name: 'Turista', desc: 'Pelea en las 4 arenas de batalla.', goal: s => [cnt(s.stages, STAGES()), STAGES().length] },
@@ -189,11 +189,11 @@ const Logros = (() => {
   function frame(g) {
     if (!g || g === demo || !g.fighters) return;
     if (!W || W.g !== g) W = { g, kos: g.fighters.map(f => f.kos || 0), falls: g.fighters.map(f => f.falls || 0), hitT: g.fighters.map(f => f.lastHitT),
-      cb: g.fighters.map(() => false), gotN: g.fighters.map(f => f.gotN || 0), duo: false, evPh: null, myKo: -1e9, ended: false };
+      cb: g.fighters.map(() => false), gotN: g.fighters.map(f => f.gotN || 0), burlas: g.fighters.map(f => f.burlasOk || 0), duo: false, evPh: null, ended: false };
     const F = g.fighters, me = F.filter(isMine);
     if (!me.length) return;
     F.forEach((f, i) => {
-      if ((f.kos || 0) > W.kos[i]) { W.kos[i] = f.kos; if (isMine(f) && !g.cfg.tutorial) { unlock('ko'); W.myKo = g.frame; } }
+      if ((f.kos || 0) > W.kos[i]) { W.kos[i] = f.kos; if (isMine(f) && !g.cfg.tutorial) { unlock('ko'); } }
       // ¿el último golpe que recibió fue un Comeback de Rubí de uno de los míos?
       if (f.lastHitT !== W.hitT[i]) { W.hitT[i] = f.lastHitT; const a = f.lastHitBy; W.cb[i] = !!(a && a !== f && isMine(a) && a.moveName === 'rubyCb'); }
       if ((f.falls || 0) > W.falls[i]) {
@@ -204,8 +204,8 @@ const Logros = (() => {
       // objetos (recoger un arma o un lanzable, tocar un poder)
       if ((f.gotN || 0) !== W.gotN[i]) { W.gotN[i] = f.gotN || 0; if (isMine(f) && f.gotItem && !g.cfg.tutorial) { mark('items', f.gotItem); checkGoals(); } }
     });
-    // burla después de un KO, antes de que el rival vuelva
-    if (g.frame - W.myKo < 420 && me.some(m => m.st === 'burla') && F.some(f => !isMine(f) && !f.out && (f.st === 'dead' || f.st === 'respawn'))) unlock('mirame');
+    // una burla completa, sin que te la corten con un golpe
+    F.forEach((f, i) => { if ((f.burlasOk || 0) > W.burlas[i]) { W.burlas[i] = f.burlasOk; if (isMine(f) && !g.cfg.tutorial) unlock('mirame'); } });
     // Ultimate Ruby que acierta / ¡¡¡DUPLA!!!
     const d = g.duo;
     if (!!d !== W.duo) {
