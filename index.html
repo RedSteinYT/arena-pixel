@@ -875,6 +875,9 @@
   /* editor de TinyME: piezas de premio y piezas con candado */
   #tinyScr .ttile.premio { box-shadow: inset 0 0 0 2px #ffd34a; background: linear-gradient(180deg, #5a3a18, #2a1a3a); }
   #tinyScr .ttile.premio::after { content: '★'; position: absolute; top: .2em; right: .3em; color: #ffd34a; font-size: .8em; text-shadow: .1em .1em 0 #07061a; }
+  /* las de los códigos secretos: rosa de regalo, con su cajita */
+  #tinyScr .ttile.premio.codigo { box-shadow: inset 0 0 0 2px #ff7ac8; background: linear-gradient(180deg, #5a1e4a, #2a1a3a); }
+  #tinyScr .ttile.premio.codigo::after { content: ''; width: 1.1em; height: 1.1em; top: .3em; right: .3em; background: var(--ico-regalo) center / 100% 100% no-repeat; image-rendering: pixelated; }
   #tinyScr .ttile.locked .tcv canvas { filter: grayscale(1) brightness(.35) contrast(1.4); }
   #tinyScr .ttile.locked::before { content: ''; position: absolute; z-index: 3; left: 50%; top: 45%; transform: translate(-50%, -50%); width: 3.6em; height: 3.6em; background: var(--ico-candado) center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(.08em .08em 0 #07061a); }
   #tinyScr .ttile.locked small { color: #a89ad0; }
@@ -931,6 +934,35 @@
   .nkField #nkText { font-size: 1.4em; color: var(--gold); text-shadow: .12em .12em 0 #9c1f3c; white-space: pre; }
   .nkCaret { display: inline-block; width: .7em; height: 1.3em; margin-left: .15em; background: #fff; animation: blink 1s steps(1) infinite; }
   .nkField small { position: absolute; right: .9em; color: #9fd8ff; font-size: .7em; }
+  #nkMsg { margin: -.4em 0 0; min-height: 1em; font-size: .75em; color: #8affb0; text-align: center; }
+  #nkMsg.bad { color: #ff8a9a; }
+  .nkField.shake { animation: nkShake .35s steps(6); }
+  @keyframes nkShake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-.4em); } 40%, 80% { transform: translateX(.4em); } }
+  /* botón de los códigos secretos (junto al volumen, solo en la portada) */
+  .icoGift { display: block; width: 1.6em; height: 1.6em; background: var(--ico-regalo) center / 100% 100% no-repeat; image-rendering: pixelated; }
+  #bCode:hover .icoGift, #bCode.focus .icoGift { animation: giftHop .5s steps(2) infinite; }
+  @keyframes giftHop { 50% { transform: translateY(-.15em) rotate(-6deg); } }
+  body:not([data-scr=title]) #volDock .codeItem { display: none; }
+  #volDock .codeItem .volPop small { margin: 0; white-space: nowrap; color: #ffb0e0; }
+  /* ventana del código canjeado */
+  .cwPanel { position: relative; display: flex; flex-direction: column; align-items: center; gap: .8em; padding: 1.6em 2.2em 1.5em; font-size: clamp(7px, 1cqw, 15px); max-width: 82%;
+    background: linear-gradient(180deg, #3a1a52, #1a1238); border: .25em solid #ff7ac8; box-shadow: 0 0 0 .25em #07061a, 0 0 2.5em rgba(255,122,200,.45); overflow: hidden; animation: cwPop .45s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes cwPop { from { transform: scale(.6); opacity: 0; } }
+  #cwFx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+  .cwPanel > :not(canvas) { position: relative; }
+  .cwKind { margin: 0; font-size: .8em; color: #ffb0e0; letter-spacing: .15em; }
+  #cwName { margin: 0; font-size: 1.9em; color: var(--gold); text-shadow: .1em .1em 0 #b8388a, .2em .2em 0 #07061a; letter-spacing: .08em; }
+  #cwList { display: flex; flex-wrap: wrap; justify-content: center; gap: .7em; max-width: 33em; }   /* 4 arriba, 3 abajo */
+  .cwItem { display: flex; flex-direction: column; align-items: center; gap: .3em; width: 7.5em; padding: .5em .3em .6em; background: rgba(7,6,26,.55); box-shadow: inset 0 0 0 .15em #ff7ac8; opacity: 0; animation: cwIn .35s ease-out forwards; }
+  .cwItem.set { box-shadow: inset 0 0 0 .15em var(--gold); }
+  .cwItem canvas { width: 5em; height: 5.75em; image-rendering: pixelated; }
+  .cwItem b { font-size: .65em; line-height: 1.5; color: #fff; text-align: center; font-weight: normal; }
+  .cwItem small { font-size: .55em; color: #ffb0e0; }
+  .cwItem.set small { color: var(--gold); }
+  @keyframes cwIn { from { opacity: 0; transform: translateY(1em) scale(.7); } to { opacity: 1; transform: none; } }
+  .cwNote { margin: 0; font-size: .7em; color: #9fd8ff; }
+  .cwBtns { display: flex; gap: 1em; }
+  #title .cwBtns button { margin: 0; font-size: 1em; }
   #nkKeys { display: flex; flex-direction: column; align-items: center; gap: .45em; }
   #nkKeys > div { display: flex; gap: .45em; }
   #title #nkKeys button { width: 2.6em; height: 2.4em; padding: 0; margin: 0; font-size: 1em; clip-path: none; background: #2b2460; box-shadow: inset 0 -.2em 0 #120d24; }
@@ -1031,8 +1063,20 @@
       <div class="nkPanel">
         <h3>TU NOMBRE</h3>
         <div class="nkField"><span id="nkText"></span><i class="nkCaret"></i><small id="nkLen">0 / 12</small></div>
+        <p id="nkMsg"></p>
         <div id="nkKeys"></div>
         <p id="nkHint"></p>
+      </div>
+    </div>
+    <!-- ¡código canjeado! (js/codigos.js) -->
+    <div id="codeWin" class="padModal" role="dialog" aria-label="Código canjeado">
+      <div class="cwPanel">
+        <canvas id="cwFx" width="240" height="135"></canvas>
+        <p class="cwKind">¡CÓDIGO CANJEADO!</p>
+        <h3 id="cwName"></h3>
+        <div id="cwList"></div>
+        <p class="cwNote">Ya los tienes en el editor de tu TinyME.</p>
+        <div class="cwBtns"><button id="cwTiny" class="go" data-r="cwOk" data-l="-" data-u="-" data-d="-">¡PROBÁRMELOS!</button><button id="cwOk" data-l="cwTiny" data-r="-" data-u="-" data-d="-">GENIAL</button></div>
       </div>
     </div>
     <div id="titleHints">
@@ -1287,6 +1331,7 @@
 <script src="js/characters/tinyme_sueltas_2.js"></script>
 <script src="js/tinypets.js"></script>
 <script src="js/characters/tinyme_premios.js"></script>
+<script src="js/characters/tinyme_codigos.js"></script>
 <script src="js/characters/tinyme_pillo.js"></script>
 <script src="js/characters/tinyme_luchador.js"></script>
 <script src="js/characters/tinyme_pintor.js"></script>
@@ -1321,5 +1366,6 @@
 <script src="js/menu.js"></script>
 <script src="js/logros.js"></script>
 <script src="js/sonido.js"></script>
+<script src="js/codigos.js"></script>
 </body>
 </html>

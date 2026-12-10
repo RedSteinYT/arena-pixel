@@ -161,7 +161,8 @@ const Logros = (() => {
     return out;
   }
   function setOf(id) { return TINY_SETS.find(s => s.reward === id) || null; }
-  const itemLocked = (slot, id) => { const d = TINY_ITEMS[slot] && TINY_ITEMS[slot][id]; return !!(d && d.reward && !has(d.reward)); };
+  // (también las de los códigos secretos: js/characters/tinyme_codigos.js; esas no tienen nada que ver con los logros)
+  const itemLocked = (slot, id) => { const d = TINY_ITEMS[slot] && TINY_ITEMS[slot][id]; return !!(d && ((d.reward && !has(d.reward)) || (d.code && !Codigos.has(d.code)))); };
   // piezas bloqueadas de un disfraz: [{ slot, def }]
   function lockedIn(o) {
     const L = []; if (!o) return L;
@@ -299,7 +300,7 @@ const Logros = (() => {
     D.st.lessons = {}; for (const id of LESSON_IDS()) if (tut[id]) D.st.lessons[id] = 1;
     // tu TinyME
     const o = TinyMine.outfit();
-    if (o && o.filter(x => x && x[0]).length >= 5) unlock('estilo');
+    if (o && o.filter((x, i) => x && x[0] && !(TINY_ITEMS[TINY_SLOTS[i]][x[0]] || {}).code).length >= 5) unlock('estilo');   // (las piezas de códigos no cuentan)
     // récord de la torre
     let r = null; try { r = JSON.parse(localStorage.getItem('arenaPixel.torre')); } catch (e) {}
     if (r && r.floor) torreFloor(r.floor);

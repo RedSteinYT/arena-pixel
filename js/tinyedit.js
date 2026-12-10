@@ -78,9 +78,9 @@ const TinyEdit = (() => {
   function lockMsg(L) {
     const el = $('tinyLockMsg');
     // una línea por logro, con sus piezas (así se lee de un vistazo aunque sean muchas)
-    const by = {}; for (const x of L) (by[x.def.reward] = by[x.def.reward] || []).push(x.def.name);
+    const by = {}; for (const x of L) { const k = x.def.reward ? Logros.nameOf(x.def.reward) : 'Código secreto'; (by[k] = by[k] || []).push(x.def.name); }
     const sm = el.querySelector('small'); sm.innerHTML = '';
-    for (const id in by) { const d = document.createElement('div'); d.innerHTML = '<i class="icoLock"></i><em></em> '; d.querySelector('em').textContent = Logros.nameOf(id); d.append(by[id].join(' · ')); sm.appendChild(d); }
+    for (const k in by) { const d = document.createElement('div'); d.innerHTML = '<i class="icoLock"></i><em></em> '; d.querySelector('em').textContent = k; d.append(by[k].join(' · ')); sm.appendChild(d); }
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     Sfx.brk && Sfx.brk();
     clearTimeout(lockT); lockT = setTimeout(() => el.classList.remove('on'), 4200);
@@ -113,10 +113,16 @@ const TinyEdit = (() => {
     }
     return true;
   }
-  function tile(attrs, cv, name, sel, rew) {
-    const lock = rew && !Logros.has(rew), cls = (sel ? ' sel' : '') + (rew ? ' premio' : '') + (lock ? ' locked' : '');
-    const tip = lock ? name + ' · se desbloquea con el logro «' + Logros.nameOf(rew) + '»' : name;
-    return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${rew}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '<i class="icoLock"></i>' : ''}${name}</small></button>`;
+  // ¿bloqueada? → el aviso (de un logro o de un código secreto)
+  function lockOf(src) {
+    if (src && src.reward && !Logros.has(src.reward)) return 'Se desbloquea con el logro «' + Logros.nameOf(src.reward) + '»';
+    if (src && src.code && !Codigos.has(src.code)) return 'Se desbloquea con un código secreto';
+    return null;
+  }
+  function tile(attrs, cv, name, sel, src) {
+    const lock = lockOf(src), cls = (sel ? ' sel' : '') + (src && (src.reward || src.code) ? ' premio' : '') + (src && src.code ? ' codigo' : '') + (lock ? ' locked' : '');
+    const tip = lock ? name + ' · ' + lock.charAt(0).toLowerCase() + lock.slice(1) : name;
+    return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${lock}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '<i class="icoLock"></i>' : ''}${name}</small></button>`;
   }
   const cvReg = {};
   function renderGrid() {
@@ -124,7 +130,7 @@ const TinyEdit = (() => {
     g.dataset.tab = tab;                                              // (el candado se pone sobre la parte del cuerpo de esa pestaña)
     const reg = (cv) => { const k = 'c' + (n++); cvReg[k] = cv; return k; };
     if (tab === 'sets') {
-      TINY_SETS.forEach((set, i) => { html += tile(`data-set="${i}"`, reg(thumb('set:' + i, tinyApplySet(TINY_EMPTY(), set))), set.name, setEquals(set), set.reward); });
+      TINY_SETS.forEach((set, i) => { html += tile(`data-set="${i}"`, reg(thumb('set:' + i, tinyApplySet(TINY_EMPTY(), set))), set.name, setEquals(set), set); });
     } else {
       const si = TINY_SLOTS.indexOf(tab), cur = o[si];
       const ids = TINY_ITEM_ORDER[tab];
@@ -134,7 +140,7 @@ const TinyEdit = (() => {
         const head = tab === 'head' || tab === 'face';
         for (const id of ids) {
           const def = TINY_ITEMS[tab][id], v = cur[0] === id ? cur[1] : 0;
-          html += tile(`data-id="${id}"`, reg(thumb(tab + ':' + id + ':' + v, outfitWith(tab, id, v), head)), def.name, cur[0] === id, def.reward);
+          html += tile(`data-id="${id}"`, reg(thumb(tab + ':' + id + ':' + v, outfitWith(tab, id, v), head)), def.name, cur[0] === id, def);
         }
       }
     }
@@ -145,7 +151,7 @@ const TinyEdit = (() => {
   }
   function copyCv(cv) { const c2 = mkCanvas(cv.width, cv.height); c2.getContext('2d').drawImage(cv, 0, 0); return c2; }
   function pick(b) {
-    if (b.dataset.lock) { toastTiny('Se desbloquea con el logro «' + Logros.nameOf(b.dataset.lock) + '»', true); Sfx.brk && Sfx.brk(); return; }
+    if (b.dataset.lock) { toastTiny(b.dataset.lock, true); Sfx.brk && Sfx.brk(); return; }
     if (b.dataset.set !== undefined) {
       o = tinyApplySet(o, TINY_SETS[+b.dataset.set]);
       TINY_SLOTS.forEach((s, i) => { if (o[i][0] && Logros.itemLocked(s, o[i][0])) o[i] = [0, 0]; });   // (lo que aún no tienes de un conjunto, no se pone)
@@ -307,7 +313,11 @@ const TinyEdit = (() => {
       : pose === 'win' ? { st: 'win', animT: frame } : { st: 'ground', animT: frame };
     drawSelectScene(c, SHOP, frame, W, H, gy, () => {
       const pt = tinyPetOf(o);                                     // la mascota sigue al TinyME (detrás)
-      if (pt) tinyDrawPet(c, pt.def, pt.C, Math.round(W / 2 - 17), pt.def.fly ? gy - 30 + Math.round(Math.sin(frame * 0.08) * 3) : gy, 1, frame, pose === 'run');
+      if (pt && pose === 'win' && pt.def.burlaLoop) {                 // con ¡TA-DÁ!, la que despega en círculo (Cohetín) lo hace aquí también
+        const k = frame % 90, a = k * 0.16 - Math.PI / 2;
+        tinyDrawPet(c, pt.def, pt.C, Math.round(W / 2 + Math.cos(a) * 20), Math.round(gy - 30 + Math.sin(a) * 12), Math.sin(a) > 0 ? -1 : 1, frame, false,
+          { cf: { x: Math.round(W / 2), y: gy - 42, t: k, seed: 0 } });
+      } else if (pt) tinyDrawPet(c, pt.def, pt.C, Math.round(W / 2 - 17), pt.def.fly ? gy - 30 + Math.round(Math.sin(frame * 0.08) * 3) : gy, 1, frame, pose === 'run');
       tc.clearRect(0, 0, SPR, SPR);
       renderFighter(tc, fake(o, ex), frame);
       const lift = pose === 'air' ? 10 + Math.round(Math.sin(frame * 0.05) * 6) : 0;

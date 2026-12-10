@@ -107,6 +107,7 @@ const POINTER_SCREENS = ['modeScr', 'optScr', 'stageScr', 'charScr'];
 
 function show(id) {
   for (const s of SCREENS) $(s).classList.toggle('on', s === id);
+  document.body.dataset.scr = id || 'game';                          // (el botón de los códigos solo se ve en la portada)
   if (typeof Sonido !== 'undefined') Sonido.showDock(!!id && id !== 'pause');   // volumen flotante: solo en los menús
   uiLock = 15;
   Nav.clear();
@@ -353,7 +354,7 @@ addEventListener('keydown', e => {
     if (screen === 'controls') closeControls();
     else if (screen === 'game' && game && game.phase !== 'end') setPause(!paused);
   }
-  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title' && !NickKb.isOpen()) $('bPlay').click();
+  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title' && !NickKb.isOpen() && !CodigosUI.isOpen()) $('bPlay').click();
 });
 
 let resultsShown = false;
@@ -443,6 +444,7 @@ function padUI() {
       if (Input.rawPressed(dev, 2)) { NickKb.key('del'); return; }
       if (Input.rawPressed(dev, 3)) { NickKb.key('clr'); return; }
     }
+    if (screen === 'title' && CodigosUI.isOpen() && (back || start)) { CodigosUI.close(); return; }   // la ventana del código canjeado
     if (screen === 'title' && start) { $('bPlay').click(); return; }
     if (screen === 'tutScr' && back) { $('bTutBack').click(); return; }
     if (screen === 'logrosScr' && back) { Logros.close(); return; }
@@ -534,7 +536,7 @@ function frameBody(now) {
       if (d) { const i = TAB_ORDER.indexOf(ctrlTab); Sfx.blip(); setCtrlTab(TAB_ORDER[(i + d + TAB_ORDER.length) % TAB_ORDER.length]); }
     }
   }
-  if (screen === 'title' && uiLock <= 0 && !NickKb.isOpen()) {
+  if (screen === 'title' && uiLock <= 0 && !NickKb.isOpen() && !CodigosUI.isOpen()) {
     if (Input.pressed('kb1', 'atk') || Input.pressed('kb2', 'atk')) $('bPlay').click();
   }
 
@@ -674,10 +676,13 @@ addEventListener('gamepadconnected', e => {
 });
 addEventListener('gamepaddisconnected', e => toast('🎮 Mando ' + (e.gamepad.index + 1) + ' desconectado'));
 
-// teclado en pantalla para escribir tu nombre con el mando (como el del código de sala)
+// teclado en pantalla para escribir tu nombre con el mando (como el del código de sala).
+// También lo usan los códigos secretos (js/codigos.js) con su propia config: NickKb.open(cfg)
+//  cfg: { title, max, init(), caps (siempre empieza en mayúsculas), ok(txt) → true cierra · { text, bad } se queda, back: id del botón al cerrar }
 const NickKb = (() => {
-  const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM-_.'], MAX = 12;
-  let on = false, txt = '', upper = true, built = false;
+  const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM-_.'];
+  const NICK = { title: 'TU NOMBRE', max: 12, init: () => Net.nick, ok: t => { $('nick').value = Net.setNick(t); return true; }, back: 'nick' };
+  let on = false, txt = '', upper = true, built = false, cfg = NICK, MAX = 12;
   const el = () => $('nickKb');
   const labels = () => ({ xbox: { back: 'B', del: 'X', clr: 'Y', start: 'MENU' }, ps: { back: '○', del: '□', clr: '△', start: 'OPTIONS' },
     nin: { back: 'B', del: 'Y', clr: 'X', start: '+' } })[lastPadKind || 'xbox'] || { back: 'B', del: 'X', clr: 'Y', start: 'MENU' };
@@ -707,30 +712,39 @@ const NickKb = (() => {
     }
   }
   function show() { $('nkText').textContent = txt; $('nkLen').textContent = txt.length + ' / ' + MAX; }
+  function msg(t, bad) {
+    const m = $('nkMsg'); m.textContent = t || ''; m.className = bad ? 'bad' : '';
+    const f = el().querySelector('.nkField'); f.classList.remove('shake'); if (bad) { void f.offsetWidth; f.classList.add('shake'); }
+  }
   function key(k) {
     if (!on) return;
     if (k === 'ok') return close(true);
+    msg('');
     if (k === 'del') txt = txt.slice(0, -1);
     else if (k === 'clr') txt = '';
     else if (k === 'shift') { upper = !upper; relabel(); }
     else if (txt.length < MAX && !(k === ' ' && (!txt || txt.endsWith(' ')))) {
       txt += upper ? k : k.toLowerCase();
-      if (upper && txt.length === 1 && /[A-ZÑ]/.test(k)) { upper = false; relabel(); }   // como en el celular: la primera en mayúscula
+      if (upper && !cfg.caps && txt.length === 1 && /[A-ZÑ]/.test(k)) { upper = false; relabel(); }   // como en el celular: la primera en mayúscula
     }
     if (!txt && !upper && k !== 'shift') { upper = true; relabel(); }      // vacío otra vez: vuelve la mayúscula
     Sfx.blip(); show();
   }
-  function open() {
+  function open(c) {
     if (on) return;
-    build(); on = true; txt = Net.nick; upper = !txt; relabel(); show();
+    cfg = c || NICK; MAX = cfg.max;
+    build(); on = true; txt = cfg.init(); upper = !!cfg.caps || !txt; relabel(); show(); msg('');
+    el().querySelector('h3').textContent = cfg.title;
+    el().setAttribute('aria-label', cfg.title);
     el().classList.add('on'); Sfx.blip();
     Nav.set($('nk1_0'));
   }
   function close(save) {
     if (!on) return;
+    if (save) { const r = cfg.ok(txt); if (r !== true) { if (r) msg(r.text, r.bad); return; } }
     on = false; el().classList.remove('on');
-    if (save) $('nick').value = Net.setNick(txt);
-    Sfx.blip(); Nav.set($('nick'));
+    Sfx.blip(); Nav.set($(cfg.back));
+    if (cfg.after) { const f = cfg.after; cfg.after = null; f(); }       // p. ej. la ventana del código canjeado
   }
   // con el teclado de la compu también se puede escribir mientras está abierto
   addEventListener('keydown', e => {
@@ -739,7 +753,7 @@ const NickKb = (() => {
     if (e.key === 'Escape') close(false);
     else if (e.key === 'Enter') close(true);
     else if (e.key === 'Backspace') key('del');
-    else if (e.key.length === 1 && !/[<>&"'`]/.test(e.key) && txt.length < MAX && !(e.key === ' ' && (!txt || txt.endsWith(' ')))) { txt += e.key; Sfx.blip(); show(); }
+    else if (e.key.length === 1 && !/[<>&"'`]/.test(e.key) && txt.length < MAX && !(e.key === ' ' && (!txt || txt.endsWith(' ')))) { txt += cfg.caps ? e.key.toUpperCase() : e.key; msg(''); Sfx.blip(); show(); }
   }, true);
   return { open, close, key, isOpen: () => on };
 })();

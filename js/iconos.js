@@ -18,6 +18,7 @@ const Iconos = (() => {
     c: '#46e6d4',                       // cian
     p: '#c48cff',                       // violeta
     k: '#ff3a5e', K: '#6a0a22',         // rubí
+    m: '#ff7ac8', M: '#b8388a',         // rosa de regalo
   };
   const ICONS = {
     // ▶ jugar
@@ -145,6 +146,19 @@ const Iconos = (() => {
       '...w...',
       '...w...',
     ],
+    // regalo de los códigos secretos: caja rosa con cinta y moño dorados
+    regalo: [
+      '..XX..XX..',
+      '.XyyXXyyX.',
+      '.XXyyyyXX.',
+      'XXXXyyXXXX',
+      'XmmmyymmmX',
+      'XMMMyyMMMX',
+      '.XmmyymmX.',
+      '.XmmyymmX.',
+      '.XMMyyMMX.',
+      '.XXXXXXXX.',
+    ],
     // candado de lo que aún no tienes: arco de metal y cuerpo dorado con su cerradura
     candado: [
       '..XXXXXX..',
@@ -172,6 +186,6 @@ const Iconos = (() => {
     for (const el of root.querySelectorAll('.ico[data-ico]')) if (ICONS[el.dataset.ico]) el.style.backgroundImage = `url(${url(el.dataset.ico)})`;
   }
   apply();
-  for (const id of ['candado', 'gema', 'brillo']) document.documentElement.style.setProperty('--ico-' + id, `url(${url(id)})`);   // para el CSS   // para el CSS (.icoLock y los candados grandes)
+  for (const id of ['candado', 'gema', 'brillo', 'regalo']) document.documentElement.style.setProperty('--ico-' + id, `url(${url(id)})`);   // para el CSS   // para el CSS (.icoLock y los candados grandes)
   return { apply, url };
 })();

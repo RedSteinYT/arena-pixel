@@ -296,7 +296,7 @@
 const petCv = mkCanvas(32, 32), petCtx = petCv.getContext('2d');
 const petOl = mkCanvas(32, 32), petOlCtx = petOl.getContext('2d');
 // dibuja la mascota con los pies en (x, y); dir 1 = mirando a la derecha
-function tinyDrawPet(c, def, C, x, y, dir, t, moving) {
+function tinyDrawPet(c, def, C, x, y, dir, t, moving, st) {
   const fr = def.frames[(moving || def.fly ? (t >> (def.spd || (def.fly ? 2 : 3))) : 0) % def.frames.length], w = fr[0].length, h = fr.length;
   petCtx.clearRect(0, 0, 32, 32);
   tinyStamp(petCtx, fr, 16 - (w >> 1), 30 - h, C);
@@ -308,7 +308,7 @@ function tinyDrawPet(c, def, C, x, y, dir, t, moving) {
   if (def.fxBack) def.fxBack(c, X0, Y0 - (h >> 1), dir, t, C);                 // (mascotas de premio: brillo y chispas detrás)
   if (dir > 0) c.drawImage(petOl, X0 - 16, Y0 - 30);
   else { c.save(); c.translate(X0 + 16, Y0 - 30); c.scale(-1, 1); c.drawImage(petOl, 0, 0); c.restore(); }
-  if (def.fx) def.fx(c, X0, Y0 - (h >> 1), dir, t, C);                         // (y delante)
+  if (def.fx) def.fx(c, X0, Y0 - (h >> 1), dir, t, C, st);                     // (y delante; st: su estado en la pelea, si lo hay)
 }
 function tinyPetOf(outfit) {
   const R = tinyResolve(outfit); return R && R.pet ? R.pet : null;
@@ -331,11 +331,17 @@ const PetSys = {
       }
       if (p.puff > 0) p.puff--;
       if (p.gone) continue;
+      // con la burla de su dueño, algunas despegan en círculo (y sueltan confeti: lo dibuja su fx)
+      const loop = R.def.burlaLoop && f.st === 'burla';
+      p.tb = loop ? (p.tb || 0) + 1 : 0;
+      if (p.tb === 1 || p.tb === 46) p.cf = { x: Math.round(p.x), y: Math.round(p.y) - 8, t: 0, seed: (p.t % 7) * 0.9 };
+      if (p.cf && ++p.cf.t > 70) p.cf = null;
       // punto de destino: detrás del dueño (en el suelo, o volando a la altura de su hombro)
-      const tx = f.x - f.dir * (fly ? 20 : 16), ty = fly ? f.y - 28 + Math.round(Math.sin(p.t * 0.08) * 3) : f.y;
+      let tx = f.x - f.dir * (fly ? 20 : 16), ty = fly ? f.y - 28 + Math.round(Math.sin(p.t * 0.08) * 3) : f.y;
+      if (loop) { const a = p.tb * 0.16 - Math.PI / 2; tx = f.x + Math.cos(a) * 22; ty = f.y - 30 + Math.sin(a) * 14; }
       const dx = tx - p.x;
-      p.x += Math.max(-4, Math.min(4, dx * 0.12));
-      p.y += (ty - p.y) * (fly ? 0.12 : 0.25);
+      p.x += loop ? dx * 0.4 : Math.max(-4, Math.min(4, dx * 0.12));
+      p.y += (ty - p.y) * (loop ? 0.4 : fly ? 0.12 : 0.25);
       p.moving = Math.abs(dx) > 2 ? 1 : 0;
       if (Math.abs(dx) > 3) p.dir = dx > 0 ? 1 : -1; else if (!p.moving) p.dir = f.dir;
       if (Math.abs(dx) > 160 || Math.abs(ty - p.y) > 160) { p.x = tx; p.y = ty; }   // se quedó muy atrás (respawn, teletransporte)
@@ -345,7 +351,7 @@ const PetSys = {
     for (const f of g.fighters) {
       const p = f._pet; if (!p) continue;
       const R = f.outfit && tinyPetOf(f.outfit);
-      if (R && !p.gone) tinyDrawPet(c, R.def, R.C, p.x, p.y, p.dir, p.t, p.moving);
+      if (R && !p.gone) tinyDrawPet(c, R.def, R.C, p.x, p.y, p.dir, p.t, p.moving, p);
       if (p.puff > 0) drawPetPuff(c, p.puffX, p.puffY, 18 - p.puff);
     }
   },
