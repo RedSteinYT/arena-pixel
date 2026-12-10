@@ -1030,6 +1030,7 @@ const Jefe = (() => {
         if (!reach) continue;
         B.done.add(f);
         if (f.st === 'shield' && f.t <= PARRY_WIN) {                                       // ¡PARADA!
+          if (typeof Logros !== 'undefined' && Logros.isMine(f)) Logros.parry(K.lvl, K.tries);
           B.st = 'back'; B.t = 0; B.back = B.front; B.ok = true;
           f.hitlag = 18; g.slow = Math.max(g.slow, 30); g.shake = 10;
           pop('¡PARADA!', f.x, f.y - f.S.hh - 10, '#ffffff'); Sfx.remate(); Sfx.clank();

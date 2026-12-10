@@ -116,6 +116,7 @@ const Torneo = (() => {
     if (clicked === 'watch' || clicked === 'sim') { const v = clicked; clicked = null; vote(Net.isHost ? 'host' : (voters()[0] || {}).key, v); }
   }
   function step() {
+    Logros.tourView(Net.isClient ? R : T && { phase: T.phase, E: T.E, champ: T.champ, level: T.opts.level });   // ¡Campeón! y compañía
     if (Net.isClient) { t++; if (R && R.phase === 'champ') champSounds(t); clientInput(); return; }
     if (!T) return;
     T.pt++; t = T.pt; lastPh = T.ph;
@@ -188,7 +189,7 @@ const Torneo = (() => {
   // ---------------- lo que ven todos ----------------
   function netState() {
     if (!T) return null;
-    return { E: T.E.map(e => ({ c: e.char, o: e.outfit, p: e.pal, l: e.kind === 'cpu' ? 'CPU' : 'J' + e.num, n: e.name, h: e.kind === 'human', col: e.col })),
+    return { E: T.E.map(e => ({ c: e.char, o: e.outfit, p: e.pal, l: e.kind === 'cpu' ? 'CPU' : 'J' + e.num, n: e.name, h: e.kind === 'human', d: e.kind === 'human' ? e.dev : null, col: e.col })),
       M: T.M.map(r => r.map(m => [m.a, m.b, m.w])), round: T.round, idx: T.idx, phase: T.phase, ph: T.ph,
       sec: T.phase === 'next' ? Math.ceil((DUR.auto - T.pt) / 60) : T.phase === 'vote' ? Math.ceil((DUR.vote - T.pt) / 60) : 0,
       votes: T.phase === 'vote' || T.phase === 'voteRes' ? T.votes : null, voters: T.phase === 'vote' || T.phase === 'voteRes' ? voters() : null,

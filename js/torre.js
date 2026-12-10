@@ -107,6 +107,7 @@ const Torre = (() => {
     T.time += info.secs || 0; T.falls += info.falls || 0;
     game = null; paused = false;
     if (res === 'win') {
+      Logros.claudeWin({ char: T.p.char, falls: T.falls, time: T.time });
       const lives = Math.max(0, info.stocks || 0), fast = Math.max(0, Math.round((480 - (info.secs || 0)) * 1) * 10);
       tally([['¡JEFE FINAL!', 10000], [`VIDAS ×${lives}`, 1000 * lives], ['RAPIDEZ', fast]]);
     } else lose();
@@ -176,7 +177,7 @@ const Torre = (() => {
       }
     } else if (P === 'climb') {
       if (T.pt === 60) {
-        T.floor++; T.reached = T.floor; rollFoes(); setPhase('floor'); Sfx.land(); Sfx.bell(1);
+        T.floor++; T.reached = T.floor; Logros.torreFloor(T.floor); rollFoes(); setPhase('floor'); Sfx.land(); Sfx.bell(1);
         const x = balX(-1) - 4; for (let i = 0; i < 10; i++) T.dust.push({ x, y: standY(T.floor), vx: (Math.random() * 2 - 1) * 1.4, vy: -Math.random() * 1.2, t: 0 });
       }
     } else if (P === 'lost') {

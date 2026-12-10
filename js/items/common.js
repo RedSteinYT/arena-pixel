@@ -86,6 +86,7 @@ const ItemSys = (() => {
   function pick(f, it, g) {
     g.items.splice(g.items.indexOf(it), 1);
     f.item = { id: it.id, uses: it.uses, t: 0 };
+    f.gotItem = it.id; f.gotN = (f.gotN || 0) + 1;            // (para los logros: qué objetos ha usado)
     refreshStats(f);
     g.burst(it.x, it.y - 4, 4, 'star', '#ffffff');
     Sfx.pickup();
@@ -225,7 +226,7 @@ const ItemSys = (() => {
       for (const f of g.fighters) {
         if (!f.alive() || f.st === 'respawn' || f.st === 'grabbed') continue;
         if (Math.abs(f.x - it.x) < f.S.hw + 7 && it.y > f.y - f.S.hh - 8 && it.y < f.y + 8) {
-          ITEMS[it.id].apply(f, g); it.dead = true;
+          ITEMS[it.id].apply(f, g); it.dead = true; f.gotItem = it.id; f.gotN = (f.gotN || 0) + 1;
           for (let i = 0; i < 12; i++) g.fx.push({ kind: 'part', ptype: 'star', x: f.x + (Math.random() * 16 - 8), y: f.y - Math.random() * f.S.hh, vx: (Math.random() - 0.5), vy: -0.6 - Math.random(), t: 0, life: 24, size: 1, col: ITEMS[it.id].color || '#fff' });
           break;
         }

@@ -608,6 +608,7 @@ const Net = (() => {
       roomMode = mode; roomCap = Select.MODES[mode].cap; lastStatus = ''; renderUI();
     },
     get roomCap() { return roomCap; },
+    myDev: () => (peer ? 'net:' + peer.id : null),
     _test: { snapshot, applyState, enc, dec, peers: () => peers, me: () => peer && peer.id },   // (para pruebas/test_tinyme.html y test_online.html)
   };
 })();

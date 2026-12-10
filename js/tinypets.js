@@ -297,7 +297,7 @@ const petCv = mkCanvas(32, 32), petCtx = petCv.getContext('2d');
 const petOl = mkCanvas(32, 32), petOlCtx = petOl.getContext('2d');
 // dibuja la mascota con los pies en (x, y); dir 1 = mirando a la derecha
 function tinyDrawPet(c, def, C, x, y, dir, t, moving) {
-  const fr = def.frames[(moving || def.fly ? (t >> (def.spd || (def.fly ? 2 : 3))) : 0) & 1], w = fr[0].length, h = fr.length;
+  const fr = def.frames[(moving || def.fly ? (t >> (def.spd || (def.fly ? 2 : 3))) : 0) % def.frames.length], w = fr[0].length, h = fr.length;
   petCtx.clearRect(0, 0, 32, 32);
   tinyStamp(petCtx, fr, 16 - (w >> 1), 30 - h, C);
   petOlCtx.clearRect(0, 0, 32, 32);
@@ -305,8 +305,10 @@ function tinyDrawPet(c, def, C, x, y, dir, t, moving) {
   petOlCtx.globalCompositeOperation = 'source-in'; petOlCtx.fillStyle = OUTLINE; petOlCtx.fillRect(0, 0, 32, 32);
   petOlCtx.globalCompositeOperation = 'source-over'; petOlCtx.drawImage(petCv, 0, 0);
   const X0 = Math.round(x), Y0 = Math.round(y);
+  if (def.fxBack) def.fxBack(c, X0, Y0 - (h >> 1), dir, t, C);                 // (mascotas de premio: brillo y chispas detrás)
   if (dir > 0) c.drawImage(petOl, X0 - 16, Y0 - 30);
   else { c.save(); c.translate(X0 + 16, Y0 - 30); c.scale(-1, 1); c.drawImage(petOl, 0, 0); c.restore(); }
+  if (def.fx) def.fx(c, X0, Y0 - (h >> 1), dir, t, C);                         // (y delante)
 }
 function tinyPetOf(outfit) {
   const R = tinyResolve(outfit); return R && R.pet ? R.pet : null;

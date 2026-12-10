@@ -262,6 +262,22 @@ const Sfx = (() => {
     // concentración: zumbido que sube con la carga (k 0..1)
     charge(k) { tone(180 + k * 520, 'triangle', 0.05 + k * 0.04, 0.2, 200 + k * 560, 0, 0.3); noise(0.04, 0.12, 2000, 0, { wet: 0.3 }); },
     // Ultimate cargado
+    // ---- logros ----
+    // fanfarria corta y brillante (más alta y con más campanas cuanto mejor es la medalla)
+    logro(tier = 0) {
+      const up = [0, 2, 4, 7][Math.min(3, tier)], k = Math.pow(2, up / 12);
+      [523, 659, 784, 1047].forEach((f, i) => tone(f * k, 'square', 0.05, 0.16, null, i * 0.07, 0.35));
+      [1568, 2093, 2637].forEach((f, i) => tone(f * k, 'triangle', 0.05, 0.5, null, 0.3 + i * 0.05, 0.6));
+      ring([[2093 * k, 0.05, 0.9], [3136 * k, 0.03, 1.1]], 0.34, 0.7);
+      if (tier >= 2) sub(130, 60, 0.35, 0.35, 0.3, 0.3);
+    },
+    // DIOS DE RUBÍ: acorde grande, subida de campanas y un golpe grave
+    logroDios() {
+      sub(110, 40, 0.7, 0.7, 0, 0.3); noise(0.25, 1.2, 3000, 0, { wet: 0.8 });
+      [262, 330, 392, 523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i % 2 ? 'triangle' : 'square', 0.045, 0.7, null, i * 0.08, 0.6));
+      [[1047, 0.06, 2.2], [1319, 0.05, 2.2], [1568, 0.05, 2.4], [2093, 0.04, 2.6]].forEach(([f, v, d]) => tone(f, 'triangle', v, d, null, 0.9, 0.8));
+      ring([[3136, 0.04, 2], [4186, 0.03, 2.2]], 1.0, 0.8);
+    },
     rubyReady() {
       [659, 988, 1319, 1976].forEach((f, i) => tone(f, 'triangle', 0.07, 0.6, null, i * 0.06, 0.7));
       sub(110, 50, 0.5, 0.4, 0, 0.3); noise(0.2, 0.8, 3000, 0, { wet: 0.6 });

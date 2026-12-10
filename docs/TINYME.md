@@ -387,6 +387,14 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
   Si algún día hiciera falta mostrar uno, sería siempre el TinyME **por defecto** (blanco, desnudo)
   y de estilo **Pillo**, para que ninguna pantalla tenga que adivinar qué disfraz dibujar.
 
+## 10b. Recompensas de logros (V1 Update)
+
+- Viven en `js/characters/tinyme_premios.js` y usan los id **500 en adelante** de cada ranura (permanentes, como todos).
+- Cada pieza lleva `reward: '<id del logro>'` (ver `js/logros.js`). Los conjuntos de premio también (`Guardián de la Torre` → `senor`, `Dios de Rubí` → `dios`).
+- Hasta tener el logro: candado en el editor, no salen en «al azar», y un código que las traiga muestra «LO SIENTO. PERO ESTE CÓDIGO POSEE ACCESORIOS QUE AÚN NO HAS DESBLOQUEADO.» En línea, en cambio, todos las ven (el disfraz viaja como código).
+- Se distinguen de la ropa normal: materiales propios (rubí, piedra de la Torre, oro, fuego, neón), casi todas animadas, y un destello blanco periódico. Todo sale de `animT` (nada de `Math.random`).
+- Las mascotas pueden tener más de 2 cuadros y `fx` / `fxBack` (brillos delante y detrás).
+
 ## 11. Pendiente
 
 - Hecho: TinyME base, estilo Pillo con sus ataques rubí, sistema de ropa por capas, código, editor

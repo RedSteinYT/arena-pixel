@@ -85,7 +85,7 @@ let screen = 'title';
 let game = null, demo = null, paused = false, lastCfg = null;
 let uiLock = 0;              // frames en los que se ignoran botones tras cambiar de pantalla
 let lastPadKind = null;      // último tipo de mando usado (para la pestaña de controles)
-const SCREENS = ['title', 'online', 'tutScr', 'tinyScr', 'modeScr', 'optScr', 'stageScr', 'charScr', 'controls', 'pause', 'results'];
+const SCREENS = ['title', 'online', 'tutScr', 'tinyScr', 'logrosScr', 'modeScr', 'optScr', 'stageScr', 'charScr', 'controls', 'pause', 'results'];
 const POINTER_SCREENS = ['modeScr', 'optScr', 'stageScr', 'charScr'];
 
 function show(id) {
@@ -395,6 +395,7 @@ function padUI() {
     if (screen === 'results' && back) { $('bLobby').click(); return; }
     if (screen === 'title' && start) { $('bPlay').click(); return; }
     if (screen === 'tutScr' && back) { $('bTutBack').click(); return; }
+    if (screen === 'logrosScr' && back) { Logros.close(); return; }
     if (screen === 'tinyScr') {
       if (back) { $('bTinyBack').click(); return; }
       if (Input.rawPressed(dev, 4) || Input.rawPressed(dev, 5)) { TinyEdit.cycleTab(Input.rawPressed(dev, 4) ? -1 : 1); return; }
@@ -566,7 +567,9 @@ function frameBody(now) {
     Sfx.muted = false;
     if (active === demo) for (const f of demo.fighters) if (f.out) { f.out = false; f.stocks = 99; f.respawn(); }
   } else acc = 0;
+  if (screen === 'game' && game) Logros.frame(game);                    // logros: solo mira el estado (también en línea)
   if (screen === 'game' && game && !game.cfg.boss && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) {
+    Logros.fightEnd(game);
     if (game.cfg.tourney) { resultsShown = true; if (!Net.isClient) Torneo.fightOver(game); }
     else if (game.cfg.torre) { resultsShown = true; Torre.fightOver(game); }               // torre: de vuelta a la torre   // torneo: de vuelta al cuadro (el invitado espera al anfitrión)
     else showResults();

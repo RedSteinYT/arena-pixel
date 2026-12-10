@@ -341,12 +341,13 @@ const TinyMine = (() => {
 // disfraz al azar (para CPUs en línea: con semilla compartida)
 function tinyRandomOutfit(rand = Math.random) {
   const o = TINY_EMPTY();
-  if (TINY_SETS.length && rand() < 0.5) {
-    const set = TINY_SETS[rand() * TINY_SETS.length | 0];
+  const SETS = TINY_SETS.filter(s => !s.reward);                    // (las recompensas de los logros nunca salen al azar)
+  if (SETS.length && rand() < 0.5) {
+    const set = SETS[rand() * SETS.length | 0];
     return tinyApplySet(o, set);
   }
   TINY_SLOTS.forEach((s, i) => {
-    const ids = TINY_ITEM_ORDER[s]; if (!ids.length || rand() < 0.3) return;
+    const ids = TINY_ITEM_ORDER[s].filter(id => !TINY_ITEMS[s][id].reward); if (!ids.length || rand() < 0.3) return;
     const def = TINY_ITEMS[s][ids[rand() * ids.length | 0]];
     o[i] = [def.id, rand() * def.vars.length | 0];
   });

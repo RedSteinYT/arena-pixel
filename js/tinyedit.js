@@ -63,16 +63,30 @@ const TinyEdit = (() => {
     inp.addEventListener('input', () => {
       const d = TinyCode.decode(inp.value);
       inp.classList.toggle('bad', !d && inp.value.trim().length > 0);
-      if (d) { o = d; save(false); renderAll(); Sfx.join(); toastTiny('¡TinyME cargado!'); }
+      if (d) {
+        const L = Logros.lockedIn(d);
+        if (L.length) { lockMsg(L); inp.value = TinyMine.code(); inp.classList.remove('bad'); inp.blur(); return; }   // piezas de logros que aún no tienes
+        o = d; save(false); renderAll(); Sfx.join(); toastTiny('¡TinyME cargado!');
+      }
     });
     inp.addEventListener('focus', () => inp.select());
     inp.addEventListener('keydown', e => e.stopPropagation());       // escribir no mueve al luchador ni cambia de pantalla
     $('bTinyBack').onclick = () => { Sfx.blip(); go('title'); };
   }
+  // «LO SIENTO. PERO ESTE CÓDIGO POSEE ACCESORIOS QUE AÚN NO HAS DESBLOQUEADO.»
+  let lockT = 0;
+  function lockMsg(L) {
+    const el = $('tinyLockMsg');
+    el.querySelector('small').textContent = L.map(x => '🔒 ' + x.def.name + ' · logro «' + Logros.nameOf(x.def.reward) + '»').join('   ');
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    Sfx.brk && Sfx.brk();
+    clearTimeout(lockT); lockT = setTimeout(() => el.classList.remove('on'), 4200);
+  }
   function toastTiny(msg) { const t = $('tinyToast'); t.textContent = msg; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
 
   function save(writeCode = true) {
     const code = TinyMine.set(o);
+    Logros.refresh();                                                  // «Mi propio estilo»
     if (writeCode) { $('tinyCode').value = code; $('tinyCode').classList.remove('bad'); }
     if (typeof Net !== 'undefined' && Net.sendTiny) Net.sendTiny(code);
   }
@@ -96,15 +110,17 @@ const TinyEdit = (() => {
     }
     return true;
   }
-  function tile(attrs, cv, name, sel) {
-    return `<button class="ttile${sel ? ' sel' : ''}" ${attrs} title="${name}"><span class="tcv" data-cv="${cv}"></span><small>${name}</small></button>`;
+  function tile(attrs, cv, name, sel, rew) {
+    const lock = rew && !Logros.has(rew), cls = (sel ? ' sel' : '') + (rew ? ' premio' : '') + (lock ? ' locked' : '');
+    const tip = lock ? name + ' · se desbloquea con el logro «' + Logros.nameOf(rew) + '»' : name;
+    return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${rew}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '🔒 ' : ''}${name}</small></button>`;
   }
   const cvReg = {};
   function renderGrid() {
     const g = $('tinyGrid'); let html = '', n = 0;
     const reg = (cv) => { const k = 'c' + (n++); cvReg[k] = cv; return k; };
     if (tab === 'sets') {
-      TINY_SETS.forEach((set, i) => { html += tile(`data-set="${i}"`, reg(thumb('set:' + i, tinyApplySet(TINY_EMPTY(), set))), set.name, setEquals(set)); });
+      TINY_SETS.forEach((set, i) => { html += tile(`data-set="${i}"`, reg(thumb('set:' + i, tinyApplySet(TINY_EMPTY(), set))), set.name, setEquals(set), set.reward); });
     } else {
       const si = TINY_SLOTS.indexOf(tab), cur = o[si];
       const ids = TINY_ITEM_ORDER[tab];
@@ -114,7 +130,7 @@ const TinyEdit = (() => {
         const head = tab === 'head' || tab === 'face';
         for (const id of ids) {
           const def = TINY_ITEMS[tab][id], v = cur[0] === id ? cur[1] : 0;
-          html += tile(`data-id="${id}"`, reg(thumb(tab + ':' + id + ':' + v, outfitWith(tab, id, v), head)), def.name, cur[0] === id);
+          html += tile(`data-id="${id}"`, reg(thumb(tab + ':' + id + ':' + v, outfitWith(tab, id, v), head)), def.name, cur[0] === id, def.reward);
         }
       }
     }
@@ -125,8 +141,10 @@ const TinyEdit = (() => {
   }
   function copyCv(cv) { const c2 = mkCanvas(cv.width, cv.height); c2.getContext('2d').drawImage(cv, 0, 0); return c2; }
   function pick(b) {
+    if (b.dataset.lock) { toastTiny('🔒 Se desbloquea con el logro «' + Logros.nameOf(b.dataset.lock) + '»'); Sfx.brk && Sfx.brk(); return; }
     if (b.dataset.set !== undefined) {
       o = tinyApplySet(o, TINY_SETS[+b.dataset.set]);
+      TINY_SLOTS.forEach((s, i) => { if (o[i][0] && Logros.itemLocked(s, o[i][0])) o[i] = [0, 0]; });   // (lo que aún no tienes de un conjunto, no se pone)
       Sfx.join();
     } else {
       const si = TINY_SLOTS.indexOf(tab), id = +b.dataset.id;
@@ -302,5 +320,11 @@ const TinyEdit = (() => {
   // mando / teclado: LB-RB o Q-E cambian de pestaña
   function cycleTab(d) { const i = TABS.indexOf(tab); setTab(TABS[(i + d + TABS.length) % TABS.length]); Sfx.blip(); }
   function usePad(on) { if (on !== padHint) { padHint = on; if (built) renderVars(); } }
-  return { open, tick, cycleTab, cycleVar, usePad };
+  // miniaturas para la pantalla de logros (y su aviso)
+  function thumbOf(slot, id, v, big) {
+    if (slot === 'pet') { const cv = thumb('pet:' + id + ':' + v, outfitWith('pet', id, v)); return copyCv(cv); }
+    return copyCv(thumb(slot + ':' + id + ':' + v, outfitWith(slot, id, v), slot === 'head' || slot === 'face'));
+  }
+  function thumbOfSet(set) { return copyCv(thumb('set:' + TINY_SETS.indexOf(set), tinyApplySet(TINY_EMPTY(), set))); }
+  return { open, tick, cycleTab, cycleVar, usePad, thumbOf, thumbOfSet };
 })();

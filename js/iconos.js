@@ -110,6 +110,19 @@ const Iconos = (() => {
       '.XX....XX.',
       '..........',
     ],
+    // copa de logros: oro con brillo, asas y una gema de rubí
+    logros: [
+      'XXXXXXXXXX',
+      'XwyyyyyyOX',
+      'XXwyrryOXX',
+      'XyXyrrOXOX',
+      '.XXyyyOXX.',
+      '..XXyOXX..',
+      '...XyOX...',
+      '...XyOX...',
+      '..XyyyOX..',
+      '.XXXXXXXX.',
+    ],
   };
   const urls = {};
   function url(id) {
