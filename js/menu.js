@@ -38,8 +38,25 @@ function resize() {
 function fitTitle() {
   const c = document.querySelector('#title .center'), w = document.getElementById('wrap'); if (!c || !w) return;
   c.style.transform = '';
-  const k = Math.min(1, (w.clientHeight - 10) / c.offsetHeight);
+  const k = Math.min(1, (w.clientHeight * 0.6) / c.offsetHeight);   // (entre las esquinas de arriba y la barra de abajo)
   if (k < 1) c.style.transform = `scale(${k.toFixed(3)})`;
+}
+// la tarjeta de tu TinyME en la portada: tu muñeco, vivo (se dibuja a 3x para que los píxeles salgan parejos)
+const titleTiny = { f: null, code: null, tmp: null };
+function drawTitleTiny() {
+  const cv = $('tinyPor'); if (!cv) return;
+  const code = TinyMine.code(), ch = CHARACTERS.tinyme_pillo;
+  if (!titleTiny.tmp) { titleTiny.tmp = mkCanvas(SPR, SPR); cv.width = 102; cv.height = 120; }
+  if (titleTiny.code !== code) {
+    titleTiny.code = code;
+    titleTiny.f = { ch, S: Object.assign({}, BASE_STATS, ch.stats), pal: PLAYER_PALS[0], st: 'ground', animT: 0, vx: 0, vy: 0, inp: { my: 0 }, dir: 1,
+      x: OX, y: OY, flash: 0, invuln: 0, scarf: null, jumps: 1, outfit: TinyCode.decode(code), grounded: true };
+  }
+  const f = titleTiny.f, tc = titleTiny.tmp.getContext('2d'), c = cv.getContext('2d');
+  f.animT++;
+  tc.clearRect(0, 0, SPR, SPR); renderFighter(tc, f, f.animT);
+  c.imageSmoothingEnabled = false; c.clearRect(0, 0, cv.width, cv.height);
+  c.drawImage(titleTiny.tmp, OX - 17, OY - 37, 34, 40, 0, 0, 102, 120);
 }
 // coloca el juego y las piezas del televisor (todo en px)
 function layoutTV(tv, cw, ch) {
@@ -567,6 +584,7 @@ function frameBody(now) {
     Sfx.muted = false;
     if (active === demo) for (const f of demo.fighters) if (f.out) { f.out = false; f.stocks = 99; f.respawn(); }
   } else acc = 0;
+  if (screen === 'title' && uiFrame % 2 === 0) drawTitleTiny();         // tu TinyME en la tarjeta de la portada
   if (screen === 'game' && game) Logros.frame(game);                    // logros: solo mira el estado (también en línea)
   if (screen === 'game' && game && !game.cfg.boss && game.phase === 'end' && ((game.endSeq && game.endSeq.done) || game.phaseT > 900) && !resultsShown) {
     Logros.fightEnd(game);

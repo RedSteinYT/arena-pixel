@@ -401,7 +401,10 @@ const Logros = (() => {
     const b = document.getElementById('bLogros'); if (!b) return;
     const nuevos = LIST.filter(a => D.got[a.id] && !D.seen[a.id]).length;
     b.classList.toggle('hasNew', nuevos > 0);
-    const s = b.querySelector('.lgCount'); if (s) s.textContent = nuevos > 0 ? nuevos : '';
+    const s = document.querySelector('#title .lgCount'); if (s) s.textContent = nuevos > 0 ? (nuevos > 99 ? '99+' : nuevos) : '';
+    const got = LIST.filter(a => D.got[a.id]).length, t = document.getElementById('lgTitleTxt'), bar = document.getElementById('lgTitleBar');
+    if (t) t.textContent = got + ' / ' + LIST.length;
+    if (bar) bar.style.width = (got / LIST.length * 100).toFixed(1) + '%';
   }
   function open() {
     go('logrosScr');
