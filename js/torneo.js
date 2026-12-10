@@ -22,7 +22,7 @@ const Torneo = (() => {
   // humans: [{ dev, char, num, name, col, outfit?, tinyHash? }]
   function begin(humans, opts) {
     const E = humans.slice(0, 4).map((h, i) => ({ kind: 'human', dev: h.dev, num: h.num || i + 1, name: h.name || null, char: h.char,
-      outfit: h.outfit || null, tinyHash: h.tinyHash || null, pal: i, col: PCOL[i] }));
+      outfit: h.outfit || null, tinyHash: h.tinyHash || null, ruby: h.ruby, pal: i, col: PCOL[i] }));
     let k = 0;
     while (E.length < 8) {
       const char = Select.randomChar(), e = { kind: 'cpu', dev: 'cpu', num: 0, name: null, char, pal: 4 + (k++ % 2), col: null, outfit: null, tinyHash: null };
@@ -63,6 +63,7 @@ const Torneo = (() => {
       const p = { device: e.kind === 'cpu' ? 'cpu' : e.dev, pal, team, char: e.char, level: T.opts.level, num: e.kind === 'cpu' ? 0 : e.num };
       if (e.name) p.name = e.name;
       if (e.outfit) { p.outfit = e.outfit; p.tinyHash = e.tinyHash; }
+      if (e.ruby !== undefined) p.ruby = e.ruby;                       // KO de rubí (en línea)
       return p;
     };
     const O = T.opts;
