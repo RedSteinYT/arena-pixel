@@ -365,6 +365,40 @@ const Logros = (() => {
     return TinyEdit.thumbOf(r.slot, r.id, 0, big);
   }
   const EXTRA = { dios: 'KO de rubí + Portada de rubí' };          // recompensas que no son piezas del TinyME
+  // sus miniaturas de pixel art (40×46, como las del TinyME)
+  const EXTRA_ART = {
+    dios: [
+      { name: 'KO de rubí', draw(c) {                                   // la gema reventando en cristales
+        const R = RUBY_KO;
+        pline(c, 2, 40, 38, 8, 3, R[4]); pline(c, 2, 40, 38, 8, 1, R[1]);
+        rubyGem(c, 20, 23, 8, 1);
+        pline(c, 16, 16, 21, 23, 1, R[0]); pline(c, 21, 23, 18, 30, 1, R[0]); pline(c, 21, 23, 27, 20, 1, R[0]);
+        for (const [x, y, z] of [[6, 10, 2], [33, 31, 2], [8, 33, 1], [32, 12, 1], [12, 41, 1], [36, 22, 1], [4, 22, 1]]) rubyGem(c, x, y, z, 1);
+        for (const [x, y] of [[29, 6], [9, 25]]) { px(c, x, y, R[0]); px(c, x - 1, y, R[1]); px(c, x + 1, y, R[1]); px(c, x, y - 1, R[1]); px(c, x, y + 1, R[1]); }
+      } },
+      { name: 'Portada de rubí', draw(c) {                              // la portada: ARENA PÍXEL de gema y su sello
+        rect(c, 0, 3, 40, 39, '#07061a'); rect(c, 1, 4, 38, 37, '#231a52'); rect(c, 1, 30, 38, 11, '#2f2366');
+        for (const [x, y] of [[4, 7], [33, 6], [36, 16], [3, 24], [30, 27]]) px(c, x, y, '#8a80c8');
+        const F = { A: ['111', '101', '111', '101', '101'], R: ['110', '101', '110', '101', '101'], E: ['111', '100', '110', '100', '111'], N: ['110', '101', '101', '101', '101'],
+                    P: ['110', '101', '110', '100', '100'], I: ['111', '010', '010', '010', '111'], X: ['101', '101', '010', '101', '101'], L: ['100', '100', '100', '100', '111'] };
+        const ROW = ['#ffe0e8', '#ff8aa8', '#ff3a5e', '#d81f48', '#8a0f2a'];
+        const word = (w, y) => {
+          const x0 = 20 - (w.length * 7 - 1) / 2 | 0;
+          for (const pass of [0, 1]) [...w].forEach((ch, i) => F[ch].forEach((row, r) => [...row].forEach((b, k) => {
+            if (b !== '1') return;
+            const x = x0 + i * 7 + k * 2, yy = y + r * 2;
+            if (pass === 0) rect(c, x + 1, yy + 1, 2, 2, '#07061a'); else rect(c, x, yy, 2, 2, ROW[r]);
+          })));
+        };
+        word('ARENA', 7); word('PIXEL', 19);
+        rect(c, 3, 31, 34, 7, '#ffd34a'); rect(c, 4, 32, 32, 5, '#c0183a'); rect(c, 4, 32, 32, 1, '#ff5a7c');
+        for (let i = 0; i < 8; i++) rect(c, 9 + i * 3, 34, 2, 1, '#ffe066');
+        rubyGem(c, 6, 34, 2, 1); rubyGem(c, 33, 34, 2, 1);
+        for (const [x, y] of [[34, 9], [6, 20]]) { px(c, x, y, '#fff'); px(c, x - 1, y, '#ffc0d0'); px(c, x + 1, y, '#ffc0d0'); px(c, x, y - 1, '#ffc0d0'); px(c, x, y + 1, '#ffc0d0'); }
+      } },
+    ],
+  };
+  function extraThumb(x) { const cv = mkCanvas(40, 46), c = cv.getContext('2d'); x.draw(c); return cv; }
   function rewardName(id) {
     const set = setOf(id); if (set) return 'Conjunto «' + set.name + '»' + (EXTRA[id] ? ' + ' + EXTRA[id] : '');
     const R = rewardsOf(id); if (!R.length) return '';
@@ -431,7 +465,9 @@ const Logros = (() => {
         html += `<button class="lgCard t${ti}${ok ? ' got' : ''}${nuevo ? ' nuevo' : ''}" data-lg="${a.id}">
           <span class="lgMed" data-med="${a.id}"></span>
           <span class="lgTxt"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${prog}</span>
-          ${rn ? `<span class="lgRew"><span class="lgRewCv" data-rew="${a.id}"></span><small>${ok ? '' : '<i class="icoLock"></i>'}${esc(rn)}</small></span>` : '<span class="lgRew none"><small>Sin recompensa</small></span>'}
+          ${EXTRA_ART[a.id] ? `<span class="lgRews">${[{ name: setOf(a.id) ? 'Conjunto «' + setOf(a.id).name + '»' : rewardName(a.id), main: 1 }].concat(EXTRA_ART[a.id]).map((x, k) =>
+              `<span class="lgRew"><span class="lgRewCv" ${x.main ? `data-rew="${a.id}"` : `data-ext="${a.id}:${k - 1}"`}></span><small>${ok ? '' : '<i class="icoLock"></i>'}${esc(x.name)}</small></span>`).join('')}</span>`
+            : rn ? `<span class="lgRew"><span class="lgRewCv" data-rew="${a.id}"></span><small>${ok ? '' : '<i class="icoLock"></i>'}${esc(rn)}</small></span>` : '<span class="lgRew none"><small>Sin recompensa</small></span>'}
           ${nuevo ? '<em class="lgNuevo">¡NUEVO!</em>' : ''}
         </button>`;
       }
@@ -444,6 +480,10 @@ const Logros = (() => {
       const set = setOf(id);
       const cv = set && TinyEdit.thumbOfSet ? TinyEdit.thumbOfSet(set) : rewardThumb(R[0], false);
       if (cv) { sp.appendChild(cv); if (!has(id)) sp.classList.add('lock'); }
+    });
+    $('lgList').querySelectorAll('[data-ext]').forEach(sp => {
+      const [id, k] = sp.dataset.ext.split(':'), x = EXTRA_ART[id] && EXTRA_ART[id][+k]; if (!x) return;
+      sp.appendChild(extraThumb(x)); if (!has(id)) sp.classList.add('lock');
     });
     // las fichas de los niveles, arriba
     $('lgTiers').innerHTML = TIERS.map((T, ti) => { const L = LIST.filter(a => a.t === ti); return `<span class="t${ti}"><i></i>${L.filter(a => D.got[a.id]).length}/${L.length}</span>`; }).join('');
