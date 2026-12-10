@@ -128,8 +128,9 @@ const Nav = {
   container() { const id = screen === 'game' ? (paused ? 'pause' : null) : screen; return id ? $(id) : null; },
   items() {
     const c = this.container(); if (!c) return [];
-    const dock = document.querySelector('#volDock.on');
-    const els = [...c.querySelectorAll('button, input[type=range]'), ...(dock && !paused ? dock.querySelectorAll('button, input[type=range]') : [])];
+    const modal = c.querySelector('.padModal.on');                     // una ventanita encima (p. ej. el teclado del nombre): solo lo suyo
+    const dock = !modal && document.querySelector('#volDock.on');
+    const els = [...(modal || c).querySelectorAll('button, input[type=range], input[data-pad]'), ...(dock && !paused ? dock.querySelectorAll('button, input[type=range]') : [])];
     // en la pausa, el silencio se hace con A sobre el deslizador (así no hay que vaciarlo para llegar al botón)
     return els.filter(b => !b.disabled && b.offsetParent !== null && !b.closest('#pauseAudio .paRow > button'));
   },
@@ -149,6 +150,9 @@ const Nav = {
     if (dx && this.el.type === 'range') {                 // deslizador: ← → cambia el valor
       this.el.value = +this.el.value + dx; this.el.dispatchEvent(new Event('input')); return;
     }
+    // mapa a mano (data-u/d/l/r = id del destino, "-" = ahí no hay nada): para que el mando vaya donde uno espera
+    const to = this.el.dataset && this.el.dataset[dx > 0 ? 'r' : dx < 0 ? 'l' : dy > 0 ? 'd' : 'u'];
+    if (to) { const b = to === 'vol' ? document.querySelector('#volDock.on button') : to !== '-' && $(to); if (b && this.items().includes(b)) { this.set(b); Sfx.blip(); } if (b || to === '-') return; }
     const own = this.el.type === 'range' && this.el.closest('.volItem');
     if (own && dy > 0) { this.set(own.querySelector('button')); Sfx.blip(); return; }   // bajar desde el deslizador: a su propio botón
     const r0 = this.el.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
@@ -172,9 +176,17 @@ const Nav = {
       const score = (aligned ? 0 : 1e5) + Math.max(0, gap) * 10 + side;
       if (score < bestScore) { bestScore = score; best = b; }
     }
+    // a los lados sin nadie en la misma fila: el más cercano igual (p. ej. del volumen de vuelta a LOGROS)
+    if (!best && dx) for (const b of this.items()) {
+      if (b === this.el || b.type === 'range') continue;
+      const r = b.getBoundingClientRect(), ddx = r.left + r.width / 2 - c0[0], ddy = r.top + r.height / 2 - c0[1];
+      if (ddx * dx <= 2) continue;
+      const score = Math.abs(ddx) + Math.abs(ddy) * 3;
+      if (score < bestScore) { bestScore = score; best = b; }
+    }
     if (best) { this.set(best); Sfx.blip(); }
   },
-  press() { this.ensure(); if (!this.el) return; if (this.el.type === 'range') this.el.dispatchEvent(new Event('padpress')); else this.el.click(); },   // A sobre un deslizador: silenciar
+  press() { this.ensure(); if (!this.el) return; if (this.el.id === 'nick') { NickKb.open(); return; } if (this.el.type === 'range') this.el.dispatchEvent(new Event('padpress')); else this.el.click(); },   // A sobre un deslizador: silenciar
 };
 addEventListener('mousemove', () => { if (Nav.padMode) { Nav.padMode = false; if (Nav.el) Nav.el.classList.remove('focus'); } });
 
@@ -327,7 +339,7 @@ addEventListener('keydown', e => {
     if (screen === 'controls') closeControls();
     else if (screen === 'game' && game && game.phase !== 'end') setPause(!paused);
   }
-  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title') $('bPlay').click();
+  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title' && !NickKb.isOpen()) $('bPlay').click();
 });
 
 let resultsShown = false;
@@ -410,6 +422,13 @@ function padUI() {
     }
     if (screen === 'results' && start) { startFight(lastCfg); return; }
     if (screen === 'results' && back) { $('bLobby').click(); return; }
+    // teclado del nombre: B cancelar · X borrar · Y borrar todo · START listo
+    if (screen === 'title' && NickKb.isOpen()) {
+      if (back) { NickKb.close(false); return; }
+      if (start) { NickKb.close(true); return; }
+      if (Input.rawPressed(dev, 2)) { NickKb.key('del'); return; }
+      if (Input.rawPressed(dev, 3)) { NickKb.key('clr'); return; }
+    }
     if (screen === 'title' && start) { $('bPlay').click(); return; }
     if (screen === 'tutScr' && back) { $('bTutBack').click(); return; }
     if (screen === 'logrosScr' && back) { Logros.close(); return; }
@@ -501,7 +520,7 @@ function frameBody(now) {
       if (d) { const i = TAB_ORDER.indexOf(ctrlTab); Sfx.blip(); setCtrlTab(TAB_ORDER[(i + d + TAB_ORDER.length) % TAB_ORDER.length]); }
     }
   }
-  if (screen === 'title' && uiLock <= 0) {
+  if (screen === 'title' && uiLock <= 0 && !NickKb.isOpen()) {
     if (Input.pressed('kb1', 'atk') || Input.pressed('kb2', 'atk')) $('bPlay').click();
   }
 
@@ -641,9 +660,80 @@ addEventListener('gamepadconnected', e => {
 });
 addEventListener('gamepaddisconnected', e => toast('🎮 Mando ' + (e.gamepad.index + 1) + ' desconectado'));
 
+// teclado en pantalla para escribir tu nombre con el mando (como el del código de sala)
+const NickKb = (() => {
+  const ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM-_.'], MAX = 12;
+  let on = false, txt = '', upper = true, built = false;
+  const el = () => $('nickKb');
+  const labels = () => ({ xbox: { back: 'B', del: 'X', clr: 'Y', start: 'MENU' }, ps: { back: '○', del: '□', clr: '△', start: 'OPTIONS' },
+    nin: { back: 'B', del: 'Y', clr: 'X', start: '+' } })[lastPadKind || 'xbox'] || { back: 'B', del: 'X', clr: 'Y', start: 'MENU' };
+  function build() {
+    const L = labels(), keys = $('nkKeys');
+    keys.innerHTML = ROWS.map(r => `<div>${[...r].map(ch => `<button data-k="${ch}">${ch}</button>`).join('')}</div>`).join('')
+      + `<div><button data-k="shift" class="w">abc</button><button data-k=" " class="sp">ESPACIO</button><button data-k="del" class="w">⌫ BORRAR<i>${L.del}</i></button>`
+      + `<button data-k="clr" class="w">✖ TODO<i>${L.clr}</i></button><button data-k="ok" class="w ok">✔ LISTO<i>${L.start}</i></button></div>`;
+    for (const b of keys.querySelectorAll('button')) b.onclick = () => key(b.dataset.k);
+    // el mando: las teclas de los lados dan la vuelta a su fila; la fila de abajo baja a LISTO
+    const rows = [...keys.children].map(r => [...r.children]);
+    rows.forEach((r, y) => r.forEach((b, x) => { b.id = 'nk' + y + '_' + x; }));
+    rows.forEach((r, y) => r.forEach((b, x) => {
+      b.dataset.l = (r[x - 1] || r[r.length - 1]).id; b.dataset.r = (r[x + 1] || r[0]).id;
+      const near = R => R[Math.min(R.length - 1, Math.round(x / Math.max(1, r.length - 1) * (R.length - 1)))].id;
+      b.dataset.u = y > 0 ? near(rows[y - 1]) : '-';
+      b.dataset.d = y < rows.length - 1 ? near(rows[y + 1]) : '-';
+    }));
+    $('nkHint').textContent = `${L.back}: cancelar  ·  ${L.del}: borrar  ·  ${L.clr}: borrar todo  ·  ${L.start}: listo`;
+    built = true;
+  }
+  function relabel() {
+    for (const b of $('nkKeys').querySelectorAll('button')) {
+      const k = b.dataset.k;
+      if (k.length === 1 && k !== ' ') b.textContent = upper ? k : k.toLowerCase();
+      if (k === 'shift') b.textContent = upper ? 'abc' : 'ABC';
+    }
+  }
+  function show() { $('nkText').textContent = txt; $('nkLen').textContent = txt.length + ' / ' + MAX; }
+  function key(k) {
+    if (!on) return;
+    if (k === 'ok') return close(true);
+    if (k === 'del') txt = txt.slice(0, -1);
+    else if (k === 'clr') txt = '';
+    else if (k === 'shift') { upper = !upper; relabel(); }
+    else if (txt.length < MAX && !(k === ' ' && (!txt || txt.endsWith(' ')))) {
+      txt += upper ? k : k.toLowerCase();
+      if (upper && txt.length === 1 && /[A-ZÑ]/.test(k)) { upper = false; relabel(); }   // como en el celular: la primera en mayúscula
+    }
+    if (!txt && !upper && k !== 'shift') { upper = true; relabel(); }      // vacío otra vez: vuelve la mayúscula
+    Sfx.blip(); show();
+  }
+  function open() {
+    if (on) return;
+    build(); on = true; txt = Net.nick; upper = !txt; relabel(); show();
+    el().classList.add('on'); Sfx.blip();
+    Nav.set($('nk1_0'));
+  }
+  function close(save) {
+    if (!on) return;
+    on = false; el().classList.remove('on');
+    if (save) $('nick').value = Net.setNick(txt);
+    Sfx.blip(); Nav.set($('nick'));
+  }
+  // con el teclado de la compu también se puede escribir mientras está abierto
+  addEventListener('keydown', e => {
+    if (!on) return;
+    e.stopPropagation(); e.preventDefault();
+    if (e.key === 'Escape') close(false);
+    else if (e.key === 'Enter') close(true);
+    else if (e.key === 'Backspace') key('del');
+    else if (e.key.length === 1 && !/[<>&"'`]/.test(e.key) && txt.length < MAX && !(e.key === ' ' && (!txt || txt.endsWith(' ')))) { txt += e.key; Sfx.blip(); show(); }
+  }, true);
+  return { open, close, key, isOpen: () => on };
+})();
+
 // tu nombre para el modo en línea (recuadro arriba a la derecha de la portada)
 {
   const inp = $('nick'); inp.value = Net.nick;
+  inp.addEventListener('click', () => { if (Nav.padMode) { inp.blur(); NickKb.open(); } });   // con mando: teclado en pantalla
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); });
   inp.addEventListener('keyup', e => e.stopPropagation());
   inp.addEventListener('input', () => Net.setNick(inp.value));          // se guarda mientras escribes

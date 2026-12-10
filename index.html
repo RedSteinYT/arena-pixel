@@ -878,7 +878,7 @@
   #titleTR { position: absolute; top: 3.5%; right: 2.5%; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: .8cqw; }
   #titleTR #nickBox, #titleTR .crtSwitch { position: static; }
   #title .center { margin-bottom: 11cqh; }
-  #titleDock { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); z-index: 5; display: flex; align-items: stretch; gap: .7cqw;
+  #titleDock { position: absolute; left: 50%; bottom: 3.6%; transition: bottom .35s; transform: translateX(-50%); z-index: 5; display: flex; align-items: stretch; gap: .7cqw;
     height: 7.4cqw; padding: .7cqw 2cqw; box-sizing: border-box; }
   #titleDock::before { content: ''; position: absolute; inset: 0; z-index: -1;          /* el fondo va aparte: así el globo de LOGROS no se corta */
     background: linear-gradient(180deg, rgba(46,32,104,.92), rgba(12,9,34,.95)); box-shadow: inset 0 .2cqw 0 rgba(255,255,255,.08);
@@ -893,9 +893,9 @@
   #titleDock .tcTxt small { font-size: .66em; color: rgba(255,255,255,.88); }
   #titleDock .tinyCard { background: linear-gradient(180deg, #45b884, #1d6a4a); box-shadow: inset 0 -.25em 0 #0e4a30; padding-left: .5cqw; }
   #titleDock .tinyHold { position: relative; display: flex; }
-  #titleDock .tinyCard { padding-left: 6.4cqw; }
+  #titleDock .tinyCard { padding-left: 6cqw; }
   /* tu TinyME, de pie sobre su tarjeta (fuera del botón: asoma por arriba sin cortarse) */
-  #tinyPor { position: absolute; left: .5cqw; bottom: .5cqw; height: 8.6cqw; width: auto; image-rendering: pixelated; pointer-events: none; z-index: 2;
+  #tinyPor { position: absolute; left: -.3cqw; bottom: .5cqw; height: 8.6cqw; width: auto; image-rendering: pixelated; pointer-events: none; z-index: 2;
     filter: drop-shadow(.2cqw .2cqw 0 rgba(7,6,26,.5)); transition: transform .1s; }
   #titleDock .tinyHold:has(button:hover, button.focus) #tinyPor { transform: translateY(-.3cqw); }
   #titleDock .logros .ico { width: 3cqw; height: 3cqw; margin: 0; }
@@ -909,6 +909,30 @@
   #titleHints { position: absolute; left: 50%; bottom: .9%; transform: translateX(-50%); z-index: 5; pointer-events: none; white-space: nowrap; }
   #titleHints p { margin: 0 !important; font-size: clamp(5px, .72cqw, 11px) !important; }
   body:not(.sound-on) #padHint { display: none; }     /* un aviso a la vez */
+  /* los avisos de abajo (sonido / mando) se llevan un hueco solo mientras están */
+  body:not(.sound-on) #titleDock, body:not(.pad-on) #titleDock { bottom: 6.2%; }
+  #nickBox:has(#nick.focus) { border-color: var(--gold); }
+  /* teclado en pantalla del nombre */
+  .padModal { position: absolute; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(7,6,26,.72); }
+  .padModal.on { display: flex; }
+  .nkPanel { display: flex; flex-direction: column; align-items: center; gap: 1.1em; padding: 1.6em 2em; font-size: clamp(7px, 1cqw, 15px);
+    background: linear-gradient(160deg, rgba(46,32,104,.97), rgba(12,9,34,.98)); border: .25em solid #6c5aff;
+    clip-path: polygon(1.2em 0, 100% 0, 100% calc(100% - 1.2em), calc(100% - 1.2em) 100%, 0 100%, 0 1.2em); }
+  .nkPanel h3 { margin: 0; color: var(--gold); font-size: 1.3em; text-shadow: .12em .12em 0 #9c1f3c; letter-spacing: .1em; }
+  .nkField { position: relative; display: flex; align-items: center; min-width: 21em; padding: .8em 6.4em .8em 1em; background: #120d24; border: .2em solid var(--gold); }
+  .nkField #nkText { font-size: 1.4em; color: var(--gold); text-shadow: .12em .12em 0 #9c1f3c; white-space: pre; }
+  .nkCaret { display: inline-block; width: .7em; height: 1.3em; margin-left: .15em; background: #fff; animation: blink 1s steps(1) infinite; }
+  .nkField small { position: absolute; right: .9em; color: #9fd8ff; font-size: .7em; }
+  #nkKeys { display: flex; flex-direction: column; align-items: center; gap: .45em; }
+  #nkKeys > div { display: flex; gap: .45em; }
+  #title #nkKeys button { width: 2.6em; height: 2.4em; padding: 0; margin: 0; font-size: 1em; clip-path: none; background: #2b2460; box-shadow: inset 0 -.2em 0 #120d24; }
+  #title #nkKeys button.w { width: auto; padding: 0 1.1em; }
+  #title #nkKeys button.sp { width: 9em; }
+  #title #nkKeys button.ok { background: linear-gradient(180deg, #4ae07a, #1f8a48); }
+  #title #nkKeys button.focus { background: #ffd34a; color: #1a1030; text-shadow: none; }
+  #title #nkKeys button.ok.focus { background: #b8ffcc; }
+  #nkKeys i { font-style: normal; display: inline-block; margin-left: .5em; padding: .1em .35em; font-size: .7em; color: #120d24; background: #cfc8f0; }
+  #nkHint { margin: 0; font-size: .65em; color: #9fd8ff; text-align: center; }
 </style>
 </head>
 <body>
@@ -942,29 +966,38 @@
       <div class="crInfo">
         <small>CREADO POR</small><b>RedStein</b>
         <div class="crLinks">
-          <button class="crBtn" data-url="https://www.youtube.com/@RedStein" title="Canal de YouTube" aria-label="YouTube"><svg viewBox="0 0 12 9" shape-rendering="crispEdges"><path fill="#ff2a2a" d="M1 0h10v1h1v7h-1v1H1v-1H0V1h1z"/><path fill="#fff" d="M4 2h1v1h1v1h1v1H6v1H5v1H4z"/></svg><span>YouTube</span></button>
-          <button class="crBtn" data-url="https://www.tiktok.com/@redstein_la" title="TikTok" aria-label="TikTok"><svg viewBox="0 0 11 12" shape-rendering="crispEdges"><path fill="#25f4ee" d="M5 0h2v1h1v1h2v2H7v5H6v1H5v1H2v-1H1V8h1V7h3z"/><path fill="#fe2c55" d="M6 1h2v1h1v1h2v2H8v5H7v1H6v1H3v-1H2V9h1V8h3z"/><path fill="#fff" d="M6 1h1v1h1v1h2v1H7v5H6v1H5v1H3v-1H2V9h1V8h3z"/></svg><span>TikTok</span></button>
-          <button class="crBtn" data-url="https://github.com/RedSteinYT" title="Perfil de GitHub" aria-label="GitHub"><svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#f0f0f4" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z"/><path fill="#1b1f23" d="M3 3h1v1h1v1h2V4h1V3h1v3h1v2H9v1H8v2H7V9H5v2H4V9H3V8H2V6h1z"/></svg><span>GitHub</span></button>
+          <button class="crBtn" id="crYt" data-l="-" data-r="crTt" data-u="-" data-d="bPlay" data-url="https://www.youtube.com/@RedStein" title="Canal de YouTube" aria-label="YouTube"><svg viewBox="0 0 12 9" shape-rendering="crispEdges"><path fill="#ff2a2a" d="M1 0h10v1h1v7h-1v1H1v-1H0V1h1z"/><path fill="#fff" d="M4 2h1v1h1v1h1v1H6v1H5v1H4z"/></svg><span>YouTube</span></button>
+          <button class="crBtn" id="crTt" data-l="crYt" data-r="crGh" data-u="-" data-d="bPlay" data-url="https://www.tiktok.com/@redstein_la" title="TikTok" aria-label="TikTok"><svg viewBox="0 0 11 12" shape-rendering="crispEdges"><path fill="#25f4ee" d="M5 0h2v1h1v1h2v2H7v5H6v1H5v1H2v-1H1V8h1V7h3z"/><path fill="#fe2c55" d="M6 1h2v1h1v1h2v2H8v5H7v1H6v1H3v-1H2V9h1V8h3z"/><path fill="#fff" d="M6 1h1v1h1v1h2v1H7v5H6v1H5v1H3v-1H2V9h1V8h3z"/></svg><span>TikTok</span></button>
+          <button class="crBtn" id="crGh" data-l="crTt" data-r="nick" data-u="-" data-d="bPlay" data-url="https://github.com/RedSteinYT" title="Perfil de GitHub" aria-label="GitHub"><svg viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#f0f0f4" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z"/><path fill="#1b1f23" d="M3 3h1v1h1v1h2V4h1V3h1v3h1v2H9v1H8v2H7V9H5v2H4V9H3V8H2V6h1z"/></svg><span>GitHub</span></button>
         </div>
       </div>
     </div>
     <div id="titleTR">
-      <label id="nickBox" title="Tu nombre en el modo en línea"><small>TU NOMBRE</small><input id="nick" maxlength="12" spellcheck="false" autocomplete="off"><i>✎</i></label>
-      <button id="bCrt" class="crtSwitch" title="Efecto de televisor antiguo"><small>FILTRO CRT</small><span class="sw"><i></i></span><b>OFF</b></button>
+      <label id="nickBox" title="Tu nombre en el modo en línea"><small>TU NOMBRE</small><input id="nick" maxlength="12" spellcheck="false" autocomplete="off" data-pad="1" data-l="crGh" data-r="-" data-u="-" data-d="bCrt"><i>✎</i></label>
+      <button id="bCrt" class="crtSwitch" data-u="nick" data-d="bPlay" data-l="bPlay" data-r="-" title="Efecto de televisor antiguo"><small>FILTRO CRT</small><span class="sw"><i></i></span><b>OFF</b></button>
     </div>
     <div class="center">
       <h1>ARENA<br>PÍXEL</h1>
       <div class="sub">UN JUEGO DE REDSTEIN</div>
-      <button class="go" id="bPlay"><i class="ico" data-ico="jugar"></i>JUGAR</button>
-      <div class="titleRow"><button id="bTorre" class="torre"><i class="ico" data-ico="torre"></i>LA TORRE</button><button id="bOnline"><i class="ico" data-ico="online"></i>EN LÍNEA</button></div>
+      <button class="go" id="bPlay" data-u="nick" data-d="bTorre" data-l="-" data-r="-"><i class="ico" data-ico="jugar"></i>JUGAR</button>
+      <div class="titleRow"><button id="bTorre" class="torre" data-u="bPlay" data-d="bPrac" data-l="-" data-r="bOnline"><i class="ico" data-ico="torre"></i>LA TORRE</button><button id="bOnline" data-u="bPlay" data-d="bCtrlTitle" data-l="bTorre"><i class="ico" data-ico="online"></i>EN LÍNEA</button></div>
     </div>
     <!-- la barra de abajo: tu TinyME, los modos de aprender y LOGROS -->
     <div id="titleDock">
-      <span class="tinyHold"><button id="bTiny" class="tCard tinyCard" title="Edita tu TinyME"><span class="tcTxt"><b>TU TINYME</b><small>EDITAR ✎</small></span></button><canvas id="tinyPor" width="34" height="40"></canvas></span>
-      <button id="bPrac" class="tTile"><i class="ico" data-ico="practica"></i><span>PRÁCTICA</span></button>
-      <button id="bTut" class="tTile"><i class="ico" data-ico="tutorial"></i><span>TUTORIAL</span></button>
-      <button id="bCtrlTitle" class="tTile"><i class="ico" data-ico="controles"></i><span>CONTROLES</span></button>
-      <span class="lgWrap"><button id="bLogros" class="tCard logros"><i class="ico" data-ico="logros"></i><span class="tcTxt"><b>LOGROS</b><small id="lgTitleTxt">0 / 40</small><i class="tcBar"><i id="lgTitleBar"></i></i></span></button><span class="lgCount"></span></span>
+      <span class="tinyHold"><button id="bTiny" class="tCard tinyCard" data-u="bTorre" data-d="-" data-l="-" data-r="bPrac" title="Edita tu TinyME"><span class="tcTxt"><b>TU TINYME</b><small>EDITAR ✎</small></span></button><canvas id="tinyPor" width="34" height="40"></canvas></span>
+      <button id="bPrac" class="tTile" data-u="bTorre" data-d="-" data-l="bTiny" data-r="bTut"><i class="ico" data-ico="practica"></i><span>PRÁCTICA</span></button>
+      <button id="bTut" class="tTile" data-u="bTorre" data-d="-" data-l="bPrac" data-r="bCtrlTitle"><i class="ico" data-ico="tutorial"></i><span>TUTORIAL</span></button>
+      <button id="bCtrlTitle" class="tTile" data-u="bOnline" data-d="-" data-l="bTut" data-r="bLogros"><i class="ico" data-ico="controles"></i><span>CONTROLES</span></button>
+      <span class="lgWrap"><button id="bLogros" class="tCard logros" data-u="bOnline" data-d="-" data-l="bCtrlTitle" data-r="vol"><i class="ico" data-ico="logros"></i><span class="tcTxt"><b>LOGROS</b><small id="lgTitleTxt">0 / 40</small><i class="tcBar"><i id="lgTitleBar"></i></i></span></button><span class="lgCount"></span></span>
+    </div>
+    <!-- teclado en pantalla para escribir tu nombre con el mando -->
+    <div id="nickKb" class="padModal" role="dialog" aria-label="Escribe tu nombre">
+      <div class="nkPanel">
+        <h3>TU NOMBRE</h3>
+        <div class="nkField"><span id="nkText"></span><i class="nkCaret"></i><small id="nkLen">0 / 12</small></div>
+        <div id="nkKeys"></div>
+        <p id="nkHint"></p>
+      </div>
     </div>
     <div id="titleHints">
       <p id="sndHint" class="blink">🔊 Pulsa cualquier tecla o haz clic para activar el sonido</p>
