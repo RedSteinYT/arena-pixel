@@ -177,7 +177,7 @@ const Torre = (() => {
     } else if (P === 'climb') {
       if (T.pt === 60) {
         T.floor++; T.reached = T.floor; rollFoes(); setPhase('floor'); Sfx.land(); Sfx.bell(1);
-        const x = TX - TW / 2 - 2; for (let i = 0; i < 10; i++) T.dust.push({ x, y: standY(T.floor), vx: (Math.random() * 2 - 1) * 1.4, vy: -Math.random() * 1.2, t: 0 });
+        const x = balX(-1) - 4; for (let i = 0; i < 10; i++) T.dust.push({ x, y: standY(T.floor), vx: (Math.random() * 2 - 1) * 1.4, vy: -Math.random() * 1.2, t: 0 });
       }
     } else if (P === 'lost') {
       if (T.pt > 60 && confirmPressed()) { const p = T.p; begin(p); Sfx.join(); }
@@ -245,30 +245,119 @@ const Torre = (() => {
     }
     return cloudCv;
   }
+  // la isla flotante: silueta irregular, capas de roca, raíces bajo el césped y cristales que NACEN de la roca
+  const ISW = 300, ISH = 132;
+  function isHW(y) {                                     // medio ancho de la roca en la fila y (0 = arriba)
+    const d = y / ISH;
+    const lobe = 1 + 0.07 * Math.sin(y * 0.21) + 0.05 * Math.sin(y * 0.53 + 1.3);
+    return Math.max(0, Math.round((ISW / 2 - 4) * Math.pow(1 - d, 0.85) * lobe));
+  }
   function island() {
     if (islandCv) return islandCv;
-    const w = 280, h = 110; islandCv = mkCanvas(w, h); const c = islandCv.getContext('2d'), cx = w / 2;
-    const ROCK = ['#5a4c88', '#463a70', '#352b58', '#261e42'];
-    for (let y = 6; y < h - 6; y++) {
-      const d = (y - 6) / (h - 12), hw = Math.round((w / 2 - 6) * Math.pow(1 - d, 1.15) + (hsh(y * 7) % 5) - 2);
-      if (hw <= 0) continue;
+    const w = ISW, h = ISH + 24; islandCv = mkCanvas(w, h); const c = islandCv.getContext('2d'), cx = w / 2;
+    const ROCK = ['#6a5c9c', '#584a88', '#463a72', '#352b5a', '#271f44', '#1a1430'];
+    // roca, fila a fila (de 2 en 2), con capas onduladas y luz desde la izquierda
+    for (let y = 6; y < ISH; y += 2) {
+      const hw = isHW(y); if (hw < 2) continue;
       for (let x = -hw; x < hw; x += 2) {
-        const sh = (x + hw) / (hw * 2), band = (Math.floor(y / 9) + (hsh(Math.floor(x / 14) + y) % 2)) % 2;
-        c.fillStyle = dith(c, ROCK, 0.15 + sh * 0.55 + band * 0.1 + d * 0.2, x + 400, y); c.fillRect(cx + x, y, 2, 1);
+        const sh = (x + hw) / (hw * 2), layer = Math.floor((y + Math.round(Math.sin(x * 0.045 + 2) * 5)) / 12) % 2;
+        const k = 0.12 + sh * 0.5 + (y / ISH) * 0.32 + layer * 0.1;
+        c.fillStyle = dith(c, ROCK, k, x + 300, y); c.fillRect(cx + x, y, 2, 2);
       }
-      rect(c, cx - hw - 2, y, 2, 1, OUTLINE); rect(c, cx + hw, y, 2, 1, OUTLINE);
+      // grietas de las capas
+      if (y % 12 === 4) for (let x = -hw + 6; x < hw - 6; x += 2) if (hsh(x * 3 + y) % 7 === 0) rect(c, cx + x, y + Math.round(Math.sin(x * 0.045 + 2) * 5) % 2, 6, 2, '#1a1430');
+      rect(c, cx - hw - 2, y, 2, 2, OUTLINE); rect(c, cx + hw, y, 2, 2, OUTLINE);
     }
-    // césped
-    rect(c, cx - w / 2 + 4, 0, w - 8, 8, OUTLINE);
-    rect(c, cx - w / 2 + 6, 2, w - 12, 6, '#3f9a4a'); rect(c, cx - w / 2 + 6, 2, w - 12, 2, '#6ed864');
-    for (let x = cx - w / 2 + 8; x < cx + w / 2 - 8; x += 6) { const l = 2 + hsh(x) % 4; rect(c, x, 8, 2, l, '#2f7a3c'); }
-    for (let x = cx - w / 2 + 10; x < cx + w / 2 - 10; x += 10 + hsh(x) % 8) rect(c, x, 0, 2, 2, '#9af08a');
-    // cristales colgando
-    for (const [dx, l] of [[-70, 12], [-30, 18], [10, 10], [44, 16], [82, 9]]) {
-      const yb = 6 + Math.round((h - 12) * (0.25 + Math.abs(dx) / 260)), x = cx + dx;
-      for (let i = 0; i < l; i += 2) { const ww = Math.max(2, Math.round((1 - i / l) * 6)); rect(c, x - ww / 2 - 1, yb + i, ww + 2, 2, OUTLINE); rect(c, x - ww / 2, yb + i, ww, 2, i < l / 2 ? '#7ae8ff' : '#3ab0d8'); }
+    // contorno de abajo de cada escalón de la silueta
+    for (let y = 8; y < ISH; y += 2) { const a = isHW(y - 2), b = isHW(y); if (a > b) { rect(c, cx - a - 2, y, a - b + 2, 2, OUTLINE); rect(c, cx + b, y, a - b + 2, 2, OUTLINE); } }
+    // cristales que crecen DE la roca (siempre dentro de la silueta y colgando hacia abajo)
+    const crystal = (x, y, l, big) => {
+      for (let i = 0; i < l; i += 2) {
+        const ww = Math.max(2, Math.round((1 - i / l) * (big ? 8 : 6) / 2) * 2);
+        rect(c, x - ww / 2 - 2, y + i, ww + 4, 2, OUTLINE);
+        rect(c, x - ww / 2, y + i, ww, 2, i < l * 0.35 ? '#b8f6ff' : i < l * 0.7 ? '#62d6f4' : '#2a9cc8');
+        if (ww > 2) rect(c, x - ww / 2, y + i, 2, 2, '#e8feff');
+      }
+      rect(c, x - (big ? 6 : 4), y - 2, big ? 12 : 8, 4, OUTLINE); rect(c, x - (big ? 4 : 2), y - 2, big ? 8 : 4, 2, '#3a3070');   // la base, metida en la roca
+    };
+    for (const [dy, side, l] of [[46, -0.7, 14], [60, 0.62, 16], [82, -0.42, 12], [98, 0.34, 14], [30, 0.84, 10]]) {
+      const hw = isHW(dy + 6), x = Math.round(cx + side * hw);
+      crystal(x & ~1, dy + 6 + 4, l, false);
     }
+    // raíces que asoman bajo el césped
+    for (let x = cx - ISW / 2 + 18; x < cx + ISW / 2 - 18; x += 14 + hsh(x) % 10) {
+      const l = 6 + hsh(x * 7) % 14; let rx = x;
+      for (let y = 8; y < 8 + l; y += 2) { rx += (hsh(x + y) % 3) - 1 ? 0 : (hsh(y) % 2 ? 2 : -2); if (Math.abs(rx - cx) >= isHW(y) - 2) break; rect(c, rx, y, 2, 2, '#2a1e1a'); rect(c, rx, y, 2, 1, '#4a3428'); }
+    }
+    // césped con borde que sobresale y hierba que cuelga
+    const gx0 = cx - ISW / 2, gw = ISW;
+    rect(c, gx0, 0, gw, 10, OUTLINE);
+    rect(c, gx0 + 2, 2, gw - 4, 6, '#3f9a4a'); rect(c, gx0 + 2, 2, gw - 4, 2, '#7ee070');
+    for (let x = gx0 + 2; x < gx0 + gw - 2; x += 4) { const l = 2 + hsh(x) % 6; rect(c, x, 8, 2, l, '#2f7a3c'); rect(c, x, 8 + l, 2, 2, OUTLINE); }
+    for (let x = gx0 + 6; x < gx0 + gw - 6; x += 7 + hsh(x) % 9) rect(c, x, 0, 2, 2, '#b6ff9a');
+    // florecitas
+    for (let x = gx0 + 20; x < gx0 + gw - 20; x += 26 + hsh(x * 5) % 30) { const col = ['#ff8ab0', '#ffd34a', '#ffffff'][hsh(x) % 3]; rect(c, x, -0, 2, 2, col); }
     return islandCv;
+  }
+  // cascadita que cae por el borde derecho de la isla (animada)
+  function waterfall(c, T0) {
+    const x = TX - 118, y0 = 4, len = 150;
+    for (let y = 0; y < len; y += 2) {
+      const a = y < 10 ? 1 : Math.max(0, 1 - (y - 10) / (len - 10)), wob = y > 20 ? Math.round(Math.sin(y * 0.08 + T0 * 0.05)) * 2 : 0;
+      const band = ((y - T0 * 2) >> 2) & 3;
+      rect(c, x - 4 + wob, y0 + y, 8, 2, OUTLINE, a);
+      rect(c, x - 2 + wob, y0 + y, 4, 2, band === 0 ? '#ffffff' : band === 1 ? '#bff2ff' : '#7ad8f4', a);
+    }
+    for (let i = 0; i < 5; i++) { const t = (T0 * 0.6 + i * 23) % 50; rect(c, x - 6 + (hsh(i) % 12), y0 + len - 30 + t * 0.4, 2, 2, '#e8feff', 0.5 * (1 - t / 50)); }
+    rect(c, x - 6, y0 - 2, 12, 4, OUTLINE); rect(c, x - 4, y0 - 2, 8, 2, '#bff2ff');
+  }
+  // los balcones de cada piso: losa de piedra con barandal y una gárgola que la sostiene
+  const BAL = 36;                                       // cuánto sale el balcón desde el muro
+  const balX = s => TX + s * (TW / 2 + BAL / 2 + 2);    // centro de cada balcón (s = -1 izquierda, 1 derecha)
+  const balCache = {};
+  function balcony(s, i, boss) {
+    const key = s + ':' + (i === 1 ? 1 : 0) + ':' + (boss ? 1 : 0);
+    if (balCache[key]) return balCache[key];
+    const P = boss ? CLAUDE_ST : STONE, w = BAL + 8, h = 40, cv = mkCanvas(w, h), c = cv.getContext('2d');
+    // (dibujado mirando a la derecha; el izquierdo se espeja)
+    const sy = 8;                                       // arriba de la losa (los pies)
+    // barandal detrás (balaustres)
+    rect(c, 2, 0, w - 4, 4, OUTLINE); rect(c, 4, 0, w - 8, 2, P[4]);
+    for (let x = 6; x < w - 6; x += 8) { rect(c, x, 2, 6, sy - 2, OUTLINE); rect(c, x + 2, 2, 2, sy - 2, P[3]); }
+    // la losa
+    rect(c, 0, sy - 2, w, 10, OUTLINE); rect(c, 2, sy, w - 4, 6, P[2]); rect(c, 2, sy, w - 4, 2, P[5]); rect(c, 2, sy + 4, w - 4, 2, P[1]);
+    for (let x = 8; x < w - 4; x += 10) rect(c, x, sy + 2, 2, 2, P[1]);
+    if (i !== 1) {
+      // ménsula en triángulo hacia el muro
+      for (let y = 0; y < 18; y += 2) { const ww = Math.round((1 - y / 18) * (w - 10)); rect(c, 0, sy + 8 + y, ww + 2, 2, OUTLINE); rect(c, 0, sy + 8 + y, ww, 2, y < 4 ? P[3] : P[2]); }
+      // la gárgola: cabeza con cuernos y fauces, mirando hacia afuera
+      const gx = w - 16, gy = sy + 10, G = boss ? ['#2a1626', '#4a2c3e', '#ff9a3a'] : ['#2e2650', '#5c5290', '#ffd34a'];
+      // de perfil, mirando hacia afuera: cuerno, ceja, ojo que brilla, hocico y fauces abiertas
+      const head = [
+        '..XX..........',
+        '.XhhX.........',
+        '.XhhhXXXX.....',
+        'XhhhhhhhhXX...',
+        'XhhhSSEhhhhXX.',
+        'XhhhhhhhhhhhhX',
+        'XhhhhhhhXXXXX.',
+        'XhhhhhhXtt.t..',
+        'XhhhhhhhXXXXX.',
+        '.XhhhhhhhhhX..',
+        '..XXXXXXXXX...',
+      ];
+      head.forEach((row, r) => [...row].forEach((ch, k) => {
+        if (ch === '.') return;
+        rect(c, gx - 12 + k * 2, gy + r * 2, 2, 2, ch === 'X' ? OUTLINE : ch === 'h' ? (r < 4 ? P[4] : r > 7 ? G[0] : G[1]) : ch === 'E' ? G[2] : ch === 'S' ? G[0] : '#e8e0d0');
+      }));
+      rect(c, gx - 10, gy + 8, 2, 2, P[5]);                                    // brillo en la frente
+    }
+    return (balCache[key] = cv);
+  }
+  function drawBalcony(c, s, i, boss) {
+    const cv = balcony(s, i, boss), y = standY(i) - 8, x = s > 0 ? TX + TW / 2 - 2 : TX - TW / 2 + 2 - cv.width;
+    if (s > 0) c.drawImage(cv, x, y);
+    else { c.save(); c.translate(x + cv.width, y); c.scale(-1, 1); c.drawImage(cv, 0, 0); c.restore(); }
   }
   // un piso: muro de piedra, pilastras, cornisa, ventana en arco, estandartes (st: future / current / cleared / lost)
   const STONE = ['#211a36', '#3a305a', '#4a4072', '#5c5290', '#786db4', '#9a90d8'];
@@ -442,10 +531,12 @@ const Torre = (() => {
     withAlpha(c, 0.55, () => { c.drawImage(cl, -cxo, base(4) - 40); c.drawImage(cl, W * 2 - cxo, base(4) - 40); });
     withAlpha(c, 0.35, () => { c.drawImage(cl, -((cxo * 2 + 300) % (W * 2)), base(6) - 70); c.drawImage(cl, W * 2 - ((cxo * 2 + 300) % (W * 2)), base(6) - 70); });
     // la isla y la torre
-    c.drawImage(island(), TX - 140, 0);
+    c.drawImage(island(), TX - ISW / 2, -2);
+    waterfall(c, T0);
     for (let i = 1; i <= 7; i++) {
       const st = floorState(i), F = FLOORS[i], spr = floorSprite(i, st, F.kind), y = base(i) - FH;
       c.drawImage(spr, TX - TW / 2 - LEDGE, y);
+      drawBalcony(c, -1, i, i === 7 && st !== 'cleared'); drawBalcony(c, 1, i, i === 7 && st !== 'cleared');
       // antorchas a los lados de la ventana (encendidas si ya llegaste)
       if (st !== 'future' && st !== 'lost') for (const s of [-1, 1]) {
         const fx = TX + s * 24, fy = y + 30, fl = ((T0 >> 3) + i + (s > 0 ? 1 : 0)) % 2;
@@ -471,9 +562,9 @@ const Torre = (() => {
     }
     // rivales en su balcón (de cara a ti) y tu luchador a la izquierda
     const fl = P === 'climb' ? T.floor + 1 : T.floor, showFoes = (P === 'floor' || P === 'intro') && FLOORS[T.floor].kind !== 'boss';
-    if (showFoes) T.foes.forEach((e, k) => drawFig(c, fighterOf(e.char, e.pal, e.outfit), TX + TW / 2 + 6 - k * 20, standY(T.floor), -1, 'ground', T0 + k * 7));
+    if (showFoes) T.foes.forEach((e, k) => drawFig(c, fighterOf(e.char, e.pal, e.outfit), balX(1) + 6 - k * 18, standY(T.floor), -1, 'ground', T0 + k * 7));
     if (showFoes && T.ally) drawFig(c, fighterOf(T.ally.char, T.ally.pal, T.ally.outfit), TX - TW / 2 + 16, standY(T.floor), 1, 'ground', T0 + 3);
-    const me = fighterOf(T.p.char, 0, T.p.outfit), mx = TX - TW / 2 - 4;
+    const me = fighterOf(T.p.char, 0, T.p.outfit), mx = balX(-1) - 4;
     if (P === 'climb') {
       const k = clamp(T.pt / 60, 0, 1), y = lerp(standY(T.floor), standY(T.floor + 1), 1 - (1 - k) * (1 - k)) - Math.sin(k * Math.PI) * 16;
       drawFig(c, me, mx, y, 1, k < 0.95 ? 'air' : 'ground', T0);

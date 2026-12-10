@@ -673,6 +673,8 @@
   #creator .crBtn:hover, #creator .crBtn.focus { background: #2b2460; color: var(--gold); }
   #nickBox:focus-within i { opacity: 1; }
   .titleRow { display: flex; gap: .6em; justify-content: center; }
+  .ico { display: inline-block; width: 1.25em; height: 1.25em; margin-right: .7em; vertical-align: -.22em; background: center / 100% 100% no-repeat; image-rendering: pixelated;
+    filter: drop-shadow(.125em .125em 0 rgba(7,6,26,.55)); }
   #title .titleRow button { padding: .8em 1.4em; }
   #pauseExtra { display: flex; flex-direction: column; gap: 6px; }
   #pauseExtra:empty { display: none; }
@@ -818,10 +820,10 @@
     <div class="center">
       <h1>ARENA<br>PÍXEL</h1>
       <div class="sub">UN JUEGO DE REDSTEIN</div>
-      <button class="go" id="bPlay">▶ JUGAR</button>
-      <div class="titleRow"><button id="bTorre" class="torre">🏰 LA TORRE</button><button id="bOnline">🌐 EN LÍNEA</button></div>
-      <div class="titleRow"><button id="bPrac">🎯 PRÁCTICA</button><button id="bTut">📘 TUTORIAL</button></div>
-      <div class="titleRow"><button id="bTiny">👕 TU TINYME</button><button id="bCtrlTitle">CONTROLES</button></div>
+      <button class="go" id="bPlay"><i class="ico" data-ico="jugar"></i>JUGAR</button>
+      <div class="titleRow"><button id="bTorre" class="torre"><i class="ico" data-ico="torre"></i>LA TORRE</button><button id="bOnline"><i class="ico" data-ico="online"></i>EN LÍNEA</button></div>
+      <div class="titleRow"><button id="bPrac"><i class="ico" data-ico="practica"></i>PRÁCTICA</button><button id="bTut"><i class="ico" data-ico="tutorial"></i>TUTORIAL</button></div>
+      <div class="titleRow"><button id="bTiny"><i class="ico" data-ico="tinyme"></i>TU TINYME</button><button id="bCtrlTitle"><i class="ico" data-ico="controles"></i>CONTROLES</button></div>
       <p style="margin-top:18px;text-align:center">Teclado o mando: Xbox · PlayStation · Nintendo</p>
       <p id="sndHint" class="blink">🔊 Pulsa cualquier tecla o haz clic para activar el sonido</p>
       <p id="padHint">🎮 ¿Mando? Pulsa cualquier botón para que el navegador lo detecte</p>
@@ -1025,6 +1027,7 @@
   <div id="specTag">👁 ESTÁS MIRANDO LA PELEA</div>
 </div>
 
+<script src="js/iconos.js"></script>
 <script src="js/mobile.js"></script>
 <script src="js/core.js"></script>
 <script src="js/input.js"></script>

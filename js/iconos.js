@@ -1,0 +1,128 @@
+'use strict';
+// ============================================================
+//  Iconos de pixel art para los botones de la portada.
+//  Cada icono es una cuadrícula de 10×10 que se muestra a 1.25em: así cada píxel del
+//  icono mide lo mismo que un píxel de las letras (la fuente es de 8 píxeles por em).
+//  Uso en el HTML: <i class="ico" data-ico="torre"></i>
+// ============================================================
+const Iconos = (() => {
+  const PAL = {
+    X: '#07061a',                       // contorno
+    w: '#ffffff', s: '#ffd8d0',         // blanco y su sombra cálida
+    r: '#e8443f', R: '#9c1f2c',         // rojo
+    o: '#ffb347', O: '#ff8a1e',         // naranja / luz de ventana
+    y: '#ffd34a',                       // amarillo
+    g: '#a8a0c8', G: '#6a6290',         // piedra
+    b: '#3d7ef2', B: '#1e3a8a', l: '#9ac4ff',   // azules
+    e: '#5ee08a', E: '#2f9a54',         // verdes
+    c: '#46e6d4',                       // cian
+    p: '#c48cff',                       // violeta
+  };
+  const ICONS = {
+    // ▶ jugar
+    jugar: [
+      '.XX.......',
+      '.XwXX.....',
+      '.XwwwXX...',
+      '.XwwwwwXX.',
+      '.XwwwwwwwX',
+      '.XssssssX.',
+      '.XsssssX..',
+      '.XsssXX...',
+      '.XsXX.....',
+      '.XX.......',
+    ],
+    // una torre con almenas, ventana encendida y su banderita
+    torre: [
+      '....Xrr...',
+      '....XrrR..',
+      '.XX.XX.XX.',
+      '.XgXggXgX.',
+      '.XggggggX.',
+      '.XgXXXXGX.',
+      '.XgXooXGX.',
+      '.XgXOOXGX.',
+      '.XggggGGX.',
+      '.XXXXXXXX.',
+    ],
+    // el mundo, con continentes y un brillo
+    online: [
+      '...XXXX...',
+      '..XlbbeX..',
+      '.XlbeebbX.',
+      'XbbeeebbeX',
+      'XbbbeebeeX',
+      'XebbbbbeeX',
+      'XeebbbbbbX',
+      '.XeebbeeX.',
+      '..XBbbBX..',
+      '...XXXX...',
+    ],
+    // una diana con su flecha clavada
+    practica: [
+      '..XXXXXXyy',
+      '.XrrrrrrOy',
+      'XrrwwwwOrX',
+      'XrwwrrOwrX',
+      'XrwrrXrwrX',
+      'XrwrrrrwrX',
+      'XrwwrrwwrX',
+      'XrrwwwwrrX',
+      '.XRRRRRRX.',
+      '..XXXXXX..',
+    ],
+    // un libro abierto
+    tutorial: [
+      'XX......XX',
+      'XwXX..XXwX',
+      'XwwwXXwwwX',
+      'XwllXXllwX',
+      'XwwwXXwwwX',
+      'XwllXXllwX',
+      'XwwwXXwwwX',
+      'XXwwXXwwXX',
+      'XbXXXXXXbX',
+      '.XXX..XXX.',
+    ],
+    // la camiseta del TinyME
+    tinyme: [
+      '..XX..XX..',
+      '.XeeXXeeX.',
+      'XeeeeeeeeX',
+      'XeeeyyeeEX',
+      '.XXeyyeXX.',
+      '..XeeeeX..',
+      '..XeeeEX..',
+      '..XeeeEX..',
+      '..XEEEEX..',
+      '..XXXXXX..',
+    ],
+    // un mando
+    controles: [
+      '..........',
+      '.XXXXXXXX.',
+      'XggggggggX',
+      'XgwggggrgX',
+      'XwwwggbgyX',
+      'XgwggggegX',
+      'XggGXXGggX',
+      'XggX..XggX',
+      '.XX....XX.',
+      '..........',
+    ],
+  };
+  const urls = {};
+  function url(id) {
+    if (urls[id]) return urls[id];
+    const rows = ICONS[id], h = rows.length, w = rows[0].length, cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && PAL[ch]) { c.fillStyle = PAL[ch]; c.fillRect(x, y, 1, 1); } }));
+    return (urls[id] = cv.toDataURL());
+  }
+  function apply(root = document) {
+    for (const el of root.querySelectorAll('.ico[data-ico]')) if (ICONS[el.dataset.ico]) el.style.backgroundImage = `url(${url(el.dataset.ico)})`;
+  }
+  apply();
+  return { apply, url };
+})();

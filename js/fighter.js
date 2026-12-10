@@ -30,7 +30,7 @@ class Fighter {
     this.device = cfg.device;
     this.outfit = this.ch.tinyme && cfg.outfit ? TinyCode.decode(cfg.outfit) : null;   // disfraz del TinyME (viaja como código)
     this.label = this.cpu ? 'CPU' : 'J' + (cfg.num || slot + 1);
-    this.stocks = stocks; this.out = false;
+    this.stocks = stocks; this.maxStocks = stocks; this.out = false;
     this.kos = 0; this.falls = 0; this.dealt = 0;
     this.dmg = 0;
     this.inp = blankInput(); this.prev = blankInput();

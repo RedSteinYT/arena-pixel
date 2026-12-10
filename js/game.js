@@ -666,7 +666,7 @@ class Game {
       if (this.teams) rect(c, x + w - 9, y + 3, 4, 4, f.team === 0 ? '#e8443f' : '#3d7ef2');
       // vidas: corazones de rubí (los perdidos quedan apagados), con un destello de gema de vez en cuando
       if (!this.cfg.practice && !this.cfg.tutorial) {
-        const total = this.sd ? 1 : Math.min(5, Math.max(this.cfg.stocks || 0, f.stocks)), left = Math.min(f.stocks, 5);
+        const total = this.sd ? 1 : Math.min(5, Math.max(f.maxStocks || this.cfg.stocks || 0, f.stocks)), left = Math.min(f.stocks, 5);
         for (let i = 0; i < total; i++) drawRuby(c, x + 37 + i * 10, y + 29, i < left, (this.frame + i * 7) % 170);
         if (left > 0) RubySys.drawHud(c, f, this, x + 37 + (Math.min(left, total) - 1) * 10, y + 29);   // el corazón de esta vida: arde o brilla
       } else RubySys.drawHud(c, f, this, x + 37, y + 29);

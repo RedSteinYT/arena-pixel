@@ -1099,7 +1099,7 @@ const Jefe = (() => {
     if (F.st === 'wait') {
       // si lo falló (o cayó), se lo vuelve a dar
       if (!p.ultReady && p.st !== 'attack' && p.st !== 'rubyCharge' && p.alive() && p.st !== 'respawn') {
-        if ((F.again = (F.again || 0) + 1) > 80) { F.again = 0; F.gift = null; giveRuby(g); say(pick(['Otra vez. Acércate.', 'Te lo devuelvo.']), 150); }
+        if ((F.again = (F.again || 0) + 1) > 6) { F.again = 0; F.gift = null; giveRuby(g); if (!F.missed) { F.missed = true; say('Fallaste. Acércate… y hazlo.', 150); } }
       } else F.again = 0;
     }
   }
@@ -1171,7 +1171,7 @@ const Jefe = (() => {
   //  CINEMÁTICA FINAL (tu Ultimate contra Claude)
   // ============================================================
   // tiempos (fotogramas): rubí → grita → grito final → explota → onda que devuelve la Isla Celeste
-  const CP = RUBY_PRE, CK = { scream: CP + 64, big: CP + 236, boom: CP + 290, end: CP + 420 };
+  const CP = RUBY_PRE, KB = 46, CF = CP + KB, CK = { fire: CF, scream: CF + 64, big: CF + 236, boom: CF + 290, end: CF + 420 };   // KB: el estallido del rubí te lanza hacia atrás
   function startCine(g, a) {
     stopAttack(); J.haz = [];
     a.move = null; a.moveName = null; a.vx = a.vy = a.lvx = a.lvy = 0; a.setSt(a.grounded ? 'ground' : 'air'); a.rubyTxtT = 0;
@@ -1219,24 +1219,41 @@ const Jefe = (() => {
     a.animT++;
     // 0) tu corazón de rubí
     if (t <= CP) { D.t = t; g.stepUltPre(D); if (D.flash > 0) D.flash--; }
-    if (t === CP) J.camFocus = D.focusMain;
-    // 1) el rayo de rubí le da en el núcleo
-    if (t > CP && t < CK.scream) {
-      const k = (t - CP) / (CK.scream - CP);
+    // 0b) el estallido te lanza hacia atrás (sin salirte de la plataforma) y caes mirándolo
+    if (t === CP) {
+      const M = STAGE.main, lo = M.x1 + 18, hi = M.x2 - 18, far = 110;
+      const opt = [clamp(a.x - far, lo, hi), clamp(a.x + far, lo, hi)];
+      const tx = Math.abs(opt[0] - J.bx) >= Math.abs(opt[1] - J.bx) ? opt[0] : opt[1];
+      C.kb = { x0: a.x, y0: a.y, tx, ty: M.y };
+      a.vx = a.vy = 0; a.grounded = false; a.setSt('hitstun'); a.dir = Math.sign(J.bx - tx) || 1;
+      Sfx.bigImpact(); Sfx.whoosh(); g.shake = Math.max(g.shake, 6);
+      duoRadial(g, a.x, a.y - a.S.hh * 0.55, 26, [RUBY_COL.l, RUBY_COL.m, '#ffffff'], 3);
+      J.camFocus = { x: (tx + J.bx) / 2, y: (M.y - 30 + J.by) / 2, z: clamp(330 / (Math.abs(J.bx - tx) + 90), 1.25, 1.9) };
+    }
+    if (C.kb && t > CP && t <= CF - 14) {
+      const K = C.kb, k = clamp((t - CP) / (KB - 14), 0, 1), e = 1 - (1 - k) * (1 - k);
+      a.x = lerp(K.x0, K.tx, e); a.y = lerp(K.y0, K.ty, k) - Math.sin(k * Math.PI) * 30;
+      if (a.updateScarf) a.updateScarf();                               // (la bufanda va con él, no se estira)
+      if (t % 3 === 0) g.fx.push({ kind: 'part', ptype: 'spark', x: a.x, y: a.y - 10, vx: 0, vy: -0.4, t: 0, life: 12, size: 2, col: RUBY_COL.l });
+      if (k >= 1) { a.x = K.tx; a.y = K.ty; a.grounded = true; a.setSt('ground'); a.dir = Math.sign(J.bx - a.x) || 1; g.burst(a.x, a.y, 10, 'dust'); Sfx.land(); g.shake = Math.max(g.shake, 3); }
+    }
+    // 1) el rayo de rubí le da en el núcleo (ya a distancia)
+    if (t > CF && t < CK.scream) {
+      const k = (t - CF) / (CK.scream - CF);
       J.crack = Math.max(J.crack || 0, 0.92 + 0.08 * k);
-      if (t === CP + 1) { Sfx.laser(); Sfx.rubyCb(); }
+      if (t === CF + 1) { Sfx.laser(); Sfx.rubyCb(); }
       if (t % 8 === 0) Sfx.heartbeat(0.8 + k);
       g.shake = Math.max(g.shake, 2);
       if (t % 2 === 0) g.fx.push({ kind: 'part', ptype: 'spark', x: J.bx + (Math.random() * 2 - 1) * 20, y: J.by + (Math.random() * 2 - 1) * 20, vx: (Math.random() * 2 - 1) * 2, vy: (Math.random() * 2 - 1) * 2, t: 0, life: 14, size: 2, col: Math.random() < 0.5 ? RUBY_COL.l : COL.white });
     }
     // 2) grita: tiembla, se raja más, la luz se le escapa
-    if (t === CK.scream) { C.eye = 'scream'; C.rubyOff = true; say('¡No… no, no, NO!', 110); scream(0.8, 0.9); J.camFocus = { x: J.bx, y: J.by + 6, z: 2.4 }; Sfx.crack(); }
+    if (t === CK.scream) { C.eye = 'scream'; C.rubyOff = true; say('¡No… no, no, NO!', 110); scream(0.8, 0.9); J.camFocus = { x: (a.x + J.bx) / 2, y: (a.y - 20 + J.by) / 2 + 6, z: clamp(380 / (Math.abs(J.bx - a.x) + 100), 1.6, 2.4) }; Sfx.crack(); }
     if (t === CK.scream + 70) { say('¡¿Cómo… es posible?!', 100); scream(1, 1.1); Sfx.crack(); }
     if (t === CK.scream + 135) { say('¡Yo construí esta torre!', 90); scream(1.2, 1); Sfx.crack(); }
     if (t >= CK.scream && t < CK.boom) {
       const k = Math.min(1, (t - CK.scream) / (CK.big - CK.scream));
       J.trem = Math.round(1 + k * 4); J.leak = Math.max(J.leak, k * 0.85); J.flick = k;
-      if (t < CK.big) J.camFocus.z = 2.4 + k * 0.5;
+      if (t < CK.big) { C.z0 = C.z0 || J.camFocus.z; J.camFocus.z = C.z0 + k * 0.4; }
       g.shake = Math.max(g.shake, 1 + k * 4);
       if (t % Math.max(2, Math.round(9 - k * 7)) === 0) debris(J.bx, J.by, 1.5 + Math.random() * 2.5 * (0.5 + k), true);
       if (t % 12 === 0) { const M = STAGE.main; debris(M.x1 + Math.random() * (M.x2 - M.x1), M.y + 6, 0.6, false); }   // su arena también se rompe
@@ -1275,8 +1292,8 @@ const Jefe = (() => {
     const C = J.cine; if (!C) return;
     const a = C.a, t = C.t;
     if (t <= CP + 10) g.renderUltPre(c, C.D);
-    if (t > CP && t < CK.boom) {                                         // rayo de rubí del pecho de tu luchador al núcleo
-      const k = Math.min(1, (t - CP) / 12), x0 = a.x, y0 = a.y - a.S.hh * 0.55, w = 2 + Math.round(k * 6 + Math.sin(t * 0.6) * 1.5) + (t > CK.scream ? 2 : 0);
+    if (t > CF && t < CK.boom) {                                         // rayo de rubí del pecho de tu luchador al núcleo
+      const k = Math.min(1, (t - CF) / 12), x0 = a.x, y0 = a.y - a.S.hh * 0.55, w = 2 + Math.round(k * 6 + Math.sin(t * 0.6) * 1.5) + (t > CK.scream ? 2 : 0);
       const x1 = lerp(x0, J.bx, k), y1 = lerp(y0, J.by, k);
       pline(c, x0, y0, x1, y1, w + 4, RUBY_COL.d); pline(c, x0, y0, x1, y1, w + 2, RUBY_COL.m); pline(c, x0, y0, x1, y1, Math.max(2, w - 2), RUBY_COL.l); pline(c, x0, y0, x1, y1, 2, '#ffffff');
       glow(c, x1, y1, 14 + k * 8, RUBY_COL.glow, 0.35, 3);
