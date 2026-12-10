@@ -121,6 +121,7 @@ const TinyEdit = (() => {
   const cvReg = {};
   function renderGrid() {
     const g = $('tinyGrid'); let html = '', n = 0;
+    g.dataset.tab = tab;                                              // (el candado se pone sobre la parte del cuerpo de esa pestaña)
     const reg = (cv) => { const k = 'c' + (n++); cvReg[k] = cv; return k; };
     if (tab === 'sets') {
       TINY_SETS.forEach((set, i) => { html += tile(`data-set="${i}"`, reg(thumb('set:' + i, tinyApplySet(TINY_EMPTY(), set))), set.name, setEquals(set), set.reward); });
