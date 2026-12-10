@@ -245,119 +245,373 @@ const Torre = (() => {
     }
     return cloudCv;
   }
-  // la isla flotante: silueta irregular, capas de roca, raíces bajo el césped y cristales que NACEN de la roca
-  const ISW = 300, ISH = 132;
-  function isHW(y) {                                     // medio ancho de la roca en la fila y (0 = arriba)
-    const d = y / ISH;
-    const lobe = 1 + 0.07 * Math.sin(y * 0.21) + 0.05 * Math.sin(y * 0.53 + 1.3);
-    return Math.max(0, Math.round((ISW / 2 - 4) * Math.pow(1 - d, 0.85) * lobe));
-  }
-  function island() {
-    if (islandCv) return islandCv;
-    const w = ISW, h = ISH + 24; islandCv = mkCanvas(w, h); const c = islandCv.getContext('2d'), cx = w / 2;
-    const ROCK = ['#6a5c9c', '#584a88', '#463a72', '#352b5a', '#271f44', '#1a1430'];
-    // roca, fila a fila (de 2 en 2), con capas onduladas y luz desde la izquierda
-    for (let y = 6; y < ISH; y += 2) {
-      const hw = isHW(y); if (hw < 2) continue;
-      for (let x = -hw; x < hw; x += 2) {
-        const sh = (x + hw) / (hw * 2), layer = Math.floor((y + Math.round(Math.sin(x * 0.045 + 2) * 5)) / 12) % 2;
-        const k = 0.12 + sh * 0.5 + (y / ISH) * 0.32 + layer * 0.1;
-        c.fillStyle = dith(c, ROCK, k, x + 300, y); c.fillRect(cx + x, y, 2, 2);
+  // ---------------- escultor de píxeles ----------------
+  // piezas con volumen (elipses, cápsulas y polígonos) con luz desde arriba a la izquierda,
+  // contorno de 1 píxel y una línea oscura donde una pieza tapa a otra (como una talla de piedra)
+  const LIGHT = (() => { const v = [-0.52, -0.7, 0.5], m = Math.hypot(...v); return v.map(a => a / m); })();
+  function inPoly(P, x, y) { let o = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; }
+  function sculpt(w, h, parts, ramp, o = {}) {
+    const N = w * h, dep = new Float32Array(N).fill(-1e9), val = new Float32Array(N), pid = new Int16Array(N).fill(-1), ny_ = new Float32Array(N);
+    const lx = LIGHT[0] * (o.flip ? -1 : 1), ly = LIGHT[1], lz = LIGHT[2];
+    parts.forEach((p, k) => {
+      let x0, y0, x1, y1;
+      if (p.e) { x0 = p.e[0] - p.e[2]; x1 = p.e[0] + p.e[2]; y0 = p.e[1] - p.e[3]; y1 = p.e[1] + p.e[3]; }
+      else if (p.c) { const [ax, ay, bx, by, ra, rb] = p.c, r = Math.max(ra, rb); x0 = Math.min(ax, bx) - r; x1 = Math.max(ax, bx) + r; y0 = Math.min(ay, by) - r; y1 = Math.max(ay, by) + r; }
+      else { const xs = p.poly.map(q => q[0]), ys = p.poly.map(q => q[1]); x0 = Math.min(...xs); x1 = Math.max(...xs); y0 = Math.min(...ys); y1 = Math.max(...ys); }
+      for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(h - 1, Math.ceil(y1)); y++) for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(w - 1, Math.ceil(x1)); x++) {
+        const px = x + 0.5, py = y + 0.5; let nx, ny, nz, d;
+        if (p.e) { const [cx, cy, rx, ry] = p.e, u = (px - cx) / rx, v = (py - cy) / ry, q = u * u + v * v; if (q > 1) continue; nz = Math.sqrt(1 - q); nx = u; ny = v; d = nz * Math.min(rx, ry); }
+        else if (p.c) {
+          const [ax, ay, bx, by, ra, rb] = p.c, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+          const t = clamp(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1), r = lerp(ra, rb, t), ox = px - ax - dx * t, oy = py - ay - dy * t, q = (ox * ox + oy * oy) / (r * r);
+          if (q > 1) continue; nz = Math.sqrt(1 - q); nx = ox / r; ny = oy / r; d = nz * r;
+        } else { if (!inPoly(p.poly, px, py)) continue; [nx, ny, nz] = p.n || [0, 0, 1]; d = 0; }
+        d += p.z || 0;
+        const i = y * w + x; if (d <= dep[i]) continue;
+        dep[i] = d; pid[i] = k; ny_[i] = ny;
+        val[i] = clamp(0.1 + 0.95 * Math.max(0, nx * lx + ny * ly + nz * lz) + (p.t || 0), 0, 1);
       }
-      // grietas de las capas
-      if (y % 12 === 4) for (let x = -hw + 6; x < hw - 6; x += 2) if (hsh(x * 3 + y) % 7 === 0) rect(c, cx + x, y + Math.round(Math.sin(x * 0.045 + 2) * 5) % 2, 6, 2, '#1a1430');
-      rect(c, cx - hw - 2, y, 2, 2, OUTLINE); rect(c, cx + hw, y, 2, 2, OUTLINE);
-    }
-    // contorno de abajo de cada escalón de la silueta
-    for (let y = 8; y < ISH; y += 2) { const a = isHW(y - 2), b = isHW(y); if (a > b) { rect(c, cx - a - 2, y, a - b + 2, 2, OUTLINE); rect(c, cx + b, y, a - b + 2, 2, OUTLINE); } }
-    // cristales que crecen DE la roca (siempre dentro de la silueta y colgando hacia abajo)
-    const crystal = (x, y, l, big) => {
-      for (let i = 0; i < l; i += 2) {
-        const ww = Math.max(2, Math.round((1 - i / l) * (big ? 8 : 6) / 2) * 2);
-        rect(c, x - ww / 2 - 2, y + i, ww + 4, 2, OUTLINE);
-        rect(c, x - ww / 2, y + i, ww, 2, i < l * 0.35 ? '#b8f6ff' : i < l * 0.7 ? '#62d6f4' : '#2a9cc8');
-        if (ww > 2) rect(c, x - ww / 2, y + i, 2, 2, '#e8feff');
+    });
+    const cv = mkCanvas(w, h), c = cv.getContext('2d'), n = ramp.length, idx = new Int8Array(N).fill(-1);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (pid[i] < 0) continue;
+      let k = Math.round(Math.pow(val[i], o.gamma || 1) * (n - 1));
+      if (o.rim && (y === 0 || pid[i - w] < 0) && ny_[i] < -0.25) k = Math.min(n - 1, k + 1);   // canto de arriba con luz
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx; if (pid[j] >= 0 && pid[j] !== pid[i] && dep[j] > dep[i] + (o.gap || 1.4)) { k = Math.max(0, k - 2); break; }
       }
-      rect(c, x - (big ? 6 : 4), y - 2, big ? 12 : 8, 4, OUTLINE); rect(c, x - (big ? 4 : 2), y - 2, big ? 8 : 4, 2, '#3a3070');   // la base, metida en la roca
-    };
-    for (const [dy, side, l] of [[46, -0.7, 14], [60, 0.62, 16], [82, -0.42, 12], [98, 0.34, 14], [30, 0.84, 10]]) {
-      const hw = isHW(dy + 6), x = Math.round(cx + side * hw);
-      crystal(x & ~1, dy + 6 + 4, l, false);
+      idx[i] = k; rect(c, x, y, 1, 1, ramp[k]);
     }
-    // raíces que asoman bajo el césped
-    for (let x = cx - ISW / 2 + 18; x < cx + ISW / 2 - 18; x += 14 + hsh(x) % 10) {
-      const l = 6 + hsh(x * 7) % 14; let rx = x;
-      for (let y = 8; y < 8 + l; y += 2) { rx += (hsh(x + y) % 3) - 1 ? 0 : (hsh(y) % 2 ? 2 : -2); if (Math.abs(rx - cx) >= isHW(y) - 2) break; rect(c, rx, y, 2, 2, '#2a1e1a'); rect(c, rx, y, 2, 1, '#4a3428'); }
-    }
-    // césped con borde que sobresale y hierba que cuelga
-    const gx0 = cx - ISW / 2, gw = ISW;
-    rect(c, gx0, 0, gw, 10, OUTLINE);
-    rect(c, gx0 + 2, 2, gw - 4, 6, '#3f9a4a'); rect(c, gx0 + 2, 2, gw - 4, 2, '#7ee070');
-    for (let x = gx0 + 2; x < gx0 + gw - 2; x += 4) { const l = 2 + hsh(x) % 6; rect(c, x, 8, 2, l, '#2f7a3c'); rect(c, x, 8 + l, 2, 2, OUTLINE); }
-    for (let x = gx0 + 6; x < gx0 + gw - 6; x += 7 + hsh(x) % 9) rect(c, x, 0, 2, 2, '#b6ff9a');
-    // florecitas
-    for (let x = gx0 + 20; x < gx0 + gw - 20; x += 26 + hsh(x * 5) % 30) { const col = ['#ff8ab0', '#ffd34a', '#ffffff'][hsh(x) % 3]; rect(c, x, -0, 2, 2, col); }
-    return islandCv;
+    return { cv, c, pid, idx, ny: ny_, w, h };
   }
-  // cascadita que cae por el borde derecho de la isla (animada)
-  function waterfall(c, T0) {
-    const x = TX - 118, y0 = 4, len = 150;
-    for (let y = 0; y < len; y += 2) {
-      const a = y < 10 ? 1 : Math.max(0, 1 - (y - 10) / (len - 10)), wob = y > 20 ? Math.round(Math.sin(y * 0.08 + T0 * 0.05)) * 2 : 0;
-      const band = ((y - T0 * 2) >> 2) & 3;
-      rect(c, x - 4 + wob, y0 + y, 8, 2, OUTLINE, a);
-      rect(c, x - 2 + wob, y0 + y, 4, 2, band === 0 ? '#ffffff' : band === 1 ? '#bff2ff' : '#7ad8f4', a);
-    }
-    for (let i = 0; i < 5; i++) { const t = (T0 * 0.6 + i * 23) % 50; rect(c, x - 6 + (hsh(i) % 12), y0 + len - 30 + t * 0.4, 2, 2, '#e8feff', 0.5 * (1 - t / 50)); }
-    rect(c, x - 6, y0 - 2, 12, 4, OUTLINE); rect(c, x - 4, y0 - 2, 8, 2, '#bff2ff');
+
+  // ---------------- la gárgola (de perfil, mirando hacia afuera, agazapada sobre su viga) ----------------
+  const GW = 34, GH = 28;
+  const GARG_EYE = [25, 7];                          // ojo (coordenadas del lienzo de la gárgola)
+  const STONE7 = ['#100c20', '#211a36', '#3a305a', '#4a4072', '#5c5290', '#786db4', '#9a90d8'];
+  const BOSS7 = ['#0a050a', '#140a12', '#2a1626', '#3a2032', '#4a2c3e', '#5e3a4e', '#7e5066'];
+  function gargoyle(flip, boss) {
+    const o = 1;                                     // margen para el contorno
+    const P = (x, y) => [x + o, y + o];
+    const parts = [
+      // ala plegada detrás del lomo: membrana con bordes festoneados y los dedos del ala
+      { poly: [P(9, 0.8), P(1.2, 5.8), P(3.6, 7.6), P(1.2, 12), P(4.4, 12.6), P(4.6, 17), P(8.4, 14), P(15.5, 9.5)], z: 0.2, t: -0.02, n: [-0.25, -0.35, 0.9] },
+      { c: [...P(9, 0.8), ...P(1.2, 5.8), 0.9, 0.5], z: 0.9 },
+      { c: [...P(9, 0.8), ...P(1.2, 12), 0.9, 0.5], z: 0.9 },
+      { c: [...P(9, 0.8), ...P(4.6, 17), 0.9, 0.5], z: 0.9 },
+      { c: [...P(15.5, 9.5), ...P(9, 0.8), 1.8, 1.2], z: 1.0 },
+      { c: [...P(9, 0.8), ...P(11.8, 0), 1.0, 0.4], z: 1.1 },
+      // cresta de púas en el lomo
+      { c: [...P(10.4, 9.6), ...P(9.6, 7.6), 0.9, 0.35], z: 1.8 }, { c: [...P(13.4, 9.0), ...P(12.8, 6.9), 0.9, 0.35], z: 1.8 }, { c: [...P(16.2, 8.6), ...P(15.8, 6.6), 0.85, 0.3], z: 2.1 },
+      // cola que cuelga por delante de la viga
+      { c: [...P(4, 17), ...P(1.6, 22), 1.4, 1.0], z: 2 }, { c: [...P(1.6, 22), ...P(2.6, 25.4), 1.0, 0.5], z: 2 },
+      // cuerpo
+      { c: [...P(7.5, 14), ...P(17, 11.5), 5, 4.6], z: 1.4 },
+      { c: [...P(17.5, 16), ...P(18.6, 21), 1.6, 1.2], z: 0.6, t: -0.12 },          // pata delantera del otro lado
+      { e: [...P(19.6, 13.6), 3.9, 4.7], z: 2.2 },                                   // pecho
+      { e: [...P(9.6, 16.2), 5.2, 5], z: 3 },                                        // muslo
+      { c: [...P(8, 21), ...P(13.6, 21.2), 1.35, 1.0], z: 3.6 },                     // pie trasero
+      { c: [...P(20.6, 15), ...P(22.6, 20.6), 2.1, 1.5], z: 4 },                     // pata delantera
+      { e: [...P(23.8, 21), 2.7, 1.35], z: 4.2 },                                    // garra
+      // cuello y cabeza
+      { c: [...P(18.6, 10.6), ...P(22.6, 8), 3.4, 2.8], z: 2 },
+      { e: [...P(24.2, 7.2), 3.6, 3.3], z: 2.6 },
+      { c: [...P(25.5, 7.6), ...P(30.4, 8.6), 2.4, 1.6], z: 2.6 },                   // hocico
+      { c: [...P(24, 11.2), ...P(29.4, 12.8), 1.5, 1.0], z: 2.4 },                   // mandíbula
+      { c: [...P(22.6, 5.0), ...P(27.4, 5.7), 1.25, 0.9], z: 3.5 },                  // ceja
+      { c: [...P(23, 3.9), ...P(20.4, 1.3), 1.45, 1.0], z: 3.2 },                    // cuerno, hacia atrás
+      { c: [...P(20.4, 1.3), ...P(17.4, 1.7), 1.0, 0.45], z: 3.2 },
+      { c: [...P(21.6, 5.6), ...P(19.4, 4.6), 0.9, 0.5], z: 3.0 },                   // oreja puntiaguda
+    ];
+    const S = sculpt(GW, GH, parts, boss ? BOSS7 : STONE7, { flip, gamma: 1.25, rim: true });
+    const { c, pid } = S, at = (x, y) => pid[(y + o) * GW + x + o] >= 0, put = (x, y, col) => rect(c, x + o, y + o, 1, 1, col);
+    // fauces abiertas: el hueco entre el hocico y la mandíbula, con colmillos
+    for (let x = 25; x <= 30; x++) { let top = -1, bot = -1; for (let y = 8; y <= 13; y++) { if (at(x, y) && top < 0 && !at(x, y + 1)) top = y; if (top >= 0 && y > top && at(x, y)) { bot = y; break; } } if (top >= 0 && bot > top + 1) for (let y = top + 1; y < bot; y++) put(x, y, boss ? '#3a0810' : '#2a0814'); }
+    for (const [x, y] of [[27, 10], [29, 10], [28, 11]]) if (!at(x, y) || true) put(x, y, '#e8e0cc');
+    // garras sobre el borde de la viga y en el pie trasero
+    for (const [x, y] of [[26, 21], [26, 22], [25, 22], [14, 21], [14, 22]]) put(x, y, boss ? '#5e3a4e' : '#9a90d8');
+    // cuenca del ojo
+    put(GARG_EYE[0] - 1, GARG_EYE[1] - 1, boss ? '#0a050a' : '#100c20'); put(GARG_EYE[0], GARG_EYE[1] - 1, boss ? '#0a050a' : '#100c20');
+    return { cv: outlined(S.cv) };
   }
-  // los balcones de cada piso: losa de piedra con barandal y una gárgola que la sostiene
-  const BAL = 36;                                       // cuánto sale el balcón desde el muro
-  const balX = s => TX + s * (TW / 2 + BAL / 2 + 2);    // centro de cada balcón (s = -1 izquierda, 1 derecha)
+
+  // ---------------- los balcones ----------------
+  // losa con moldura, balaustrada, poste con farol (se enciende cuando llegas a ese piso) y la gárgola debajo
+  const BW = 44, SY = 22, BH = 62, NX = BW - 7;      // SY: arriba de la losa (los pies) · NX: el poste del extremo
+  const balX = s => TX + s * (TW / 2 + BW / 2);       // centro de cada balcón (s = -1 izquierda, 1 derecha)
+  const LAN = { x: NX + 2, y: SY - 19 };              // cristal del farol (2×4)
   const balCache = {};
   function balcony(s, i, boss) {
     const key = s + ':' + (i === 1 ? 1 : 0) + ':' + (boss ? 1 : 0);
     if (balCache[key]) return balCache[key];
-    const P = boss ? CLAUDE_ST : STONE, w = BAL + 8, h = 40, cv = mkCanvas(w, h), c = cv.getContext('2d');
-    // (dibujado mirando a la derecha; el izquierdo se espeja)
-    const sy = 8;                                       // arriba de la losa (los pies)
-    // barandal detrás (balaustres)
-    rect(c, 2, 0, w - 4, 4, OUTLINE); rect(c, 4, 0, w - 8, 2, P[4]);
-    for (let x = 6; x < w - 6; x += 8) { rect(c, x, 2, 6, sy - 2, OUTLINE); rect(c, x + 2, 2, 2, sy - 2, P[3]); }
-    // la losa
-    rect(c, 0, sy - 2, w, 10, OUTLINE); rect(c, 2, sy, w - 4, 6, P[2]); rect(c, 2, sy, w - 4, 2, P[5]); rect(c, 2, sy + 4, w - 4, 2, P[1]);
-    for (let x = 8; x < w - 4; x += 10) rect(c, x, sy + 2, 2, 2, P[1]);
+    const flip = s < 0, P = boss ? BOSS7 : STONE7, cv = mkCanvas(BW, BH), c = cv.getContext('2d');
+    // (se dibuja mirando a la derecha, con el muro en x = 0; el izquierdo se espeja con la luz ya corregida)
+    const litL = !flip;                                // ¿la luz llega por la izquierda del sprite?
+    const put = (x, y, col) => rect(c, x, y, 1, 1, col);
+    const hl = (x0, w) => litL ? x0 : x0 + w - 1, sh = (x0, w) => litL ? x0 + w - 1 : x0;
+    // --- la gárgola sobre su viga
     if (i !== 1) {
-      // ménsula en triángulo hacia el muro
-      for (let y = 0; y < 18; y += 2) { const ww = Math.round((1 - y / 18) * (w - 10)); rect(c, 0, sy + 8 + y, ww + 2, 2, OUTLINE); rect(c, 0, sy + 8 + y, ww, 2, y < 4 ? P[3] : P[2]); }
-      // la gárgola: cabeza con cuernos y fauces, mirando hacia afuera
-      const gx = w - 16, gy = sy + 10, G = boss ? ['#2a1626', '#4a2c3e', '#ff9a3a'] : ['#2e2650', '#5c5290', '#ffd34a'];
-      // de perfil, mirando hacia afuera: cuerno, ceja, ojo que brilla, hocico y fauces abiertas
-      const head = [
-        '..XX..........',
-        '.XhhX.........',
-        '.XhhhXXXX.....',
-        'XhhhhhhhhXX...',
-        'XhhhSSEhhhhXX.',
-        'XhhhhhhhhhhhhX',
-        'XhhhhhhhXXXXX.',
-        'XhhhhhhXtt.t..',
-        'XhhhhhhhXXXXX.',
-        '.XhhhhhhhhhX..',
-        '..XXXXXXXXX...',
-      ];
-      head.forEach((row, r) => [...row].forEach((ch, k) => {
-        if (ch === '.') return;
-        rect(c, gx - 12 + k * 2, gy + r * 2, 2, 2, ch === 'X' ? OUTLINE : ch === 'h' ? (r < 4 ? P[4] : r > 7 ? G[0] : G[1]) : ch === 'E' ? G[2] : ch === 'S' ? G[0] : '#e8e0d0');
-      }));
-      rect(c, gx - 10, gy + 8, 2, 2, P[5]);                                    // brillo en la frente
+      const G = gargoyle(flip, boss), gy = SY + 8;
+      // viga de piedra que sale del muro
+      const vy = gy + 23;
+      for (let x = 0; x < 30; x++) {
+        const end = x >= 28;
+        put(x, vy, P[end ? 4 : 5]); put(x, vy + 1, P[4]); put(x, vy + 2, P[3]); put(x, vy + 3, P[3]); put(x, vy + 4, P[2]);
+        if (!end) put(x, vy + 5, P[1]);
+      }
+      for (const jx of [9, 20]) for (let y = vy + 2; y < vy + 5; y++) { put(jx, y, P[1]); put(jx + (litL ? 1 : -1), y, P[4]); }
+      if (!boss) for (let x = 1; x < 28; x++) { const hh = hsh(x * 29 + i * 3); if (hh % 4 === 0) { put(x, vy, '#5e9a4c'); if (hh % 8 === 0) put(x, vy + 1, '#3f7a44'); } }   // musgo en la viga
+      c.drawImage(G.cv, 0, gy);
     }
-    return (balCache[key] = cv);
+    // --- balaustrada (detrás de los luchadores)
+    const RY = SY - 10;
+    for (let x = 0; x < NX; x++) { put(x, RY, P[6]); put(x, RY + 1, P[5]); put(x, RY + 2, P[3]); }
+    const prof = [4, 2, 2, 3, 4, 4, 3];
+    for (const bx of [5, 11, 17, 23, 29]) prof.forEach((wd, r) => {
+      const x0 = bx - (wd >> 1), y = RY + 3 + r;
+      for (let x = x0; x < x0 + wd; x++) put(x, y, x === hl(x0, wd) ? P[5] : x === sh(x0, wd) && wd > 2 ? P[2] : P[4]);
+    });
+    // la losa
+    for (let x = 0; x < BW; x++) {
+      const tip = x >= BW - 1;
+      if (!tip) { put(x, SY, P[6]); put(x, SY + 1, P[5]); }
+      put(x, SY + 2, P[2]); put(x, SY + 3, P[4]); put(x, SY + 4, P[3]); put(x, SY + 5, P[2]);
+      put(x, SY + 6, tip ? P[3] : P[5]); if (!tip) put(x, SY + 7, P[2]);
+    }
+    for (const jx of [13, 27]) { put(jx, SY + 3, P[1]); put(jx, SY + 4, P[1]); put(jx + (litL ? 1 : -1), SY + 3, P[5]); }
+    for (let x = 2; x < BW - 2; x++) if (hsh(x * 13 + i) % 11 === 0) put(x, SY + 4, P[2]);          // desgaste
+    // poste del extremo con su remate
+    for (let y = SY - 12; y < SY; y++) for (let x = NX; x < NX + 6; x++) put(x, y, x === hl(NX, 6) ? P[5] : x === sh(NX, 6) ? P[2] : P[4]);
+    for (let y = SY - 9; y < SY - 3; y++) { put(NX + 2, y, P[2]); put(NX + 3, y, P[3]); }          // panel hundido
+    for (let x = NX - 1; x < NX + 7; x++) { put(x, SY - 14, P[6]); put(x, SY - 13, P[4]); }
+    // el farol (marco de hierro; el cristal se pinta al dibujar)
+    const IRON = boss ? ['#0a0408', '#2a1420', '#4a2a38'] : ['#0c0a18', '#2a2440', '#4a4468'];
+    for (let x = NX + 1; x < NX + 5; x++) { put(x, SY - 15, IRON[1]); put(x, SY - 20, IRON[1]); }
+    for (let y = SY - 19; y < SY - 15; y++) { put(NX + 1, y, IRON[1]); put(NX + 4, y, IRON[1]); put(NX + 2, y, '#1e1a30'); put(NX + 3, y, '#1e1a30'); }
+    put(NX + 2, SY - 21, IRON[2]); put(NX + 3, SY - 21, IRON[1]); put(NX + 2, SY - 22, IRON[1]); put(NX + 3, SY - 22, IRON[1]);
+    put(hl(NX + 1, 4), SY - 20, IRON[2]);
+    // en el piso 1 la losa descansa en el césped: matas por delante
+    if (i === 1) for (let x = 1; x < BW - 1; x += 3 + hsh(x) % 3) for (let k = 0; k < 3; k++) { const hgt = 2 + hsh(x * 7 + k) % 3; for (let y = 0; y < hgt; y++) put(x + k - 1 + (y > 1 && k === 0 ? -1 : 0), SY + 7 - y, y === hgt - 1 ? '#aee66a' : '#5aac44'); }
+    return (balCache[key] = outlined(cv));
   }
-  function drawBalcony(c, s, i, boss) {
-    const cv = balcony(s, i, boss), y = standY(i) - 8, x = s > 0 ? TX + TW / 2 - 2 : TX - TW / 2 + 2 - cv.width;
+  function drawBalcony(c, s, i, boss, st, T0) {
+    const cv = balcony(s, i, boss), y = standY(i) - SY, x = s > 0 ? TX + TW / 2 - 2 : TX - TW / 2 + 2 - BW;
     if (s > 0) c.drawImage(cv, x, y);
     else { c.save(); c.translate(x + cv.width, y); c.scale(-1, 1); c.drawImage(cv, 0, 0); c.restore(); }
+    const X = (lx, w = 1) => s > 0 ? x + lx : x + BW - lx - w;
+    // farol: encendido en los pisos a los que ya llegaste
+    const on = st !== 'future';
+    if (on) {
+      const f = Math.sin(T0 * 0.21 + i * 1.7 + s) + Math.sin(T0 * 0.53 + i) * 0.5, gc = boss ? '#ff7a3a' : '#ffb347';
+      glow(c, X(LAN.x, 2) + 1, y + LAN.y + 2, 11 + f, gc, 0.26, 3);
+      rect(c, X(LAN.x, 2), y + LAN.y, 2, 4, boss ? '#ff9a4a' : '#ffc860');
+      rect(c, X(LAN.x, 2), y + LAN.y + 1, 2, 2, f > 0.6 ? '#ffffff' : '#fff1c0');
+      rect(c, X(LAN.x, 2), y + LAN.y + 3, 2, 1, boss ? '#e0502a' : '#ff9a3a');
+    } else { rect(c, X(LAN.x + (s > 0 ? 0 : 1)), y + LAN.y + 1, 1, 1, '#4a4470'); }
+    // ojos de la gárgola: brillan tenues y despiertan en el piso donde estás
+    if (i !== 1) {
+      const cur = st === 'current', k = cur ? 0.75 + 0.25 * Math.sin(T0 * 0.12 + s) : 0.4, ec = boss ? '#ff6a2a' : '#ffd34a';
+      const ex = X(GARG_EYE[0]), ey = y + SY + 8 + GARG_EYE[1];
+      if (cur || boss) glow(c, ex + 0.5, ey + 0.5, 4, ec, 0.3 * k, 2);
+      rect(c, ex, ey, 1, 1, ec, 0.55 + 0.45 * k);
+      rect(c, X(GARG_EYE[0] - 1), ey, 1, 1, ec, 0.3 * k);
+    }
+  }
+
+  // ---------------- la isla flotante ----------------
+  // césped con borde que cuelga, tierra con piedritas y raíces, roca tallada en facetas con luz de luna
+  // por la izquierda y luz de atardecer por debajo, cristales que nacen de la roca, enredaderas y un manantial
+  const ISW = 300, ISH = 172, IS_TOP = 8, ISY = -2 - IS_TOP;        // ISY: y del mundo donde se dibuja el lienzo
+  const GRASS = ['#143426', '#1d4a30', '#2a6436', '#3c823c', '#57a244', '#7cc452', '#a6e068', '#d2fa8e'];
+  const SOIL = ['#1c0f0c', '#2e1912', '#45271a', '#5e3822', '#7a4c2e', '#946238'];
+  const ROCK8 = ['#0f0a1e', '#1a1430', '#261d44', '#352a5a', '#473a72', '#5c4c8a', '#7664a4', '#9682c0'];
+  const CRY = ['#0a1c34', '#16507e', '#2486bc', '#46bde6', '#8ae8fc', '#e2fdff'];
+  const LEFT = [[0, 8], [5, 7], [10, 10], [17, 12], [24, 18], [31, 17], [38, 24], [46, 30], [53, 29], [60, 38], [68, 46], [76, 52], [84, 62], [92, 70], [99, 68], [107, 80], [115, 93], [123, 106], [131, 118], [138, 132], [144, 146], [149, 156]];
+  const RIGHT = [[0, 292], [5, 293], [10, 290], [17, 288], [23, 283], [31, 285], [38, 277], [45, 271], [53, 266], [61, 261], [67, 253], [75, 247], [83, 239], [91, 229], [99, 225], [107, 213], [115, 203], [123, 191], [131, 180], [138, 170], [144, 162], [149, 156]];
+  const SPIKES = [[70, 84, 12, 20], [226, 92, 12, 22], [118, 126, 10, 16], [186, 132, 10, 14], [150, 146, 8, 12]];   // [x, y, ancho, largo] estalactitas
+  const ISL_CRYSTALS = [            // [x, y, ángulo, largo, ancho] (coordenadas de la isla, y desde el césped)
+    [[33, 44, 3.4, 13, 5], [36, 49, 2.75, 9, 4], [31, 39, 3.9, 7, 3]],
+    [[264, 54, -0.3, 13, 5], [262, 60, 0.35, 9, 4], [266, 49, -0.85, 7, 3]],
+    [[112, 92, 2.0, 12, 5], [117, 93, 1.45, 9, 4], [108, 89, 2.6, 6, 3]],
+    [[208, 104, 1.2, 12, 5], [203, 104, 1.75, 8, 4]],
+    [[150, 152, 1.57, 12, 5], [145, 150, 2.0, 8, 4], [155, 150, 1.15, 8, 4]],
+  ];
+  function edgeAt(L, y) { for (let k = 1; k < L.length; k++) if (y <= L[k][0]) { const [y0, x0] = L[k - 1], [y1, x1] = L[k]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return L[L.length - 1][1]; }
+  const grassTop = x => x < 15 ? Math.round((15 - x) * (15 - x) / 22) : x > 285 ? Math.round((x - 285) * (x - 285) / 22) : 0;
+  const soilBot = x => 12 + Math.round(1.6 * Math.sin(x * 0.11) + 1.2 * Math.sin(x * 0.29 + 1) + (hsh(x >> 2) % 3) * 0.7);
+  function island() {
+    if (islandCv) return islandCv;
+    const w = ISW, h = ISH, cv = mkCanvas(w, h), c = cv.getContext('2d'), Y = y => y + IS_TOP;
+    const put = (x, y, col) => rect(c, x, Y(y), 1, 1, col);
+    const r = rng(73);
+    // roca en estratos: bandas onduladas, cada una partida en bloques por grietas casi verticales;
+    // luz de luna desde arriba a la izquierda, más oscura cuanto más abajo
+    const bands = []; { let y = 9, b = 0; while (y < 160) { const hb = 5 + hsh(b * 97 + 3) % 12; const cr = []; let x = 10 + hsh(b * 7) % 40; while (x < w) { cr.push({ x, sl: ((hsh(x + b * 5) % 13) - 6) / 10, f: 0.45 + (hsh(x * 3 + b) % 6) / 10 }); x += 28 + hsh(x * 3 + b * 11) % 46; } bands.push({ y, h: hb, j: (hsh(b * 31) % 5) - 2, jr: (hsh(b * 53) % 5) - 2, o: ((hsh(b * 7) % 3) - 1) * 0.3, cr }); y += hb; b++; } }
+    const bTop = (b, x) => bands[b].y + Math.round(2.5 * Math.sin(x * 0.035 + b * 1.7) + 1.2 * Math.sin(x * 0.11 + b * 2.3));
+    const bandAt = (x, y) => { for (let b = bands.length - 1; b >= 0; b--) if (y >= bTop(b, x)) return b; return -1; };
+    const inStrata = (x, y) => {
+      if (y < 0) return false;
+      const b = Math.max(0, bandAt(x, y)), B = bands[b];
+      if (y <= 149) { const yy = clamp(y, B.y, B.y + B.h), l = edgeAt(LEFT, Math.min(149, yy)) + B.j, rr = edgeAt(RIGHT, Math.min(149, yy)) + B.jr; if (x >= l && x <= rr) return true; }
+      for (const [sx, sy, sw, sl] of SPIKES) if (y >= sy && y < sy + sl) { const k = 1 - (y - sy) / sl; if (Math.abs(x - sx) <= sw / 2 * k) return true; }
+      return false;
+    };
+    const crackAt = (x, y, b) => { const B = bands[b], t0 = bTop(b, x); for (const q of B.cr) { const yy = y - t0; if (yy > B.h * q.f) continue; const cx = q.x + Math.round(yy * q.sl); if (x === cx) return 1; if (x === cx + 1) return 2; } return 0; };
+    const R = new Int8Array(w * h).fill(-1);          // tono de cada píxel de roca (−1 = aire)
+    for (let y = 0; y < h - IS_TOP; y++) for (let x = 0; x < w; x++) {
+      if (!inStrata(x, y)) continue;
+      const b = Math.max(0, bandAt(x, y)), B = bands[b], yc = Math.min(149, y), mid = (edgeAt(LEFT, yc) + edgeAt(RIGHT, yc)) / 2, hw = Math.max(12, (edgeAt(RIGHT, yc) - edgeAt(LEFT, yc)) / 2);
+      const u = clamp((x - mid) / hw, -1.2, 1.2);
+      const v = 5.9 - (y / 150) * 4.2 - u * 1.9 + 0.5 * Math.sin(x * 0.031 + y * 0.05) + 0.35 * Math.sin(x * 0.09 - y * 0.07 + 1) + B.o;
+      const f = clamp(v, 0, 6.999), i0 = Math.floor(f), thr = (BAYER[y & 3][x & 3] + 0.5) / 16;
+      R[y * w + x] = f - i0 > thr ? i0 + 1 : i0;
+    }
+    const RT = (x, y) => (x < 0 || x >= w || y < 0 || y >= h - IS_TOP) ? -1 : R[y * w + x];
+    for (let y = 0; y < h - IS_TOP; y++) for (let x = 0; x < w; x++) {
+      let k = RT(x, y); if (k < 0) continue;
+      const b = Math.max(0, bandAt(x, y)), bDn = bandAt(x, y + 1), bUp = bandAt(x, y - 1), cr = crackAt(x, y, b);
+      if (bDn !== b && RT(x, y + 1) >= 0) k = Math.max(0, k - 2);                       // junta entre estratos (sombra)
+      else if (bUp !== b && RT(x, y - 1) >= 0 && hsh(x >> 3) % 3) k = Math.min(7, k + 1);   // canto de arriba que coge la luz
+      else if (cr === 1) k = Math.max(0, k - 2);                                          // grieta
+      else if (cr === 2) k = Math.min(7, k + 1);                                          // su borde iluminado
+      const sb = soilBot(x); if (y < sb + 4) k = Math.max(0, k - (sb + 4 - y > 2 ? 2 : 1));
+      let col = ROCK8[k];
+      if (RT(x, y + 1) < 0 && y > 20) col = y > 60 ? '#d06a6a' : '#a8507a';               // luz de atardecer por debajo
+      else if (RT(x + 1, y) < 0 && y > 16) col = '#7a4272';
+      else if (RT(x - 1, y) < 0 && y > 14) col = ROCK8[Math.min(7, k + 2)];               // luz de luna en la orilla izquierda
+      put(x, y, col);
+    }
+    // musgo en las facetas de arriba que miran a la luz
+    for (let y = 0; y < 60; y++) for (let x = 0; x < w; x++) { const k = RT(x, y); if (k < 4 || RT(x, y - 1) >= 0 && y > soilBot(x) + 1) continue; const hh = hsh((x >> 2) * 31 + (y >> 1) * 17); if (hh % 5 < 2) { put(x, y, hh % 2 ? '#3f7a44' : '#5e9a4c'); if (RT(x, y + 1) >= 0 && hsh(x * 3 + y) % 3 === 0) put(x, y + 1, '#2c5a38'); } }
+    // tierra con piedritas
+    for (let x = 0; x < w; x++) {
+      const gt = grassTop(x), sb = soilBot(x);
+      for (let y = gt + 5; y < sb; y++) {
+        if (RT(x, y) < 0 && y > 7) continue;
+        const k = y < gt + 7 ? 1 : y > sb - 2 ? 2 : (3 + ((x >> 1) + (y >> 1)) % 2 * (hsh(x + y * 5) % 3 ? 0 : 1));
+        put(x, y, SOIL[Math.min(5, k + (x < 40 ? 1 : 0))]);
+      }
+    }
+    for (let x = 6; x < w - 6; x += 5 + hsh(x * 3) % 6) { const y = 8 + hsh(x) % 4, pw = 2 + hsh(x * 5) % 2; for (let k = 0; k < pw; k++) { put(x + k, y, '#8a7a9a'); put(x + k, y + 1, '#5a4c6a'); } put(x, y, '#b6a8c6'); }
+    // raíces: bajan desde la tierra; las de las orillas cuelgan en el aire
+    for (let x = 4; x < w - 4; x += 13 + hsh(x * 11) % 14) {
+      let rx = x, len = 4 + hsh(x * 13) % 14; const edge = x < 40 || x > 260; if (edge) len += 8;
+      for (let y = soilBot(x) - 1; y < soilBot(x) + len; y++) {
+        if (hsh(rx * 3 + y * 7) % 4 === 0) rx += hsh(y + x) % 2 ? 1 : -1;
+        if (RT(rx, y) < 0 && !edge) break;
+        put(rx, y, y % 3 ? '#3a2216' : '#6a4228');
+        if (y < soilBot(x) + 3) put(rx + 1, y, '#2a180e');
+      }
+    }
+    // cristales que nacen de la roca (con su base metida en ella)
+    const prism = (bx, by, ang, l, wd) => {
+      const dx = Math.cos(ang), dy = Math.sin(ang), qx = -dy, qy = dx, lit = qx * LIGHT[0] + qy * LIGHT[1] > 0 ? 1 : -1;
+      const R = Math.ceil(l + wd);
+      for (let y = Math.floor(by - R); y <= by + R; y++) for (let x = Math.floor(bx - R); x <= bx + R; x++) {
+        const px = x + 0.5 - bx, py = y + 0.5 - by, t = px * dx + py * dy, s = px * qx + py * qy;
+        if (t < -1 || t > l + 1) continue;
+        const hw = (t < l * 0.62 ? wd / 2 : wd / 2 * (l - t) / (l * 0.38));
+        if (Math.abs(s) <= hw && t >= 0 && t <= l) {
+          const side = Math.sign(s) * lit;
+          let col = Math.abs(s) < 0.6 ? CRY[5] : side > 0 ? CRY[4] : CRY[2];
+          if (Math.abs(s) > hw - 0.8) col = side > 0 ? CRY[3] : CRY[1];
+          if (t < 1.5) col = CRY[1];
+          if (t > l - 2) col = CRY[5];
+          put(x, y, col);
+        } else if (Math.abs(s) <= hw + 1 && t >= -1 && t <= l + 1) put(x, y, CRY[0]);
+      }
+    };
+    for (const cl of ISL_CRYSTALS) for (const p of cl.slice().reverse()) prism(...p);
+    // enredaderas que cuelgan del borde del césped
+    for (const [vx, len, ph] of [[20, 26, 0], [52, 14, 1], [99, 30, 2], [131, 18, 3], [178, 34, 4], [214, 16, 5], [247, 28, 6], [276, 20, 7]]) {
+      let x = vx;
+      for (let y = 6; y < 6 + len; y++) {
+        x = vx + Math.round(Math.sin(y * 0.28 + ph) * 1.4);
+        put(x, y, GRASS[2]);
+        if (y % 3 === ph % 3 && y > 8) { const sd = (y >> 1) % 2 ? 1 : -1; put(x + sd, y, GRASS[4]); put(x + sd * 2, y, GRASS[5]); put(x + sd, y - 1, GRASS[5]); }
+      }
+      put(x, 6 + len, GRASS[4]); put(x + 1, 6 + len, GRASS[5]);
+    }
+    // el césped: borde que se curva en las puntas, filas con luz y hierba que cuelga
+    for (let x = 6; x < w - 6; x++) {
+      const gt = grassTop(x), lip = 1 + (hsh((x >> 1) * 7) % 4) + (hsh(x * 3) % 3 === 0 ? 1 : 0);
+      for (let y = gt; y < gt + 6 + lip; y++) {
+        const d = y - gt;
+        let k = d === 0 ? 6 : d === 1 ? 5 : d < 3 ? (((x + y) & 1) ? 5 : 4) : d < 4 ? 4 : d < 5 ? 3 : d < 6 ? 2 : 1;
+        if (d === 0 && hsh(x * 17) % 7 === 0) k = 7;
+        put(x, y, GRASS[k]);
+      }
+    }
+    // matas de hierba y florecitas por encima (lejos de la torre)
+    for (let x = 8; x < w - 8; x += 4 + hsh(x * 19) % 6) {
+      if (x > 70 && x < 230) continue;
+      const gt = grassTop(x);
+      for (let k = 0; k < 3; k++) { const hgt = 2 + hsh(x * 7 + k) % 3; for (let y = 1; y <= hgt; y++) put(x + k - 1 + (y > 2 ? (k - 1) : 0), gt - y, y === hgt ? GRASS[7] : GRASS[5]); }
+      if (hsh(x * 23) % 3 === 0) { const fc = ['#ff8ab0', '#ffffff', '#9ad0ff', '#ffd34a'][hsh(x) % 4], fx = x + 2, fy = gt - 4; put(fx, fy - 1, fc); put(fx - 1, fy, fc); put(fx + 1, fy, fc); put(fx, fy + 1, fc); put(fx, fy, '#ffd34a'); put(fx, fy + 2, GRASS[3]); put(fx, fy + 3, GRASS[3]); }
+    }
+    // el manantial: un charquito arriba a la izquierda que alimenta la cascada
+    for (let x = 11; x < 30; x++) { const gt = grassTop(x); put(x, gt, x < 13 ? '#9ae0ff' : '#5ab8e8'); put(x, gt + 1, '#2f7ec0'); if (x % 5 === 2) put(x, gt, '#e8faff'); }
+    for (const [x, hgt] of [[30, 6], [32, 4], [10, 0]]) for (let y = 1; y <= hgt; y++) put(x, -y, y === hgt ? '#c8a860' : GRASS[4]);
+    islandCv = outlined(cv);
+    return islandCv;
+  }
+  // cascada que cae del manantial por la orilla izquierda (animada) y una rocota flotando a su lado
+  let chunkCv = null;
+  function rockChunk() {
+    if (chunkCv) return chunkCv;
+    const w = 18, h = 14, cv = mkCanvas(w, h), c = cv.getContext('2d');
+    const poly = [[1, 3], [5, 1], [12, 1], [17, 4], [15, 8], [11, 12], [7, 13], [4, 9]];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!inPoly(poly, x + 0.5, y + 0.5)) continue;
+      const facet = x + y * 0.7 < 10 ? 6 : x - y > 6 ? 3 : y > 8 ? 2 : 4;
+      rect(c, x, y, 1, 1, ROCK8[facet]);
+    }
+    for (let x = 4; x < 14; x++) rect(c, x, 2 + (x > 11 ? 1 : 0), 1, 1, x % 3 ? '#a8507a' : ROCK8[2]);
+    for (let x = 2; x < 16; x++) { rect(c, x, 1, 1, 1, x < 13 ? GRASS[5] : GRASS[3]); if (x < 15) rect(c, x, 2, 1, 1, GRASS[3]); }
+    rect(c, 5, 0, 1, 1, GRASS[7]); rect(c, 9, 0, 1, 1, GRASS[6]); rect(c, 12, 0, 1, 1, GRASS[6]);
+    rect(c, 8, 12, 1, 1, '#d06a6a'); rect(c, 9, 11, 1, 1, '#d06a6a'); rect(c, 12, 10, 1, 1, '#a8507a');
+    return (chunkCv = outlined(cv));
+  }
+  function waterfall(c, T0) {
+    const x0 = 7, y0 = ISY + IS_TOP;                 // borde izquierdo del chorro · y del mundo del césped
+    // el agua se asoma por la orilla
+    for (let k = 0; k < 6; k++) rect(c, x0 + 4 - k, y0 + (k > 3 ? 1 : 0), 1, 1, k % 2 ? '#9ae0ff' : '#e8faff');
+    for (let y = 1; y < 130; y++) {
+      const wd = 6 + Math.min(3, (y / 34) | 0), sway = y > 16 ? Math.round(Math.sin(y * 0.06 + T0 * 0.04) * 0.7) : 0;
+      const a = y < 84 ? 1 : Math.max(0, 1 - (y - 84) / 46), xx = x0 + sway - ((wd - 6) >> 1);
+      for (let k = 0; k < wd; k++) {
+        const s = (((y - T0 * 2.4 + hsh(k * 31 + 7) % 19) % 15) + 15) % 15;
+        let col = s < 2 ? '#e8faff' : s < 6 ? '#9ae0ff' : s < 11 ? '#5ab8e8' : '#3a8ad0';
+        if (k === 0) col = s < 7 ? '#c8f2ff' : '#7ad0f4'; else if (k === wd - 1) col = '#2a64a8';
+        rect(c, xx + k, y0 + y, 1, 1, col, a * 0.92);
+      }
+      if (a > 0.3) { rect(c, xx - 1, y0 + y, 1, 1, '#0c2a50', a * 0.6); rect(c, xx + wd, y0 + y, 1, 1, '#0c2a50', a * 0.6); }
+    }
+    // gotitas que salpican
+    for (let i = 0; i < 7; i++) { const t = (T0 * 0.7 + i * 19) % 40, sx = x0 + 3 + (i % 2 ? 1 : -1) * (2 + t * 0.12 * (1 + i % 3)), sy = y0 + 2 + t * 0.6 + t * t * 0.01; rect(c, Math.round(sx), Math.round(sy), 1, 1, '#e8faff', 0.8 * (1 - t / 40)); }
+    // la rocota que flota junto a la cascada
+    const bob = Math.round(Math.sin(T0 * 0.035) * 1.5);
+    c.drawImage(rockChunk(), 22, y0 + 58 + bob);
+  }
+  // matas de hierba delante del pie de la torre
+  let tuftCv = null;
+  function baseTufts() {
+    if (tuftCv) return tuftCv;
+    const w = TW + LEDGE * 2, cv = mkCanvas(w, 8), c = cv.getContext('2d');
+    for (let x = 2; x < w - 2; x += 3 + hsh(x * 41) % 4) for (let k = 0; k < 3; k++) {
+      const hgt = 2 + hsh(x * 7 + k * 3) % 4;
+      for (let y = 0; y < hgt; y++) rect(c, x + k - 1 + (y > 2 ? k - 1 : 0), 7 - y, 1, 1, y === hgt - 1 ? GRASS[7] : y > 1 ? GRASS[6] : GRASS[5]);
+    }
+    return (tuftCv = outlined(cv));
+  }
+  // brillo de los cristales (pulsa) y alguna estrellita
+  function crystalGlow(c, T0) {
+    ISL_CRYSTALS.forEach((cl, n) => {
+      const [bx, by, ang, l] = cl[0], tx = bx + Math.cos(ang) * l * 0.6, ty = ISY + IS_TOP + by + Math.sin(ang) * l * 0.6;
+      glow(c, tx, ty, 12 + Math.sin(T0 * 0.05 + n * 2) * 2, '#46bde6', 0.16, 3);
+      const tw = (T0 + n * 47) % 140; if (tw < 16) { const k = tw < 8 ? tw / 8 : (16 - tw) / 8, sx = Math.round(bx + Math.cos(ang) * l), sy = Math.round(ISY + IS_TOP + by + Math.sin(ang) * l); rect(c, sx - 2, sy, 5, 1, '#e2fdff', k); rect(c, sx, sy - 2, 1, 5, '#e2fdff', k); rect(c, sx, sy, 1, 1, '#ffffff'); }
+    });
   }
   // un piso: muro de piedra, pilastras, cornisa, ventana en arco, estandartes (st: future / current / cleared / lost)
   const STONE = ['#211a36', '#3a305a', '#4a4072', '#5c5290', '#786db4', '#9a90d8'];
@@ -392,7 +646,7 @@ const Torre = (() => {
     const ly = FH - 8;
     rect(c, 0, ly - 2, w, 10, OUTLINE);
     rect(c, 2, ly, w - 4, 6, P[2]); rect(c, 2, ly, w - 4, 2, P[5]); rect(c, 2, ly + 4, w - 4, 2, P[1]);
-    for (let x = 6; x < w - 6; x += 12) rect(c, x, FH - 2, 6, 6, OUTLINE), rect(c, x + 2, FH - 2, 2, 4, P[2]);   // ménsulas
+    if (i !== 1) for (let x = 6; x < w - 6; x += 12) rect(c, x, FH - 2, 6, 6, OUTLINE), rect(c, x + 2, FH - 2, 2, 4, P[2]);   // ménsulas (el piso 1 se apoya en el césped)
     // ventana en arco
     const cx = x0 + TW / 2, wy = 12, ww = 30, wh = 36;
     const glass = st === 'current' ? ['#ffe7a0', '#ffc860', '#ff9f45'] : st === 'cleared' ? ['#ffd27a', '#f0a050', '#c8601c'] : st === 'lost' ? ['#5a1020', '#3a0a14', '#22060c'] : boss ? ['#ffd27a', '#ff9f45', '#c4502a'] : ['#2a2050', '#1a1436', '#120c26'];
@@ -531,12 +785,14 @@ const Torre = (() => {
     withAlpha(c, 0.55, () => { c.drawImage(cl, -cxo, base(4) - 40); c.drawImage(cl, W * 2 - cxo, base(4) - 40); });
     withAlpha(c, 0.35, () => { c.drawImage(cl, -((cxo * 2 + 300) % (W * 2)), base(6) - 70); c.drawImage(cl, W * 2 - ((cxo * 2 + 300) % (W * 2)), base(6) - 70); });
     // la isla y la torre
-    c.drawImage(island(), TX - ISW / 2, -2);
+    c.drawImage(island(), TX - ISW / 2, ISY);
+    crystalGlow(c, T0);
     waterfall(c, T0);
     for (let i = 1; i <= 7; i++) {
       const st = floorState(i), F = FLOORS[i], spr = floorSprite(i, st, F.kind), y = base(i) - FH;
       c.drawImage(spr, TX - TW / 2 - LEDGE, y);
-      drawBalcony(c, -1, i, i === 7 && st !== 'cleared'); drawBalcony(c, 1, i, i === 7 && st !== 'cleared');
+      drawBalcony(c, -1, i, i === 7 && st !== 'cleared', st, T0); drawBalcony(c, 1, i, i === 7 && st !== 'cleared', st, T0);
+      if (i === 1) c.drawImage(baseTufts(), TX - TW / 2 - LEDGE, ISY + IS_TOP - 5);
       // antorchas a los lados de la ventana (encendidas si ya llegaste)
       if (st !== 'future' && st !== 'lost') for (const s of [-1, 1]) {
         const fx = TX + s * 24, fy = y + 30, fl = ((T0 >> 3) + i + (s > 0 ? 1 : 0)) % 2;
@@ -697,5 +953,5 @@ const Torre = (() => {
   function wrap(str, n) { const out = []; let cur = ''; for (const w of str.split(' ')) { if ((cur + ' ' + w).trim().length > n) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) out.push(cur); return out; }
 
   return { begin, step, render, renderText, fightOver, abort, song, get active() { return !!T; }, get state() { return T; },
-    _test: { tally, lose, setPhase, startFloor, claudeOver, fightCfg, set floor(n) { T.floor = n; T.reached = n; rollFoes(); } } };
+    _test: { art: () => ({ island, balcony, gargoyle, rockChunk }), tally, lose, setPhase, startFloor, claudeOver, fightCfg, set floor(n) { T.floor = n; T.reached = n; rollFoes(); } } };
 })();
