@@ -391,6 +391,7 @@ bandera, cohete de cartón, paraguas, espada de cartón, carcaj de flechas de go
 
 - Viven en `js/characters/tinyme_premios.js` y usan los id **500 en adelante** de cada ranura (permanentes, como todos).
 - Cada pieza lleva `reward: '<id del logro>'` (ver `js/logros.js`). Los conjuntos de premio también (`Guardián de la Torre` → `senor`, `Dios de Rubí` → `dios`).
+- `dios` además da dos premios que no son piezas: **KO de rubí** (`rubyKO()` en `js/game.js`, dibujo `drawRubyKO` en `js/art.js`; en línea viaja como `cfg.ruby` de cada jugador) y **Portada de rubí** (clase `rubyGod` en el `<body>`: título de gema con brillos y el sello «¡DIOS DE RUBÍ!»).
 - Hasta tener el logro: candado en el editor, no salen en «al azar», y un código que las traiga muestra «LO SIENTO. PERO ESTE CÓDIGO POSEE ACCESORIOS QUE AÚN NO HAS DESBLOQUEADO.» En línea, en cambio, todos las ven (el disfraz viaja como código).
 - Se distinguen de la ropa normal: materiales propios (rubí, piedra de la Torre, oro, fuego, neón), casi todas animadas, y un destello blanco periódico. Todo sale de `animT` (nada de `Math.random`).
 - Las mascotas pueden tener más de 2 cuadros y `fx` / `fxBack` (brillos delante y detrás).

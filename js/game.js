@@ -516,16 +516,25 @@ class Game {
     }
     const ex = clamp(f.x, 4, W - 4), ey = clamp(f.y - 12, 4, H - 4);
     const ang = Math.atan2(H / 2 - ey, W / 2 - ex);
-    this.fx.push({ kind: 'ko', x: ex, y: ey, ang, t: 0, life: 50, col: f.pal.main });
-    this.burst(ex, ey, 18, 'spark', f.pal.light);
-    this.shake = 12;
-    Sfx.ko();
+    const killer = f.lastHitBy && this.frame - f.lastHitT < 480 && f.lastHitBy !== f ? f.lastHitBy : null;
+    // KO de rubí: quien tiene el logro DIOS DE RUBÍ revienta a su rival en cristales de rubí
+    if (rubyKO(killer)) {
+      this.fx.push({ kind: 'ko', ruby: true, x: ex, y: ey, ang, t: 0, life: 96, col: '#ff3a5e' });
+      this.burst(ex, ey, 14, 'spark', '#ff8aa8');
+      this.shake = 15;
+      Sfx.ko(); Sfx.brk && Sfx.brk();
+    } else {
+      this.fx.push({ kind: 'ko', x: ex, y: ey, ang, t: 0, life: 50, col: f.pal.main });
+      this.burst(ex, ey, 18, 'spark', f.pal.light);
+      this.shake = 12;
+      Sfx.ko();
+    }
     if (f.holding) f.releaseHeld();
     if (f.heldBy) { f.heldBy.holding = null; f.heldBy = null; }
     ItemSys.onKO(f);                                       // se pierden el objeto y los poderes
     f.falls++;
-    if (f.lastHitBy && this.frame - f.lastHitT < 480 && f.lastHitBy !== f) {
-      const k = f.lastHitBy; k.kos++;
+    if (killer) {
+      const k = killer; k.kos++;
       // la CPU que te saca a veces se ríe de ti (si tiene tiempo: ver ai.js)
       if (k.cpu && k.ch.burla && Math.random() < (({ easy: 0.25, normal: 0.4, hard: 0.55 })[k.level] ?? 0.4)) k.tauntWant = 300;
     }
@@ -613,7 +622,7 @@ class Game {
       else if (e.kind === 'part') drawParticle(c, { ...e, kind: e.ptype });
     }
     if (def.renderFront) def.renderFront(c, st, this);
-    for (const e of this.fx) if (e.kind === 'ko') drawKO(c, e);
+    for (const e of this.fx) if (e.kind === 'ko') (e.ruby ? drawRubyKO : drawKO)(c, e);
     // etiquetas e indicadores fuera de pantalla
     for (const f of this.fighters) {
       if (this.duo) break;                          // durante la técnica, sin etiquetas
@@ -751,4 +760,14 @@ class Game {
     else winner = top ? fullName(top) : '—';
     return { order, winner, teams: this.teams, winTeam: top ? top.team : null };
   }
+}
+
+// ¿este luchador hace el KO de rubí? (recompensa del logro DIOS DE RUBÍ)
+// - en línea, el anfitrión pone cfg.ruby a cada jugador (el amigo avisa al conectarse si lo tiene)
+// - en local, lo tienen los jugadores humanos de este navegador si aquí se consiguió el logro
+function rubyKO(k) {
+  if (!k || !k.cfg) return false;
+  if (k.cfg.ruby !== undefined) return !!k.cfg.ruby;
+  const d = String(k.cfg.device || '');
+  return !k.cpu && d !== 'cpu' && d !== 'dummy' && !d.startsWith('net:') && typeof Logros !== 'undefined' && Logros.has('dios');
 }

@@ -17,6 +17,7 @@ const Iconos = (() => {
     e: '#5ee08a', E: '#2f9a54',         // verdes
     c: '#46e6d4',                       // cian
     p: '#c48cff',                       // violeta
+    k: '#ff3a5e', K: '#6a0a22',         // rubí
   };
   const ICONS = {
     // ▶ jugar
@@ -123,6 +124,27 @@ const Iconos = (() => {
       '..XyyyOX..',
       '.XXXXXXXX.',
     ],
+    // gema de rubí tallada (portada de DIOS DE RUBÍ)
+    gema: [
+      '..XXXXXX..',
+      '.XswskkrX.',
+      'XswkkkkrRX',
+      'XkkkkkrrRX',
+      '.XkkkrrRX.',
+      '..XkrrRX..',
+      '...XrRX...',
+      '....XX....',
+    ],
+    // destello de gema
+    brillo: [
+      '...w...',
+      '...w...',
+      '..sws..',
+      'wwwwwww',
+      '..sws..',
+      '...w...',
+      '...w...',
+    ],
     // candado de lo que aún no tienes: arco de metal y cuerpo dorado con su cerradura
     candado: [
       '..XXXXXX..',
@@ -150,6 +172,6 @@ const Iconos = (() => {
     for (const el of root.querySelectorAll('.ico[data-ico]')) if (ICONS[el.dataset.ico]) el.style.backgroundImage = `url(${url(el.dataset.ico)})`;
   }
   apply();
-  document.documentElement.style.setProperty('--ico-candado', `url(${url('candado')})`);   // para el CSS (.icoLock y los candados grandes)
+  for (const id of ['candado', 'gema', 'brillo']) document.documentElement.style.setProperty('--ico-' + id, `url(${url(id)})`);   // para el CSS   // para el CSS (.icoLock y los candados grandes)
   return { apply, url };
 })();

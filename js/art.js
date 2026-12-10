@@ -359,6 +359,67 @@ function drawKO(c, e) {
   if (k < 0.5) disc(c, x, y, Math.round(26 * (1 - k * 2)) + 2, k < 0.15 ? '#ffffff' : e.col, 1 - k * 1.6);
 }
 
+// KO de rubí: el destello sale en rojo rubí, se forma una gema que estalla y sus cristales vuelan girando
+const RUBY_KO = ['#ffffff', '#ffc0d0', '#ff6a8a', '#ff3a5e', '#c0183a', '#6a0a22'];
+function rubyGem(c, x, y, s, a) {                       // gema tallada en rombo, con su faceta de luz
+  const R = RUBY_KO;
+  withAlpha(c, a, () => {
+    for (let dy = -s; dy <= s; dy++) {
+      const hw = s - Math.abs(dy), yy = Math.round(y + dy);
+      rect(c, Math.round(x - hw - 1), yy, hw * 2 + 3, 1, R[5]);
+      if (hw > 0) { rect(c, Math.round(x - hw), yy, hw, 1, dy < 0 ? R[2] : R[3]); rect(c, Math.round(x), yy, hw + 1, 1, dy < 0 ? R[3] : R[4]); }
+      else px(c, Math.round(x), yy, R[3]);
+    }
+    rect(c, Math.round(x - s / 2), Math.round(y - s / 2), Math.max(1, Math.round(s / 3)), 1, R[1]);
+    px(c, Math.round(x - s / 3), Math.round(y - s / 3), R[0]);
+  });
+}
+function drawRubyKO(c, e) {
+  const k = e.t / e.life, R = RUBY_KO, T = e.t, BR = 22;               // BR: cuadro en que la gema revienta
+  // la gema y sus cristales, hacia dentro (el KO pasa en el borde: así se ven enteros)
+  const x = clamp(e.x + Math.cos(e.ang) * 46, 30, W - 30), y = clamp(e.y + Math.sin(e.ang) * 46, 30, H - 30);
+  const len = 180 * (1 - k * 0.5), w = Math.max(1, Math.round(16 * (1 - k)));
+  const ex = e.x + Math.cos(e.ang) * len, ey = e.y + Math.sin(e.ang) * len;
+  glow(c, x, y, 80 * (1 - k * 0.4), '#ff3a5e', 0.6 * (1 - k), 5);
+  withAlpha(c, 1 - k * 0.85, () => {
+    pline(c, e.x, e.y, ex, ey, w + 6, R[5]);
+    pline(c, e.x, e.y, ex, ey, w + 3, R[3]);
+    pline(c, e.x, e.y, ex, ey, Math.max(1, w - 1), R[1]);
+  });
+  // 1) aparece una gema grande, tiembla y se raja…
+  if (T < BR) {
+    const s = T < 7 ? 4 + T * 2.3 : 20, sh = T >= 12 ? (T % 2 ? 1 : -1) : 0;
+    rubyGem(c, x + sh, y, Math.round(s), 1);
+    if (T >= 11) { const cx = x + sh; pline(c, cx - 8, y - 13, cx + 2, y + 1, 1, R[0]); pline(c, cx + 2, y + 1, cx - 4, y + 14, 1, R[0]); }
+    if (T >= 15) { const cx = x + sh; pline(c, cx + 2, y + 1, cx + 13, y - 4, 1, R[0]); pline(c, cx - 2, y - 5, cx - 13, y + 2, 1, R[0]); }
+    if (T >= 18) disc(c, x, y, 4 + (T - 18) * 3, R[0], 0.5);
+  }
+  // 2) …y revienta: destello, onda de rubí y cristales que vuelan girando
+  if (T >= BR && T < BR + 4) disc(c, x, y, 30 - (T - BR) * 4, R[0], 0.95);
+  if (T >= BR && T < BR + 22) {
+    const r = 10 + (T - BR) * 4.2, a = 1 - (T - BR) / 22;
+    withAlpha(c, a, () => { for (let i = 0; i < 40; i++) { const t2 = i / 40 * Math.PI * 2; rect(c, Math.round(x + Math.cos(t2) * r) - 1, Math.round(y + Math.sin(t2) * r * 0.8) - 1, 3, 3, i % 2 ? R[3] : R[1]); } });
+  }
+  if (T >= BR) {
+    // (salen siempre igual para una misma posición: así todos ven lo mismo en línea)
+    let seed = ((Math.round(e.x) * 73856093) ^ (Math.round(e.y) * 19349663)) >>> 0;
+    const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296;
+    const t = T - BR, fade = Math.min(1, (e.life - T) / 20);
+    for (let i = 0; i < 24; i++) {
+      const a = rnd() * Math.PI * 2, sp = 1.4 + rnd() * 3.4, sz = 2 + Math.floor(rnd() * 3), spin = rnd() * 6;
+      const d = sp * t * Math.max(0.25, 1 - t / 70), sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d * 0.85 + 0.03 * t * t;
+      const on = Math.floor(t / 3 + spin) % 3;                     // gira: la cara de luz cambia de lado
+      rubyGem(c, sx, sy, sz, fade);
+      if (on === 0) withAlpha(c, fade, () => px(c, Math.round(sx), Math.round(sy - sz + 1), R[0]));
+      if ((T + i * 5) % 9 === 0 && fade > 0.3) {                   // destellos de gema
+        const gx = Math.round(sx), gy = Math.round(sy) - sz - 2;
+        px(c, gx, gy, R[0]); px(c, gx - 1, gy, R[1]); px(c, gx + 1, gy, R[1]); px(c, gx, gy - 1, R[1]); px(c, gx, gy + 1, R[1]);
+        px(c, gx - 2, gy, R[2]); px(c, gx + 2, gy, R[2]); px(c, gx, gy - 2, R[2]); px(c, gx, gy + 2, R[2]);
+      }
+    }
+  }
+}
+
 function drawParticle(c, p) {
   const k = p.t / p.life;
   if (p.kind === 'dust') {

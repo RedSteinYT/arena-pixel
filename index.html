@@ -938,6 +938,33 @@
   #title #nkKeys button.ok.focus { background: #b8ffcc; }
   #nkKeys i { font-style: normal; display: inline-block; margin-left: .5em; padding: .1em .35em; font-size: .7em; color: #120d24; background: #cfc8f0; }
   #nkHint { margin: 0; font-size: .65em; color: #9fd8ff; text-align: center; }
+  /* ===== Portada de rubí (recompensa del logro DIOS DE RUBÍ) ===== */
+  #title h1 { position: relative; }
+  #title h1 .gl, #godSeal { display: none; }
+  body.rubyGod #title h1 { color: transparent; text-shadow: none;
+    background: linear-gradient(100deg, transparent 38%, rgba(255,255,255,.9) 47%, rgba(255,255,255,.9) 50%, transparent 59%) 0 0 / 260% 100% no-repeat,
+                linear-gradient(176deg, #ffe0e8 0 22%, #ff8aa8 22% 36%, #ff3a5e 36% 52%, #d81f48 52% 64%, #ff6a8a 64% 70%, #a8143a 70% 84%, #6a0a22 84%) 0 0 / 100% 1.2em repeat-y;   /* facetas: una tanda por renglón */
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(.04em .04em 0 #ffb8c8) drop-shadow(.05em .05em 0 #9c1f3c) drop-shadow(.05em .05em 0 #07061a) drop-shadow(0 0 .25em rgba(255,58,106,.75));
+    animation: float 3.2s ease-in-out infinite, gemShine 4.5s ease-in-out infinite; }
+  @keyframes gemShine { 0%, 35% { background-position: 130% 0, 0 .08em; } 75%, 100% { background-position: -30% 0, 0 .08em; } }
+  body.rubyGod #title h1 .gl { display: block; position: absolute; width: .26em; height: .26em; background: var(--ico-brillo) center / 100% 100% no-repeat; image-rendering: pixelated;
+    filter: drop-shadow(0 0 .08em #fff); transform: scale(0); animation: glint 2.6s ease-in-out infinite; pointer-events: none; }
+  body.rubyGod #title h1 .gl:nth-of-type(1) { left: 6%; top: 6%; animation-delay: 0s; }
+  body.rubyGod #title h1 .gl:nth-of-type(2) { left: 71%; top: 14%; animation-delay: .9s; }
+  body.rubyGod #title h1 .gl:nth-of-type(3) { left: 33%; top: 47%; animation-delay: 1.6s; width: .18em; height: .18em; }
+  body.rubyGod #title h1 .gl:nth-of-type(4) { left: 88%; top: 58%; animation-delay: .4s; }
+  body.rubyGod #title h1 .gl:nth-of-type(5) { left: 16%; top: 80%; animation-delay: 2.1s; width: .2em; height: .2em; }
+  @keyframes glint { 0%, 55%, 100% { transform: scale(0) rotate(0); } 70% { transform: scale(1.15) rotate(45deg); } 85% { transform: scale(.5) rotate(90deg); } }
+  /* el sello ¡DIOS DE RUBÍ! */
+  body.rubyGod #godSeal { display: flex; align-items: center; gap: .5em; position: relative; width: max-content; margin: -.2em auto .9em; font-size: clamp(10px, 1.9cqw, 28px); line-height: 1.2; letter-spacing: .06em; white-space: nowrap;
+    padding: .55em .9em .6em; color: #ffe066; -webkit-text-fill-color: #ffe066; background: linear-gradient(180deg, #ff5a7c, #c0183a 55%, #8a0f2a);
+    text-shadow: .09em .09em 0 #a8143a, .18em .18em 0 #6a0a22, .26em .26em 0 #07061a;
+    box-shadow: inset 0 0 0 .18em #ffd34a, inset 0 0 0 .32em #6a0a22, inset 0 .5em 0 rgba(255,255,255,.12);
+    clip-path: polygon(.5em 0, calc(100% - .5em) 0, 100% 50%, calc(100% - .5em) 100%, .5em 100%, 0 50%);
+    transform: rotate(-3deg); animation: sealPulse 1.8s ease-in-out infinite; filter: drop-shadow(.15em .2em 0 #07061a); }
+  body.rubyGod #godSeal::before, body.rubyGod #godSeal::after { content: ''; width: 1.6em; height: 1.3em; background: var(--ico-gema) center / 100% 100% no-repeat; image-rendering: pixelated; }
+  @keyframes sealPulse { 50% { transform: rotate(-3deg) scale(1.07); } }
 </style>
 </head>
 <body>
@@ -982,7 +1009,8 @@
       <button id="bCrt" class="crtSwitch" data-u="nick" data-d="bPlay" data-l="bPlay" data-r="-" title="Efecto de televisor antiguo"><small>FILTRO CRT</small><span class="sw"><i></i></span><b>OFF</b></button>
     </div>
     <div class="center">
-      <h1>ARENA<br>PÍXEL</h1>
+      <h1>ARENA<br>PÍXEL<i class="gl"></i><i class="gl"></i><i class="gl"></i><i class="gl"></i><i class="gl"></i></h1>
+      <div id="godSeal">¡DIOS DE RUBÍ!</div>
       <div class="sub">UN JUEGO DE REDSTEIN</div>
       <button class="go" id="bPlay" data-u="nick" data-d="bTorre" data-l="-" data-r="-"><i class="ico" data-ico="jugar"></i>JUGAR</button>
       <div class="titleRow"><button id="bTorre" class="torre" data-u="bPlay" data-d="bPrac" data-l="-" data-r="bOnline"><i class="ico" data-ico="torre"></i>LA TORRE</button><button id="bOnline" data-u="bPlay" data-d="bCtrlTitle" data-l="bTorre"><i class="ico" data-ico="online"></i>EN LÍNEA</button></div>

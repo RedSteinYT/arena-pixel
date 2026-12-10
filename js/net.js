@@ -183,7 +183,7 @@ const Net = (() => {
     if (!peers[pid]) {
       if (Object.keys(peers).length >= Math.min(MAX_GUESTS, roomCap - 1)) { c.on('open', () => { c.send({ t: 'full', cap: roomCap }); setTimeout(() => c.close(), 400); }); return; }
       const used = new Set(Object.values(peers).map(p => p.n)); let n = 2; while (used.has(n)) n++;   // el número libre más bajo
-      peers[pid] = { n, seen: performance.now(), inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo', tiny: cleanTiny(c.metadata && c.metadata.tiny) };
+      peers[pid] = { n, seen: performance.now(), inp: blankInput(), seq: -1, ack: -1, name: cleanName(c.metadata && c.metadata.name) || 'Amigo', tiny: cleanTiny(c.metadata && c.metadata.tiny), ruby: !!(c.metadata && c.metadata.ruby === true) };
     }
     const P = peers[pid];
     P[c.label === 'st' ? 'st' : 'ctl'] = c;
@@ -351,7 +351,7 @@ const Net = (() => {
     catch (e) { return fail(e); }
     role = 'client'; code = c; cliHist.clear(); latest = applied = -1; myNum = 0; hostSeen = 0;
     peer.on('error', e => { if (e.type === 'peer-unavailable') fail({ type: 'peer-unavailable' }); else console.warn('Red:', e.type || e); });
-    hostCtl = peer.connect(PREFIX + c, { label: 'ctl', reliable: true, serialization: 'json', metadata: { name: nick, tiny: TinyMine.code() } });
+    hostCtl = peer.connect(PREFIX + c, { label: 'ctl', reliable: true, serialization: 'json', metadata: { name: nick, tiny: TinyMine.code(), ruby: Logros.has('dios') } });
     hostSt = peer.connect(PREFIX + c, { label: 'st', reliable: false, serialization: 'json' });
     const t = setTimeout(() => { if (ui === 'connecting') fail({ type: 'peer-unavailable' }); }, 15000);
     hostCtl.on('open', () => clearTimeout(t));
@@ -562,6 +562,7 @@ const Net = (() => {
     get nick() { return nick; },
     setNick, cleanName,
     // nombre de quien usa ese dispositivo (anfitrión: sus amigos por la red)
+    rubyOf(dev) { if (dev && dev.startsWith('net:')) { const P = peers[dev.slice(4)]; return !!(P && P.ruby); } return false; },
     tinyOf(dev) { if (dev && dev.startsWith('net:')) { const P = peers[dev.slice(4)]; return P ? P.tiny : null; } return null; },
     // el invitado avisa al anfitrión cuando cambia su TinyME
     sendTiny(code) { if (role === 'client' && hostCtl && hostCtl.open) hostCtl.send({ t: 'tiny', code }); },

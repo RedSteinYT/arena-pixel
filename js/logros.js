@@ -364,8 +364,9 @@ const Logros = (() => {
     if (typeof TinyEdit === 'undefined' || !TinyEdit.thumbOf) return null;
     return TinyEdit.thumbOf(r.slot, r.id, 0, big);
   }
+  const EXTRA = { dios: 'KO de rubí + Portada de rubí' };          // recompensas que no son piezas del TinyME
   function rewardName(id) {
-    const set = setOf(id); if (set) return 'Conjunto «' + set.name + '»';
+    const set = setOf(id); if (set) return 'Conjunto «' + set.name + '»' + (EXTRA[id] ? ' + ' + EXTRA[id] : '');
     const R = rewardsOf(id); if (!R.length) return '';
     return R.map(r => (r.slot === 'pet' ? 'Mascota «' + r.def.name + '»' : r.def.name)).join(' + ');
   }
@@ -398,6 +399,7 @@ const Logros = (() => {
   //  PANTALLA DE LOGROS
   // ============================================================
   function refreshBadge() {
+    document.body.classList.toggle('rubyGod', !!D.got.dios);           // Portada de rubí (recompensa de DIOS DE RUBÍ)
     const b = document.getElementById('bLogros'); if (!b) return;
     const nuevos = LIST.filter(a => D.got[a.id] && !D.seen[a.id]).length;
     b.classList.toggle('hasNew', nuevos > 0);

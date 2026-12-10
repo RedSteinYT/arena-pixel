@@ -657,6 +657,7 @@ const Select = (() => {
       const code = slotTiny(s) || TinyCode.encode(TINY_EMPTY());
       p.outfit = code; p.tinyHash = tinyPixelHash(TinyCode.decode(code));
     }
+    if (Net.online && s && s.type !== 'cpu') p.ruby = s.dev && s.dev.startsWith('net:') ? Net.rubyOf(s.dev) : Logros.has('dios');   // KO de rubí (en línea)
     return p;
   }
   function cfg() {
