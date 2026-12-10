@@ -142,7 +142,8 @@ const Nav = {
   clear() { if (this.el) this.el.classList.remove('focus'); this.el = null; },
   ensure() {
     const it = this.items();
-    if (!this.el || !it.includes(this.el)) this.set(it.find(b => b.classList.contains('go')) || it[0] || null);
+    // por dónde se empieza: el botón principal; si no hay, la casilla elegida de una rejilla (p. ej. el editor del TinyME)
+    if (!this.el || !it.includes(this.el)) this.set(it.find(b => b.classList.contains('go')) || it.find(b => b.matches('.ttile.sel')) || it.find(b => b.matches('.ttile')) || it[0] || null);
     else if (this.padMode) this.el.classList.add('focus');
   },
   move(dx, dy) {
@@ -156,6 +157,19 @@ const Nav = {
     const own = this.el.type === 'range' && this.el.closest('.volItem');
     if (own && dy > 0) { this.set(own.querySelector('button')); Sfx.blip(); return; }   // bajar desde el deslizador: a su propio botón
     const r0 = this.el.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
+    // rejilla de casillas: arriba/abajo va a la fila de al lado aunque esté incompleta (la casilla más cercana de esa fila)
+    if (dy && this.el.matches('.ttile')) {
+      // (con offsetTop/Left: la casilla marcada se levanta un poquito y eso no debe contar como otra fila)
+      const me = this.el, half = me.offsetHeight / 2, mx = me.offsetLeft + me.offsetWidth / 2;
+      const rows = [...me.parentElement.querySelectorAll('.ttile')].filter(b => b !== me && b.offsetParent !== null && (b.offsetTop - me.offsetTop) * dy > half);
+      if (rows.length) {
+        const rowTop = rows.reduce((m, b) => dy > 0 ? Math.min(m, b.offsetTop) : Math.max(m, b.offsetTop), dy > 0 ? 1e9 : -1e9);
+        const row = rows.filter(b => Math.abs(b.offsetTop - rowTop) < half);
+        const cx = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - mx);
+        const b = row.reduce((m, x) => cx(x) < cx(m) ? x : m);
+        this.set(b); Sfx.blip(); return;
+      }
+    }
     // primero los botones "alineados" (que se solapan en el otro eje: misma fila al ir a los lados,
     // misma columna al subir/bajar); entre ellos, el más cercano. Así no se salta botones.
     // A los lados solo se va a uno de la misma fila; arriba/abajo, si no hay alineado, al más cercano.
