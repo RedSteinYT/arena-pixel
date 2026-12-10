@@ -123,6 +123,19 @@ const Iconos = (() => {
       '..XyyyOX..',
       '.XXXXXXXX.',
     ],
+    // candado de lo que aún no tienes: arco de metal y cuerpo dorado con su cerradura
+    candado: [
+      '..XXXXXX..',
+      '.XggggGGX.',
+      '.XgXXXXGX.',
+      '.XgX..XGX.',
+      'XXXXXXXXXX',
+      'XwyyyyyyoX',
+      'XyyyXXyyoX',
+      'XyyyyXyyoX',
+      'XooooooOOX',
+      'XXXXXXXXXX',
+    ],
   };
   const urls = {};
   function url(id) {
@@ -137,5 +150,6 @@ const Iconos = (() => {
     for (const el of root.querySelectorAll('.ico[data-ico]')) if (ICONS[el.dataset.ico]) el.style.backgroundImage = `url(${url(el.dataset.ico)})`;
   }
   apply();
+  document.documentElement.style.setProperty('--ico-candado', `url(${url('candado')})`);   // para el CSS (.icoLock y los candados grandes)
   return { apply, url };
 })();

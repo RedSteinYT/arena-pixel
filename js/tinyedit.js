@@ -80,12 +80,12 @@ const TinyEdit = (() => {
     // una línea por logro, con sus piezas (así se lee de un vistazo aunque sean muchas)
     const by = {}; for (const x of L) (by[x.def.reward] = by[x.def.reward] || []).push(x.def.name);
     const sm = el.querySelector('small'); sm.innerHTML = '';
-    for (const id in by) { const d = document.createElement('div'); d.innerHTML = '🔒 <em></em> '; d.querySelector('em').textContent = Logros.nameOf(id); d.append(by[id].join(' · ')); sm.appendChild(d); }
+    for (const id in by) { const d = document.createElement('div'); d.innerHTML = '<i class="icoLock"></i><em></em> '; d.querySelector('em').textContent = Logros.nameOf(id); d.append(by[id].join(' · ')); sm.appendChild(d); }
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     Sfx.brk && Sfx.brk();
     clearTimeout(lockT); lockT = setTimeout(() => el.classList.remove('on'), 4200);
   }
-  function toastTiny(msg) { const t = $('tinyToast'); t.textContent = msg; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
+  function toastTiny(msg, lock) { const t = $('tinyToast'); t.textContent = msg; if (lock) t.insertAdjacentHTML('afterbegin', '<i class="icoLock"></i>'); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); }
 
   function save(writeCode = true) {
     const code = TinyMine.set(o);
@@ -116,7 +116,7 @@ const TinyEdit = (() => {
   function tile(attrs, cv, name, sel, rew) {
     const lock = rew && !Logros.has(rew), cls = (sel ? ' sel' : '') + (rew ? ' premio' : '') + (lock ? ' locked' : '');
     const tip = lock ? name + ' · se desbloquea con el logro «' + Logros.nameOf(rew) + '»' : name;
-    return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${rew}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '🔒 ' : ''}${name}</small></button>`;
+    return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${rew}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '<i class="icoLock"></i>' : ''}${name}</small></button>`;
   }
   const cvReg = {};
   function renderGrid() {
@@ -144,7 +144,7 @@ const TinyEdit = (() => {
   }
   function copyCv(cv) { const c2 = mkCanvas(cv.width, cv.height); c2.getContext('2d').drawImage(cv, 0, 0); return c2; }
   function pick(b) {
-    if (b.dataset.lock) { toastTiny('🔒 Se desbloquea con el logro «' + Logros.nameOf(b.dataset.lock) + '»'); Sfx.brk && Sfx.brk(); return; }
+    if (b.dataset.lock) { toastTiny('Se desbloquea con el logro «' + Logros.nameOf(b.dataset.lock) + '»', true); Sfx.brk && Sfx.brk(); return; }
     if (b.dataset.set !== undefined) {
       o = tinyApplySet(o, TINY_SETS[+b.dataset.set]);
       TINY_SLOTS.forEach((s, i) => { if (o[i][0] && Logros.itemLocked(s, o[i][0])) o[i] = [0, 0]; });   // (lo que aún no tienes de un conjunto, no se pone)

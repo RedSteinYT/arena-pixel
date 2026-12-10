@@ -429,7 +429,7 @@ const Logros = (() => {
         html += `<button class="lgCard t${ti}${ok ? ' got' : ''}${nuevo ? ' nuevo' : ''}" data-lg="${a.id}">
           <span class="lgMed" data-med="${a.id}"></span>
           <span class="lgTxt"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${prog}</span>
-          ${rn ? `<span class="lgRew"><span class="lgRewCv" data-rew="${a.id}"></span><small>${ok ? '' : '🔒 '}${esc(rn)}</small></span>` : '<span class="lgRew none"><small>Sin recompensa</small></span>'}
+          ${rn ? `<span class="lgRew"><span class="lgRewCv" data-rew="${a.id}"></span><small>${ok ? '' : '<i class="icoLock"></i>'}${esc(rn)}</small></span>` : '<span class="lgRew none"><small>Sin recompensa</small></span>'}
           ${nuevo ? '<em class="lgNuevo">¡NUEVO!</em>' : ''}
         </button>`;
       }

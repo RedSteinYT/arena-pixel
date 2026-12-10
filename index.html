@@ -830,7 +830,8 @@
   .lgRewCv { position: relative; display: block; width: 4.4em; height: 4.4em; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--b) 35%, transparent), transparent 70%); }
   .lgRewCv canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
   .lgRewCv.lock canvas { filter: grayscale(.85) brightness(.55); }
-  .lgRewCv.lock::after { content: '🔒'; position: absolute; right: -.2em; bottom: -.1em; font-size: 1.2em; filter: drop-shadow(.1em .1em 0 #07061a); }
+  .lgRewCv.lock::after { content: ''; position: absolute; right: -.2em; bottom: -.1em; width: 1.25em; height: 1.25em; background: var(--ico-candado) center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(.1em .1em 0 #07061a); }
+  .icoLock { display: inline-block; width: 1em; height: 1em; margin-right: .45em; vertical-align: -.12em; background: var(--ico-candado) center / 100% 100% no-repeat; image-rendering: pixelated; }
   .lgCard.got .lgRewCv::before { content: ''; position: absolute; inset: -10%; background: conic-gradient(from 0deg, transparent 0 20%, rgba(255,255,255,.18) 25%, transparent 30% 70%, rgba(255,255,255,.18) 75%, transparent 80%); animation: lgSpin 6s linear infinite; }
   @keyframes lgSpin { to { transform: rotate(360deg); } }
   .lgNuevo { position: absolute; top: .4em; right: .6em; font-style: normal; font-size: .7em; background: #ff2a52; color: #fff; padding: .25em .5em; box-shadow: 0 0 0 .15em #07061a; animation: lgPop 1s ease-in-out infinite; }
@@ -872,7 +873,7 @@
   #tinyScr .ttile.premio { box-shadow: inset 0 0 0 2px #ffd34a; background: linear-gradient(180deg, #5a3a18, #2a1a3a); }
   #tinyScr .ttile.premio::after { content: '★'; position: absolute; top: .2em; right: .3em; color: #ffd34a; font-size: .8em; text-shadow: .1em .1em 0 #07061a; }
   #tinyScr .ttile.locked .tcv canvas { filter: grayscale(1) brightness(.35) contrast(1.4); }
-  #tinyScr .ttile.locked::before { content: '🔒'; position: absolute; z-index: 3; left: 50%; top: 36%; transform: translate(-50%, -50%); font-size: 2.4em; filter: drop-shadow(.08em .08em 0 #07061a); }
+  #tinyScr .ttile.locked::before { content: ''; position: absolute; z-index: 3; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 3.6em; height: 3.6em; background: var(--ico-candado) center / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(.08em .08em 0 #07061a); }
   #tinyScr .ttile.locked small { color: #a89ad0; }
   #tinyScr .ttile { position: relative; }
 
