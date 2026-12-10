@@ -3,7 +3,7 @@
 //  MODO PRÁCTICA: tú contra el Dummy, con vidas infinitas.
 //  El Dummy se queda quieto (o salta, se cubre o pelea, a elegir en la
 //  pausa). Se muestra tu último combo y tu mejor combo, y con R (o el
-//  botón SELECT del mando) se reinicia el daño.
+//  botón L3 del mando: hundir la palanca izquierda) se reinicia el daño.
 // ============================================================
 const Practice = (() => {
   const BEHAV = [['quieto', 'QUIETO'], ['salta', 'SALTA'], ['escudo', 'SE CUBRE'], ['cpu', 'PELEA']];
@@ -34,9 +34,9 @@ const Practice = (() => {
       last = { n: d.comboN, dmg: d.comboDmg || 0 };
       if (!best || last.n > best.n || (last.n === best.n && last.dmg > best.dmg)) best = Object.assign({}, last);
     }
-    // reiniciar con R o SELECT
+    // reiniciar con R o L3
     const r = Input.key('KeyR');
-    let pad = false; for (const dev of Input.devices()) if (dev.startsWith('gp') && Input.rawPressed(dev, 8)) pad = true;
+    let pad = false; for (const dev of Input.devices()) if (dev.startsWith('gp') && Input.rawPressed(dev, 10)) pad = true;   // L3 (hundir la palanca izquierda): SELECT ya es la burla
     if ((r && !prevR) || pad) reset(g);
     prevR = r;
     if (flashT > 0) flashT--;
@@ -51,7 +51,7 @@ const Practice = (() => {
     t.text('Dummy: ' + BEHAV[mode][1], 14, 24, 8, '#ffffff');
     t.text('Último combo: ' + (last ? last.n + ' golpes · ' + last.dmg + '%' : '—'), 14, 36, 8, '#9fe8ff');
     t.text('Mejor combo:  ' + (best ? best.n + ' golpes · ' + best.dmg + '%' : '—'), 14, 48, 8, '#5ee08a');
-    t.text('R / SELECT: reiniciar', W - 12, 12, 8, '#46527a', 'right');
+    t.text('R / L3: reiniciar', W - 12, 12, 8, '#46527a', 'right');
     t.text('ESC / START: opciones', W - 12, 24, 8, '#46527a', 'right');
     if (flashT > 0 && (flashT >> 2) % 2) t.text('¡REINICIADO!', W / 2, 74, 16, '#43c6f0', 'center');
   }
