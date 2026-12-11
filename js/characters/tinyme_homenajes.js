@@ -386,7 +386,7 @@
         return null;
       } }));
   piece('legs', 602, 'Calzoncillos rojos', 'bananero', [X(P.red, {})], TW.pants({ len: 0, waistH: 3, pat: (i, r) => (r === 0 ? 'd' : null) }));
-  piece('hands', 606, 'Su lata', 'bananero', [tpal('#ff8a8a', '#e8343c', '#a81c30', '#6a1028')], hold((c, h, C) => {
+  piece('hands', 606, 'Una Japi', 'bananero', [tpal('#ff8a8a', '#e8343c', '#a81c30', '#6a1028')], hold((c, h, C) => {
     stamp(c, ['sssS', 'mmmd', 'wwwg', 'mmmd', 'mmmd', 'sssS'], h[0] - 1, h[1] - 4, C);
   }));
   pet(605, 'Ganso', 'bananero', [X(P.whiteE, { e: '#ff8a1e', E: '#c85a10' })], false, [

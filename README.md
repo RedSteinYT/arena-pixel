@@ -322,7 +322,7 @@ Disfraces hechos con objetos que representan a grandes youtubers, cada uno con s
 | `TOPMANIAS` | Top Manías | Gorra gris al revés, lentes amarillos y barba, sudadera con la papa, sandía y la mascota **Wiggles** |
 | `BIODESDECERO` | Biología desde Cero | Máscara de la B, bata de biólogo, matraz burbujeante, pantalón marrón y la mascota **Tardígrado** |
 | `DROSS` · `DROSSROTZANK` | Dross | Sombrero y melena, lentes oscuros, chaqueta negra de cuero, libro de la luna y la mascota **Mussolini** |
-| `ELBANANERO` · `BANANERO` | El Bananero | Gorra roja y melena, camisa hawaiana, su lata, calzoncillos rojos y la mascota **Ganso** |
+| `ELBANANERO` · `BANANERO` | El Bananero | Gorra roja y melena, camisa hawaiana, una Japi, calzoncillos rojos y la mascota **Ganso** |
 | `FERNANFLOO` | Fernanfloo | Gorra verde de la F, audífonos con micrófono, traje de entrenamiento, muñequeras azules y la mascota **Curly** |
 | `AQUINO` | Aquino | Peluca castaña despeinada, tela negra, sudadera de la A y la mascota **Capibara** |
 | `BOBICRAFT` | BobiCraft | Capucha de lobo gris, pañuelo celeste, bata abierta y la mascota **Comandiu** (en 3 colores) |
