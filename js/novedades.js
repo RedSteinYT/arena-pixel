@@ -124,7 +124,7 @@ const Novedades = (() => {
     const ORDER = ['redstein', 'brisa', 'runa', 'bloque', 'maniqui', 'coloso'].filter(id => CHAR_ORDER.includes(id)).concat(CHAR_ORDER.filter(id => isTinyId(id)).slice(0, 1));
     const tmp = mkCanvas(SPR, SPR), tc = tmp.getContext('2d'), shots = [];
     ORDER.forEach((id, i) => {
-      let f; try { f = new Fighter(0, { device: 'cpu', pal: 0, team: 0, char: id, num: 1 }, 1); } catch (e) { return; }
+      let f; try { f = new Fighter(0, { device: 'cpu', pal: 0, team: 0, char: id, num: 1, outfit: TinyMine.code() }, 1); } catch (e) { return; }
       Object.assign(f, { x: OX, y: OY, dir: i < ORDER.length / 2 ? 1 : -1, st: 'idle', animT: 0 });
       tc.clearRect(0, 0, SPR, SPR); renderFighter(tc, f, 0);
       const d = tc.getImageData(0, 0, SPR, SPR).data; let x0 = SPR, x1 = -1, y0 = SPR, y1 = -1;

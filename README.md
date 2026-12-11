@@ -1,14 +1,15 @@
 <div align="center">
 
-<img src="docs/img/portada-menu.png" alt="Portada de Arena Píxel" width="820">
+<img src="docs/img/portada-v1.jpg" alt="Portada de Arena Píxel con la insignia V1 Update" width="820">
 
-# Arena Píxel
+# Arena Píxel · V1 Update
 
 **Un juego de lucha de plataformas en pixel art, hecho por [RedStein](https://www.youtube.com/@RedStein).**
 Hasta 4 jugadores en el mismo teclado o con mandos, o en línea con tus amigos sin instalar nada.
 
 ### [▶ JUGAR AHORA](https://redsteinyt.github.io/arena-pixel/)
 
+![Versión](https://img.shields.io/badge/versión-V1_Update-ff5a9a?style=for-the-badge)
 ![Navegador](https://img.shields.io/badge/se_juega_en-el_navegador-e8344e?style=for-the-badge)
 ![Jugadores](https://img.shields.io/badge/jugadores-1_a_4-43c6f0?style=for-the-badge)
 ![En línea](https://img.shields.io/badge/en_línea-P2P_sin_servidores-5ee08a?style=for-the-badge)
@@ -18,11 +19,36 @@ Hasta 4 jugadores en el mismo teclado o con mandos, o en línea con tus amigos s
 [![TikTok](https://img.shields.io/badge/TikTok-@redstein__la-000000?style=flat-square&logo=tiktok&logoColor=white)](https://www.tiktok.com/@redstein_la)
 [![GitHub](https://img.shields.io/badge/GitHub-RedSteinYT-24292f?style=flat-square&logo=github&logoColor=white)](https://github.com/RedSteinYT)
 
-[De qué va](#-de-qué-va) · [Ataques RUBÍ](#-ataques-rubí) · [Ataques en DUPLA](#-ataques-en-dupla) · [Luchadores](#-luchadores) · [TinyME](#-tinyme) · [Arenas](#️-arenas) · [Modos](#-modos) · [Controles](#️-controles) · [En línea](#-jugar-en-línea)
+[Tráiler](#-tráiler) · [V1 Update](#-la-v1-update) · [De qué va](#-de-qué-va) · [Ataques RUBÍ](#-ataques-rubí) · [DUPLA](#-ataques-en-dupla) · [Luchadores](#-luchadores) · [TinyME](#-tinyme) · [Arenas](#️-arenas) · [Modos](#-modos) · [La Torre](#-la-torre-y-claude) · [Logros](#-logros) · [Códigos](#-códigos-secretos) · [Controles](#️-controles) · [En línea](#-jugar-en-línea)
 
 </div>
 
 ---
+
+## 🎬 Tráiler
+
+<!-- TRÁILER: aquí va el vídeo de la V1 Update cuando esté listo -->
+<div align="center">
+
+**El tráiler de la V1 Update llega muy pronto.** 🍿
+Mientras tanto, [juega ya](https://redsteinyt.github.io/arena-pixel/) o suscríbete a [RedStein en YouTube](https://www.youtube.com/@RedStein) para verlo el primero.
+
+</div>
+
+## 📰 La V1 Update
+
+La **V1 Update** es la primera versión oficial de Arena Píxel: todo lo que el juego tiene hoy, de la primera piña al último logro. Y la última gran tanda trajo:
+
+- **🏰 La Torre:** 7 pisos para un solo jugador y, en la cima, **Claude**, el jefe final. [Más abajo](#-la-torre-y-claude).
+- **🏆 Torneo** de 8 luchadores, en local o en línea, con votación para ver o simular las peleas de CPU.
+- **🏅 40 logros** con **37 premios** exclusivos para tu TinyME… y el definitivo: **DIOS DE RUBÍ**.
+- **😜 Burlas** para cada luchador y cada estilo TinyME.
+- **🎁 Códigos secretos**, con disfraces de homenaje a grandes youtubers.
+- **Portada nueva** con la insignia de la V1 Update y **El Diario Píxel**: pulsa el pergamino de abajo a la derecha para leer todas las novedades.
+
+<p align="center">
+  <img src="docs/img/diario-pixel.png" alt="El Diario Píxel, las novedades del juego" width="620">
+</p>
 
 ## 🥊 De qué va
 
@@ -36,12 +62,13 @@ Saca a tus rivales del escenario. Cuanto más daño (%) llevan, más lejos salen
 - **Combos de verdad.** Cadena de golpes 1-2-3, ataques que se encadenan subiendo de nivel y un **¡REMATE!** cuando cierras un combo con un ataque fuerte o un especial.
 - **💎 Ataques RUBÍ.** Cada luchador tiene un **Comeback** para cuando va perdiendo y un **Ultimate** cinematográfico. [Más abajo](#-ataques-rubí).
 - **🤝 Ataques en DUPLA.** En Equipos, si tu compañero y tú agarráis al mismo rival, ¡sale una técnica en pareja! [Más abajo](#-ataques-en-dupla).
-- **👕 TinyME.** Un luchador que disfrazas como quieras (41 conjuntos, ~90 piezas sueltas y 16 mascotas) y que pelea en 5 estilos distintos. [Más abajo](#-tinyme).
+- **👕 TinyME.** Un luchador que disfrazas como quieras (41 conjuntos, 253 piezas y 16 mascotas, más los premios y los disfraces de los códigos) y que pelea en 5 estilos distintos. [Más abajo](#-tinyme).
 - **14 objetos** que caen en plena pelea: armas que cambian tu ataque (espada láser, bláster, bumerán…), cosas para lanzar y poderes temporales.
 - **Pantalla VS** con pullas antes de cada combate y música rock propia para cada arena.
 - **Finales de película:** cámara lenta en el golpe final, zoom al ganador y animaciones de victoria y derrota propias de cada luchador. Si el ganador (o su compañero) ya había caído, vuelve por un portal para celebrarlo.
 - **¡MUERTE SÚBITA!** Si se acaba el tiempo con empate en vidas: un solo corazón, todos al 300 % y el más mínimo roce te saca de la arena.
 - **Resultados** con una tarjeta por luchador: su puesto, sus estadísticas y su animación de victoria o derrota.
+- **La Torre** con su jefe final, **Torneo**, **40 logros** y **códigos secretos**.
 - **Modo en línea** con código de sala, y **PRÁCTICA** y **TUTORIAL** para aprenderlo todo paso a paso.
 
 ## 💎 Ataques RUBÍ
@@ -133,11 +160,12 @@ La quinta, **Burbuja Arcana** (Brisa + Runa), mejor descúbrela jugando.
 Los **TinyME** son pequeños maestros del disfraz: cuerpo blanco, sin cara… y todo el armario del mundo. Desde la portada, en **👕 TU TINYME**, vistes al tuyo pieza a pieza y le das una mascota que lo sigue a todas partes.
 
 <p align="center">
-  <img src="docs/img/tinyme-editor.jpg" alt="El editor TU TINYME" width="820">
+  <img src="docs/img/tinyme-editor-v1.jpg" alt="El editor TU TINYME" width="820">
 </p>
 
-- **41 conjuntos** (bombero, pirata, astronauta, ninja, dinosaurio, andino, fan de RedStein…) y **~90 piezas sueltas** para mezclarlo todo con todo, en 9 ranuras: cabeza, cara, cuello, torso, manos, piernas, pies, espalda y mascota. Muchas piezas tienen varios colores.
+- **41 conjuntos** (bombero, pirata, astronauta, ninja, dinosaurio, andino, fan de RedStein…) y **253 piezas** para mezclarlo todo con todo, en 9 ranuras: cabeza, cara, cuello, torso, manos, piernas, pies, espalda y mascota. Muchas piezas tienen varios colores.
 - **16 mascotas** (pollito, cuy, llamita, búho, mini-dron, fantasmita…). Son solo de adorno: no golpean ni las golpean.
+- **Piezas especiales:** los [logros](#-logros) y los [códigos secretos](#-códigos-secretos) dan ropa y mascotas que no se consiguen de otra forma. Las que aún no tienes salen con un candado (o como **???** si son de un código).
 - **Un código para compartirlo:** cada TinyME es un código del tipo `TM-XXXXX-…`. Cópialo y pásaselo a tus amigos, o pega el de otro para llevar su disfraz.
 - **Solo hay uno por navegador**, y en línea **todos ven tu disfraz**, píxel por píxel.
 - **La ropa no cambia nada:** un TinyME en calzoncillos pelea igual que uno con armadura. Lo que cambia es el **estilo**.
@@ -194,6 +222,7 @@ El estilo se elige en la selección de luchador, en cada pelea, con las flechas 
 | **Equipos** | Rojo contra azul: 2 contra 2, o incluso 3 contra 1 si alguien se atreve. Aquí salen las DUPLAS. |
 | **Triple amenaza** | Tres luchadores, todos contra todos. |
 | **Todos contra todos** | Cuatro luchadores, caos total. |
+| **🏰 La Torre** | Para 1 jugador: 7 pisos sin continuar y Claude en la cima. [Más abajo](#-la-torre-y-claude). |
 | **🏆 Torneo** | Ocho luchadores, eliminación directa: cuartos, semifinales y la gran final. Solo uno se lleva la copa. |
 | **🌐 En línea** | Hasta 4 amigos, cada uno desde su casa, con un código de sala. |
 | **🎯 Práctica** | Tú contra el Dummy, con vidas infinitas y tu mejor combo apuntado. |
@@ -209,10 +238,97 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 - Al final, el campeón sube al podio con la copa. En línea, si alguien se va a mitad del torneo, una CPU sigue con su luchador; los que no pelean miran la pelea en vivo.
 
 <p align="center">
+  <img src="docs/img/torneo-cuadro.jpg" alt="El cuadro del torneo con la copa en el centro" width="49%">
+  <img src="docs/img/torneo-voto.jpg" alt="Votación: ¿ver o simular la pelea de CPU contra CPU?" width="49%">
+</p>
+
+<p align="center">
   <img src="docs/img/tutorial-rubi.jpg" alt="Tutorial: lección RUBÍ" width="49%">
   <img src="docs/img/tutorial-dupla.jpg" alt="Tutorial: lección DUPLA" width="49%"><br>
   <sub>El tutorial en la Arena de entrenamiento: una arena que todavía no ha terminado de cargar.</sub>
 </p>
+
+## 🏰 La Torre y Claude
+
+**LA TORRE** es el desafío para un solo jugador: 7 pisos seguidos, **sin continuar**. Si pierdes, se acabó. La dificultad sube piso a piso, cada pelea es en una arena al azar y al final ves tus puntos, tu tiempo y tu récord.
+
+| Piso | Pelea |
+|---|---|
+| **1 · 2 · 3** | Duelos 1 contra 1, cada uno más difícil. |
+| **4** | Tú solo contra dos. |
+| **5** | En equipo con una CPU contra otras dos. |
+| **6** | Todos contra todos: tú contra 3 CPU en difícil. |
+| **7** | **Claude**, el jefe final. |
+
+<p align="center">
+  <img src="docs/img/torre-intro.jpg" alt="La entrada de la Torre" width="49%">
+  <img src="docs/img/torre-pisos.jpg" alt="El piso 4 de la Torre: 1 contra 2" width="49%">
+</p>
+
+### ☀️ Claude, el jefe final
+
+En la cima te espera **Claude**, un ser de luz anaranjada con un núcleo como una estrella y manos de bloques de píxeles. No tiene porcentaje ni vidas: tiene una **barra de vida**, habla, reacciona a tus burlas y su música cambia en cada fase. Cada fase pone a prueba algo distinto:
+
+1. **El Arquitecto:** mueve y borra plataformas. ¿Sabes volver a la arena?
+2. **Reescribe la física:** gravedad, hielo, viento, cámara lenta… y hasta te invierte el movimiento.
+3. **Te lee:** se vuelve inmune al ataque que más repites.
+4. **Te copia:** aparecen clones, y uno de ellos pelea con tus golpes favoritos.
+5. **Todo a la vez:** eventos mezclados y la arena cambiando entre las 5 arenas.
+6. **Última línea:** la arena se encoge y lanza un rayo gigante que tienes que parar. Si lo logras…
+
+<p align="center">
+  <img src="docs/img/claude-jefe.jpg" alt="Claude en la fase 1, El Arquitecto" width="820">
+</p>
+
+## 🏅 Logros
+
+**40 logros** en 5 rangos, desde la portada con el botón **LOGROS**:
+
+| Rango | Logros | Cómo son |
+|---|:---:|---|
+| 🥉 **Bronce** | 15 | Se consiguen jugando y descubriendo. |
+| 🥈 **Plata** | 10 | Piden tiempo o práctica. |
+| 🥇 **Oro** | 10 | Hazañas. |
+| 💎 **Rubí** | 4 | Muy difíciles o muy largos. |
+| 👑 **DIOS DE RUBÍ** | 1 | Consigue todos los demás. |
+
+- **37 premios** para tu TinyME: ropa y mascotas que solo se consiguen con su logro, con un brillo que las distingue. En línea, todos ven lo que llevas aunque ellos no lo tengan.
+- Muchos logros muestran su progreso (por ejemplo, 23 / 50 victorias).
+- **DIOS DE RUBÍ** da además un **KO de rubí** que todos ven en línea y una **portada de rubí** para tu juego.
+
+<p align="center">
+  <img src="docs/img/logros.jpg" alt="La pantalla de logros" width="49%">
+  <img src="docs/img/portada-rubi.jpg" alt="La portada de rubí de DIOS DE RUBÍ" width="49%">
+</p>
+
+## 🎁 Códigos secretos
+
+En la portada, junto al volumen, está el botón del **regalo**: escribe un código y llévate un disfraz que no se consigue de otra forma. No importan las mayúsculas, las tildes ni los espacios.
+
+### Códigos de homenaje
+
+Disfraces hechos con objetos que representan a grandes youtubers, cada uno con su mascota:
+
+<p align="center">
+  <img src="docs/img/homenajes.png" alt="Los 10 disfraces de homenaje" width="820">
+</p>
+
+| Código | Homenaje | Trae |
+|---|---|---|
+| `GERMANGARMENDIA` · `HOLASOYGERMAN` · `JUEGAGERMAN` | Germán Garmendia | Peluca de flequillo, bufanda a cuadros, camiseta amarilla, control de consola, jeans gastados y guitarra eléctrica |
+| `MIKECRACK` | Mikecrack | El disfraz completo de perrito, barra de chocolate, capa y la mascota **Diamantito** |
+| `MRBEAST` | MrBeast | Capucha de pantera, sudadera azul eléctrico, maletín de billetes y la mascota **Billetín** |
+| `TOPMANIAS` | Top Manías | Gorra gris al revés, lentes amarillos y barba, sudadera con la papa, sandía y la mascota **Wiggles** |
+| `BIODESDECERO` | Biología desde Cero | Máscara de la B, bata de biólogo, matraz burbujeante, pantalón marrón y la mascota **Tardígrado** |
+| `DROSS` · `DROSSROTZANK` | Dross | Sombrero y melena, lentes oscuros, chaqueta negra de cuero, libro de la luna y la mascota **Cuervo** |
+| `ELBANANERO` · `BANANERO` | El Bananero | Gorra roja y melena, camisa hawaiana, su lata, calzoncillos rojos y la mascota **Ganso** |
+| `FERNANFLOO` | Fernanfloo | Gorra verde de la F, audífonos con micrófono, traje de entrenamiento, muñequeras azules y la mascota **Curly** |
+| `AQUINO` | Aquino | Peluca castaña despeinada, tela negra, sudadera de la A y la mascota **Capibara** |
+| `BOBICRAFT` | BobiCraft | Capucha de lobo gris, pañuelo celeste, bata abierta y la mascota **Comandiu** (en 3 colores) |
+
+Hasta que canjeas un código, sus piezas salen en el editor como **???** con una silueta.
+
+> 👀 Cada gran actualización trae su propio código secreto… y el de la V1 Update está escondido en algún lugar de este README.
 
 ## ⚙️ Opciones y extras
 
@@ -220,6 +336,8 @@ Cualquier hueco libre se puede llenar con una CPU en nivel fácil, medio o difí
 - **⚡ Eventos de arena:** cada 45–60 s, una sorpresa propia de la arena. Siempre **avisa** antes (cartel y 3 s de advertencia) y dura unos segundos, con sus sonidos y su cambio de música. En la Fortaleza: **¡EL PISO ES LAVA!** (el suelo arde 15 s y cada toque quema fuerte, 13 %: ¡a las plataformas!) y **¡PAPA CALIENTE!** (una bomba con 7 s que pasa al rival que golpeas; al llegar a 0, ¡BUM!). En la Isla Celeste: **¡GRAVEDAD LUNAR!** (15 s con poca gravedad: saltos enormes, caídas muy lentas y vuelos más largos) y **¡TORMENTA ELÉCTRICA!** (12 s de rayos; cada uno se avisa 1 s antes con una marca en el suelo: 14 % si te pilla). En el Glaciar Boreal: **¡VENTISCA!** (12 s de viento helado en una dirección anunciada: empuja a todos, más en el aire; ¡cuidado con el borde!) y **¡LLUVIA DE HIELO!** (10 s de bloques de hielo; cada uno avisa con su sombra en el suelo y, si te pilla, te congela un momento). En el Templo del Equilibrio: **¡BALANZA ENLOQUECIDA!** (12 s en los que la balanza se columpia sola, cada vez más rápido, y el plato que sube te catapulta) y **¡ESPÍRITUS GUARDIANES!** (12 s: dos espíritus del templo persiguen a quien va ganando; se materializan con aviso y son algo más lentos que tú, pero si te atrapan te poseen: te alzan inmóvil mientras las runas se cierran... y estallan, 15 % y un buen vuelo).
 - **Filtro CRT:** un interruptor en la portada pone el juego dentro de un televisor antiguo de madera, con líneas de barrido, antena, perillas y el papel tapiz de la casa de los abuelos.
 - **Volumen** de música y efectos por separado, desde el menú o en plena pausa.
+- **Todo con mando:** los menús, el editor del TinyME y un teclado en pantalla para escribir tu nombre y los códigos.
+- **📰 El Diario Píxel:** el pergamino de abajo a la derecha de la portada; tiene un puntito rojo cuando hay novedades.
 
 ## ⌨️ Controles
 
@@ -300,9 +418,17 @@ js/events.js        eventos de arena (aviso, duración, efectos)
 js/ai.js            las CPU
 js/net.js           modo en línea (PeerJS, el anfitrión manda)
 js/menu.js          pantallas, bucle principal y filtro CRT
+js/torre.js         La Torre: pisos, puntos y récord
+js/jefe.js          Claude, el jefe final (sus 6 fases)
+js/torneo.js        el torneo: cuadro, votación y copa
+js/logros.js        los 40 logros y sus premios
+js/burlas.js        las burlas
+js/codigos.js       la ventana de los códigos secretos
+js/novedades.js     la insignia V1 Update y El Diario Píxel
+js/iconos.js        los iconos de pixel art de los menús
 js/select.js        modos, opciones, arenas y selección de luchador
 js/sonido.js        volumen de música y efectos
-js/characters/      un archivo por luchador (con sus ataques rubí); tinyme_*.js: estilos, armario y catálogo
+js/characters/      un archivo por luchador (con sus ataques rubí); tinyme_*.js: estilos, armario, catálogo, premios, códigos y homenajes
 js/tinyedit.js      el editor TU TINYME
 js/tinypets.js      las mascotas de los TinyME
 js/stages/          un archivo por arena
@@ -319,3 +445,5 @@ pruebas/            pruebas: TinyME (local, en línea y test de oro) y la sala e
 Hecho con 🔥 por **RedStein** · [Jugar](https://redsteinyt.github.io/arena-pixel/) · [YouTube](https://www.youtube.com/@RedStein) · [TikTok](https://www.tiktok.com/@redstein_la)
 
 </div>
+
+<!-- 🤫 ¿Buscabas el código de la V1 Update? Aquí está: V1UPDATE -->
