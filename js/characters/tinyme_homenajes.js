@@ -43,7 +43,7 @@
   // ============================================================
   //  1 · GERMÁN GARMENDIA — la época de la guitarra y el flequillo
   // ============================================================
-  piece('head', 600, 'Peluca de flequillo', 'german', [tpal('#5a5070', '#2e2840', '#1c1830', '#0c0a18'), tpal('#8a6248', '#5a3a26', '#3a2416', '#1e120a')], {
+  piece('head', 600, 'Peluca de flequillo', 'german', [tpal('#9a5a50', '#6a3438', '#46202a', '#240e16'), tpal('#8a6248', '#5a3a26', '#3a2416', '#1e120a'), tpal('#5a5070', '#2e2840', '#1c1830', '#0c0a18')], {
     behind(c, Pp, C) { stamp(c, ['.lmmd', 'lmmmd', 'lmmmd', 'lmmd.', 'lmd..', '.d...'], Pp.hd[0] - 7, Pp.hd[1] - 1, tinyShade(C)); },
     draw(c, Pp, C) {
       stamp(c, [                                                                       // el flequillo le tapa los ojos, de lado
@@ -60,41 +60,76 @@
         '.d............',
       ], Pp.hd[0] - 6, Pp.hd[1] - 7, C);
     } });
-  piece('neck', 600, 'Bufanda a cuadros', 'german', [tpal('#ffffff', '#d4daea', '#3a3450', '#24203a'), tpal('#ffffff', '#ffd0d0', '#c8283c', '#6a1028')], {
-    draw(c, Pp, C) {
-      const x0 = Pp.neck[0] - 4, y0 = Pp.neck[1] - 1;
-      const M = ['.xxxxxxx..', 'xxxxxxxxx.', '.xxxxxxxx.', '....xxx...', '....xxx...', '....xxxx..', '.....xxx..', '.....x.x..'];
-      M.forEach((row, r) => [...row].forEach((ch, i) => { if (ch === 'x') px(c, x0 + i, y0 + r, (i + r) & 1 ? (r === 2 || i === 0 ? C.k : C.d) : (i === 0 ? C.m : C.l)); }));
-    } });
-  piece('torso', 600, 'Camiseta amarilla', 'german', [X(P.yellow, {}), X(P.white, {}), X(P.red, {})],
-    TW.shirt({ sleeve: 0.5, pat: (i, r, w) => (r === 0 && i > 2 && i < w - 2 ? 'd' : (r === 3 && i >= mid(w) && i <= mid(w) + 1 ? 'd' : null)) }));
-  piece('legs', 600, 'Jeans gastados', 'german', [X(P.denim, {})], TW.pants({ len: 1, w: 2, cuff: 'd', legDeco: (c, a, b, C) => px(c, Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2), C.l) }));
-  piece('hands', 600, 'Control de consola', 'german', [X(P.black, {}), X(P.white, { k: '#6e7494' })], hold((c, h, C, T) => {
-    stamp(c, ['.kkkkkkk.', 'kmmmmmmmk', 'kmlmmmymk', 'kmmmmrmbk', '.kdk.kdk.'], h[0] - 3, h[1] - 3, C);
-    if ((T >> 4) & 1) px(c, h[0] + 3, h[1] - 1, '#ffffff');                       // (una lucecita parpadea)
+  // el clásico de su primer canal: camisa blanca, chaleco y corbata negros
+  const TRAJE = tpal('#4e4866', '#2c2640', '#1c1830', '#0c0a16', { e: '#ffffff', E: '#c9cce0' });
+  piece('neck', 600, 'Corbata negra', 'german', [TRAJE], TW.neck(['wlmdw', '.lmd.', '..m..', '.lmd.', '.lmd.', '.lmd.', '..d..'], [-1, 0]));
+  piece('torso', 600, 'Camisa blanca y chaleco', 'german', [TRAJE],
+    TW.shirt({ sleeve: 1, sleeveW: 2, sleeveCol: 'e', cuff: 'E',
+      pat: (i, r, w, n) => {
+        const m = mid(w);
+        if (r < 4 && Math.abs(i - m) < 4 - r) return r === 0 && Math.abs(i - m) === 3 ? 'E' : 'e';   // el cuello en V: se ve la camisa
+        if (r === 4 && i >= 1 && i <= 3) return 'g';                                                  // el cierre del bolsillo
+        if (r > 3 && r < n && i === m && (r & 1)) return 'g';                                          // botones
+        if (r === n && (i === m || i === m + 1)) return '_';                                           // las puntas del chaleco
+        return null;
+      } }));
+  piece('legs', 600, 'Pantalón negro de vestir', 'german', [TRAJE], TW.pants({ len: 1, w: 2 }));
+  // «El Fierro Golpeador de Parejas Felices»: una barra de hierro, sin más
+  piece('hands', 600, 'El Fierro Golpeador de Parejas Felices', 'german', [tpal('#c9cce0', '#8a8eaa', '#5d6080', '#2a2440')], hold((c, h, C) => {
+    const x = h[0], y = h[1];
+    pline(c, x - 1, y - 1, x + 9, y + 8, 2, C.d);                                    // la barra, de la mano hacia el suelo
+    pline(c, x - 1, y - 2, x + 9, y + 7, 1, C.m);
+    pline(c, x + 2, y + 1, x + 7, y + 5, 1, C.l);                                    // el brillo del metal
+    px(c, x - 2, y - 2, C.k); px(c, x + 10, y + 8, C.k); px(c, x + 10, y + 9, C.k);   // los extremos
   }));
+  // la guitarra eléctrica, entera y derecha: se dibuja recta y se inclina toda junta
+  const GUIT = [
+    '...kk...',
+    '..kNNk..',
+    '..kNNk..',
+    '...kk...',
+    '...ns...',
+    '...nn...',
+    '...sn...',
+    '...nn...',
+    '...ns...',
+    '...nn...',
+    '...sn...',
+    '...nn...',
+    'kk.nn.kk',
+    'kmlkkmmdk',
+    'kmlmmmmdk',
+    '.kmlmmmdk',
+    '.kmwwwmk.',
+    'kmllmmmmdk',
+    'kmlmwwmmdk',
+    'kmlmmmmmdk',
+    '.kmmmmmdk.',
+    '..kddddk..',
+    '...kkkk...',
+  ];
   piece('back', 600, 'Guitarra eléctrica', 'german', [tpal('#ffd34a', '#ff7a2a', '#c8283c', '#5a0a1a'), tpal('#ffffff', '#9ac4ff', '#3a7ad8', '#1a2a5a')], {
     behind(c, Pp, C) {
-      const x = Pp.neck[0], y = Pp.neck[1];
-      pline(c, x - 7, y + 1, x - 12, y - 10, 2, '#8a5a32'); pline(c, x - 7, y + 1, x - 12, y - 10, 1, '#c88a5a');   // el mástil
-      for (let k = 2; k < 11; k += 3) px(c, x - 8 - Math.round(k * 0.45), y - k + 1, '#d4daea');                  // trastes
-      stamp(c, ['kk', 'kn', 'kk', '.k'], x - 14, y - 13, C);                                                    // pala
-      stamp(c, [
-        '..kkkk..',
-        '.kddddk.',
-        '.kdmmdk.',
-        '..kdmmdk',
-        '.kdmllmdk',
-        'kdmlllmdk',
-        'kdmlgglmdk',
-        'kdmmllmmdk',
-        '.kdmmmmdk.',
-        '..kddddk..',
-        '...kkkk...',
-      ], x - 13, y, C);
-      px(c, x - 9, y + 7, '#ffffff'); px(c, x - 8, y + 7, '#ffffff');               // pastillas
+      const bx = Pp.neck[0] - 9, by = Pp.hip[1] + 3 - GUIT.length;                      // el cuerpo a la altura de la cadera
+      const CC = Object.assign({}, C, { n: '#a8703e', N: '#5a3a20', s: '#e6e8f3' });
+      GUIT.forEach((row, r) => stamp(c, [row], bx - Math.round((GUIT.length - r) * 0.5), by + r, CC));    // inclinada: el mástil asoma por detrás
     },
     front(c, Pp) { pline(c, Pp.neck[0] + 2, Pp.neck[1] + 1, Pp.hip[0] - 3, Pp.hip[1] - 1, 1, '#4a2816'); } });   // la correa
+  // Copito, su gatito negro con pañuelo rojo
+  const COPITO = (legs, tail) => [
+    tail ? 'l........ld.ld.' : '.........ld.ld.',
+    tail ? '.l.......lmdlmd' : 'll.......lmdlmd',
+    '.m.......lmmmmd',
+    '.m.......lfxmfx',
+    '..m......lmmmem',
+    '..m.lmmmrrrrrmd',
+    '...lmmmmmrwrRdd',
+    '...lmmmmmmrRmd.',
+    '...lmmmmmmmmmd.',
+    legs,
+  ];
+  pet(609, 'Copito', 'german', [tpal('#5e5678', '#3a3450', '#26223a', '#14101f', { e: '#ff8ab0', f: '#c8f07a' })], false,
+    [COPITO('...md.md..md.md', false), COPITO('..md..md..md.md', true)], { spd: 3 });
 
   // ============================================================
   //  2 · MIKECRACK — el perrito amarillo, el chocolate y los diamantes
@@ -295,10 +330,31 @@
   piece('hands', 605, 'Libro de la luna', 'dross', [X(P.black, {}), X(P.purple, {})], hold((c, h, C) => {
     stamp(c, ['kkkkkkW', 'kmmmmkW', 'kmmyykW', 'kmymmkW', 'kmmyykW', 'kmmmmkW', 'kkkkkkW'], h[0] - 3, h[1] - 5, Object.assign({ W: '#e6e8f3' }, C));
   }));
-  pet(604, 'Cuervo', 'dross', [tpal('#8a84b4', '#4a4278', '#2c2654', '#161230', { e: '#b4b4f4' })], true, [
-    ['.ee............', '..eee..........', '..lmee.........', '...lmme...lmm..', '....lmme.lmmmm.', 'k...lmmmmmmrmss', 'kdd.lmmmmmmmmS.', '.kddmmmmmmmmd..', '...ddmmmmmdd...', '.....S...S.....'],
-    ['...............', '...............', '...............', '..........lmm..', '.........lmmmm.', 'k...lmmmmmmrmss', 'kddlmmmmmmmmmS.', '.kdlmeemmmmmd..', '...lmeemmmdd...', '...lmee..S.....', '....le.........'],
-  ], { spd: 3 });
+  // Mussolini, su pez óscar: cuerpo naranja, cara pálida y labios gruesos. Nada por el aire.
+  const MUSSO = (tail, hilo) => [
+    '.....dmdmdmdmd........',
+    tail[0] + '.ddmmdmdmdmdd.....',
+    tail[1] + 'kdmmmmmmmmmeEk....',
+    tail[2] + 'kmmmmmmmmmeeeEk...',
+    tail[3] + 'dmmmlmmmmmeeeeeEk.',
+    tail[4] + 'dmmllmmmmleeefxEk.',
+    tail[5] + 'dmmlmmmmmleeeeeEEk',
+    tail[6] + 'dmmmmmmEEmleeeeEk.',
+    tail[7] + 'kdmmmmmEmmmleeEk..',
+    tail[8] + 'kddmmmmmmmmmddk...',
+    tail[9] + '..kddddddddk......',
+    '.......dmd...dmd......',
+    hilo,
+  ];
+  pet(604, 'Mussolini', 'dross', [tpal('#ffc890', '#ff9a5a', '#e07040', '#8a3a20', { e: '#ece2f4', E: '#b8a8d0', f: '#ffb02a' })], true, [
+    MUSSO(['dd..', 'dmd.', 'dmmd', 'dmdd', 'dmdm', 'dmdm', 'dmdd', 'dmmd', 'dmd.', 'dd..'], '........d......E......'),
+    MUSSO(['....', 'd...', 'dmd.', 'dmdd', 'dmdm', 'dmdm', 'dmdd', 'dmd.', 'd...', '....'], '........d.......E.....'),
+  ], { spd: 4,
+    fx(c, x, y, dir, t) {                                                           // burbujitas que salen de su boca
+      const ph = (t + 7) % 60; if (ph > 24) return;
+      const bx = x + 11 * dir, by = y - (ph >> 2);
+      px(c, bx, by, '#c8fbff'); if (ph > 8) { px(c, bx + dir, by - 3, '#c8fbff'); px(c, bx + dir, by - 4, '#ffffff'); }
+    } });
 
   // ============================================================
   //  7 · EL BANANERO — gorra de camionero, camisa hawaiana, calzoncillos rojos, su lata y el ganso
@@ -442,7 +498,7 @@
   // ============================================================
   //  LOS CONJUNTOS
   // ============================================================
-  tinySet({ name: 'Germán Garmendia', code: 'german', items: { head: [600, 0], neck: [600, 0], torso: [600, 0], legs: [600, 0], hands: [600, 0], back: [600, 0] } });
+  tinySet({ name: 'Germán Garmendia', code: 'german', items: { head: [600, 0], neck: [600, 0], torso: [600, 0], legs: [600, 0], feet: [3, 0], hands: [600, 0], back: [600, 0], pet: [609, 0] } });
   tinySet({ name: 'Mikecrack', code: 'mike', items: { head: [601, 0], torso: [609, 0], legs: [604, 0], feet: [601, 0], hands: [601, 0], back: [601, 0], pet: [600, 0] } });
   tinySet({ name: 'MrBeast', code: 'beast', items: { head: [602, 0], torso: [601, 0], hands: [602, 0], pet: [601, 0] } });
   tinySet({ name: 'Top Manías', code: 'topm', items: { head: [603, 0], face: [603, 0], torso: [602, 0], hands: [603, 0], pet: [602, 0] } });

@@ -310,17 +310,17 @@ En la portada, junto al volumen, está el botón del **regalo**: escribe un cód
 Disfraces hechos con objetos que representan a grandes youtubers, cada uno con su mascota:
 
 <p align="center">
-  <img src="docs/img/homenajes.png" alt="Los 10 disfraces de homenaje" width="820">
+  <img src="docs/img/homenajes-v2.png" alt="Los 10 disfraces de homenaje" width="820">
 </p>
 
 | Código | Homenaje | Trae |
 |---|---|---|
-| `GERMANGARMENDIA` · `HOLASOYGERMAN` · `JUEGAGERMAN` | Germán Garmendia | Peluca de flequillo, bufanda a cuadros, camiseta amarilla, control de consola, jeans gastados y guitarra eléctrica |
+| `GERMANGARMENDIA` · `HOLASOYGERMAN` · `JUEGAGERMAN` | Germán Garmendia | Peluca de flequillo, camisa blanca con chaleco y corbata negros, pantalón de vestir, zapatos de charol, **El Fierro Golpeador de Parejas Felices**, guitarra eléctrica y la mascota **Copito** |
 | `MIKECRACK` | Mikecrack | El disfraz completo de perrito, barra de chocolate, capa y la mascota **Diamantito** |
 | `MRBEAST` | MrBeast | Capucha de pantera, sudadera azul eléctrico, maletín de billetes y la mascota **Billetín** |
 | `TOPMANIAS` | Top Manías | Gorra gris al revés, lentes amarillos y barba, sudadera con la papa, sandía y la mascota **Wiggles** |
 | `BIODESDECERO` | Biología desde Cero | Máscara de la B, bata de biólogo, matraz burbujeante, pantalón marrón y la mascota **Tardígrado** |
-| `DROSS` · `DROSSROTZANK` | Dross | Sombrero y melena, lentes oscuros, chaqueta negra de cuero, libro de la luna y la mascota **Cuervo** |
+| `DROSS` · `DROSSROTZANK` | Dross | Sombrero y melena, lentes oscuros, chaqueta negra de cuero, libro de la luna y la mascota **Mussolini** |
 | `ELBANANERO` · `BANANERO` | El Bananero | Gorra roja y melena, camisa hawaiana, su lata, calzoncillos rojos y la mascota **Ganso** |
 | `FERNANFLOO` | Fernanfloo | Gorra verde de la F, audífonos con micrófono, traje de entrenamiento, muñequeras azules y la mascota **Curly** |
 | `AQUINO` | Aquino | Peluca castaña despeinada, tela negra, sudadera de la A y la mascota **Capibara** |
