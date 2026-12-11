@@ -354,7 +354,7 @@ addEventListener('keydown', e => {
     if (screen === 'controls') closeControls();
     else if (screen === 'game' && game && game.phase !== 'end') setPause(!paused);
   }
-  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title' && !NickKb.isOpen() && !CodigosUI.isOpen()) $('bPlay').click();
+  if (e.code === 'Enter' && uiLock <= 0 && screen === 'title' && !NickKb.isOpen() && !CodigosUI.isOpen() && !Novedades.isOpen()) $('bPlay').click();
 });
 
 let resultsShown = false;
@@ -445,6 +445,10 @@ function padUI() {
       if (Input.rawPressed(dev, 3)) { NickKb.key('clr'); return; }
     }
     if (screen === 'title' && CodigosUI.isOpen() && (back || start)) { CodigosUI.close(); return; }   // la ventana del código canjeado
+    if (screen === 'title' && Novedades.isOpen()) {                                                      // El Diario Píxel: LB / RB pasan la página
+      if (back || start) { Novedades.close(); return; }
+      if (Input.rawPressed(dev, 4) || Input.rawPressed(dev, 5)) { Novedades.turn(Input.rawPressed(dev, 4) ? -1 : 1); return; }
+    }
     if (screen === 'title' && start) { $('bPlay').click(); return; }
     if (screen === 'tutScr' && back) { $('bTutBack').click(); return; }
     if (screen === 'logrosScr' && back) { Logros.close(); return; }
@@ -536,7 +540,7 @@ function frameBody(now) {
       if (d) { const i = TAB_ORDER.indexOf(ctrlTab); Sfx.blip(); setCtrlTab(TAB_ORDER[(i + d + TAB_ORDER.length) % TAB_ORDER.length]); }
     }
   }
-  if (screen === 'title' && uiLock <= 0 && !NickKb.isOpen() && !CodigosUI.isOpen()) {
+  if (screen === 'title' && uiLock <= 0 && !NickKb.isOpen() && !CodigosUI.isOpen() && !Novedades.isOpen()) {
     if (Input.pressed('kb1', 'atk') || Input.pressed('kb2', 'atk')) $('bPlay').click();
   }
 

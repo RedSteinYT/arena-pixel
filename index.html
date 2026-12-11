@@ -944,6 +944,53 @@
   @keyframes giftHop { 50% { transform: translateY(-.15em) rotate(-6deg); } }
   body:not([data-scr=title]) #volDock .codeItem { display: none; }
   #volDock .codeItem .volPop small { margin: 0; white-space: nowrap; color: #ffb0e0; }
+  /* ===== V1 UPDATE: la insignia de cartucho (js/novedades.js) ===== */
+  #v1Badge { position: absolute; left: 96%; top: .02em; width: 1em; transform: rotate(12deg); animation: v1Float 2.4s ease-in-out infinite; pointer-events: none; }
+  #v1Badge canvas { display: block; width: 100%; image-rendering: pixelated; filter: drop-shadow(.05em .06em 0 #07061a); }
+  #v1Badge .r, body.rubyGod #v1Badge .n { display: none; }
+  body.rubyGod #v1Badge .r { display: block; }
+  #v1Badge .bgl { position: absolute; left: 12%; top: 20%; width: .28em; height: .28em; background: var(--ico-brillo) center / 100% 100% no-repeat; image-rendering: pixelated; transform: scale(0); animation: glint 3.2s ease-in-out infinite 1s; }
+  @keyframes v1Float { 50% { translate: 0 -.07em; rotate: 3deg; } }
+  /* el botón del pergamino: con un puntito rojo hasta que lees el diario */
+  #volDock .diarioItem .ico { display: block; width: 1.6em; height: 1.6em; }
+  #bDiario { position: relative; }
+  #bDiario .dot { display: none; position: absolute; right: .3em; top: .25em; width: .5em; height: .5em; background: #ff3a5e; box-shadow: 0 0 0 .12em #07061a; animation: pulse 1s ease-in-out infinite; }
+  .diarioItem.nuevo #bDiario .dot { display: block; }
+  #bDiario:hover .ico, #bDiario.focus .ico { animation: giftHop .5s steps(2) infinite; }
+  body:not([data-scr=title]) #volDock .diarioItem { display: none; }
+  #volDock .diarioItem .volPop small { margin: 0; white-space: nowrap; color: #ffe9b0; }
+  /* ===== EL DIARIO PÍXEL ===== */
+  #diarioWin.on { display: flex; }
+  .dPaper { position: relative; display: flex; flex-direction: column; gap: .9em; width: 50em; max-width: 90%; max-height: 90%; padding: 1.3em 1.7em 1.2em; font-size: clamp(7px, 1.05cqw, 16px);
+    background: #f4e8c8; color: #2a2440; box-shadow: 0 0 0 .25em #2a2440, 0 0 0 .5em #07061a, .7em .7em 0 .5em rgba(7,6,26,.55); animation: cwPop .45s cubic-bezier(.2,1.6,.4,1);
+    background-image: repeating-linear-gradient(0deg, rgba(138,122,96,.07) 0 .15em, transparent .15em .5em); }
+  .dPaper.flip { animation: dFlip .3s ease-out; }
+  @keyframes dFlip { from { transform: perspective(60em) rotateY(-12deg) translateX(-1em); opacity: .4; } }
+  .dMast { text-align: center; border-bottom: .25em double #2a2440; padding-bottom: .5em; }
+  .dMast h3 { margin: 0; font-size: 2.2em; letter-spacing: .12em; color: #2a2440; text-shadow: .08em .08em 0 #d8c8a0; }
+  .dMast small { display: flex; justify-content: space-between; font-size: .5em; margin-top: .8em; color: #6a5a48; letter-spacing: .08em; }
+  #dBody { display: flex; flex-direction: column; gap: .8em; }
+  .dHead { display: flex; gap: 1.2em; align-items: center; padding-bottom: .7em; border-bottom: .12em solid #8a7a60; }
+  .dHead .dCart { height: 6em; image-rendering: pixelated; flex: none; transform: rotate(-6deg); filter: drop-shadow(.2em .2em 0 rgba(42,36,64,.35)); }
+  .dHead h4 { margin: 0 0 .5em; font-size: 1.6em; line-height: 1.3; color: #9c1a30; }
+  .dHead p { margin: 0; font-size: .62em; line-height: 1.8; color: #4a4058; }
+  .dSec { margin: 0; text-align: center; font-size: .9em; letter-spacing: .3em; color: #9c1a30; border-bottom: .12em solid #8a7a60; padding-bottom: .5em; }
+  .dCols { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9em 1.3em; }
+  .dStory b { display: flex; align-items: center; gap: .5em; font-size: .72em; line-height: 1.4; margin-bottom: .5em; color: #2a2440; font-weight: normal; }
+  .dStory b .ico { flex: none; width: 1.8em; height: 1.8em; }
+  .dStory span { display: block; font-size: .55em; line-height: 1.75; color: #4a4058; }
+  .dStory em { font-style: normal; color: #9c1a30; }
+  .dFoto { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .4em; }
+  .dFoto canvas { height: 7.5em; max-width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 .15em #2a2440, .3em .3em 0 rgba(42,36,64,.3); }
+  .dFoto figcaption { font-size: .5em; color: #6a5a48; }
+  .dAds { display: flex; flex-direction: column; gap: .4em; padding: .6em .8em; border: .15em dashed #8a7a60; }
+  .dAds b { font-size: .62em; letter-spacing: .25em; color: #9c1a30; font-weight: normal; }
+  .dAds span { font-size: .52em; line-height: 1.6; color: #4a4058; }
+  .dFoot { display: flex; align-items: center; justify-content: center; gap: 1em; border-top: .12em solid #8a7a60; padding-top: .8em; }
+  .dFoot span { font-size: .6em; color: #6a5a48; min-width: 9em; text-align: center; }
+  #title .dFoot button { font-size: .85em; padding: .6em 1.4em; background: #2a2440; animation: none; }
+  #title .dFoot button.go { margin-left: 1.5em; background: linear-gradient(180deg, #ff5a4a, #c01c30); }
+  #title .dFoot button:disabled { opacity: .3; }
   /* ventana del código canjeado */
   .cwPanel { position: relative; display: flex; flex-direction: column; align-items: center; gap: .8em; padding: 1.6em 2.2em 1.5em; font-size: clamp(7px, 1cqw, 15px); max-width: 82%;
     background: linear-gradient(180deg, #3a1a52, #1a1238); border: .25em solid #ff7ac8; box-shadow: 0 0 0 .25em #07061a, 0 0 2.5em rgba(255,122,200,.45); overflow: hidden; animation: cwPop .45s cubic-bezier(.2,1.6,.4,1); }
@@ -1368,5 +1415,6 @@
 <script src="js/logros.js"></script>
 <script src="js/sonido.js"></script>
 <script src="js/codigos.js"></script>
+<script src="js/novedades.js"></script>
 </body>
 </html>
