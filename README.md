@@ -27,11 +27,12 @@ Hasta 4 jugadores en el mismo teclado o con mandos, o en línea con tus amigos s
 
 ## 🎬 Tráiler
 
-<!-- TRÁILER: aquí va el vídeo de la V1 Update cuando esté listo -->
 <div align="center">
 
-**El tráiler de la V1 Update llega muy pronto.** 🍿
-Mientras tanto, [juega ya](https://redsteinyt.github.io/arena-pixel/) o suscríbete a [RedStein en YouTube](https://www.youtube.com/@RedStein) para verlo el primero.
+<a href="https://redsteinyt.github.io/arena-pixel/docs/trailer-v1.mp4"><img src="docs/img/trailer-v1.png" alt="Tráiler de la V1 Update de Arena Píxel: pulsa para verlo" width="820"></a>
+
+**Pulsa la imagen para ver el tráiler de la V1 Update** (1:14). 🍿
+Los 7 luchadores con su Ultimate Ruby, las DUPLAS, los eventos de arena, La Torre con Claude, el Torneo, los logros, las burlas, los TinyME y mucho más. Todo es gameplay real, con música original.
 
 </div>
 
