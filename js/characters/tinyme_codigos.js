@@ -15,7 +15,8 @@ const Codigos = (() => {
   let D = { got: {} };
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.got) D = s; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} };
-  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9Ñ]/g, '');
+  // a mayúsculas, sin tildes (la Ñ se queda) y sin espacios, guiones ni nada que no sea letra o número
+  const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/N\u0303/g, 'Ñ').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9Ñ]/g, '');
   // cyrb53: huella de 53 bits del código ya normalizado
   function hash(str, seed = 0x41504958) {
     let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
@@ -24,15 +25,27 @@ const Codigos = (() => {
     h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
   }
-  // los códigos: { id (para las piezas), h (huella), name (lo que se muestra al canjearlo) }
+  // los códigos: { id (para las piezas), h (huella, o varias si tiene otras formas de escribirse), name (lo que se muestra al canjearlo) }
+  // (máximo 16 letras: lo que cabe en el teclado en pantalla)
   const LIST = [
     { id: 'v1', h: '247dw2bvi62', name: 'V1 Update' },                    // la primera actualización oficial (escondido en el README)
+    // homenajes a los youtubers de la infancia de RedStein (js/characters/tinyme_homenajes.js)
+    { id: 'german', h: ['nju3a7cdml', '1rgly2ru6s9', 'eetsfak3jn'], name: 'Germán Garmendia' },
+    { id: 'mike', h: '64nqeugbpy', name: 'Mikecrack' },
+    { id: 'beast', h: 'yd0xj471o2', name: 'MrBeast' },
+    { id: 'topm', h: '18qp2xu9ft8', name: 'Top Manías' },
+    { id: 'bio', h: '1q0gv5dz0ct', name: 'Biología desde Cero' },
+    { id: 'dross', h: ['1wfq04woyvj', 'n3hassf0s0'], name: 'Dross' },
+    { id: 'bananero', h: ['9gofuwtmk7', 'cm92plb8c'], name: 'El Bananero' },
+    { id: 'fernan', h: 'qhd6mrg9sl', name: 'Fernanfloo' },
+    { id: 'aquino', h: 'aashtbagqi', name: 'Aquino' },
+    { id: 'bobi', h: '1fmnb1rwm3g', name: 'BobiCraft' },
   ];
   const BY = Object.fromEntries(LIST.map(c => [c.id, c]));
   // → { err: 'vacio' | 'malo' }  ó  { c, again }
   function redeem(txt) {
     const n = norm(txt); if (!n) return { err: 'vacio' };
-    const c = LIST.find(x => x.h === hash(n)); if (!c) return { err: 'malo' };
+    const hn = hash(n), c = LIST.find(x => [].concat(x.h).includes(hn)); if (!c) return { err: 'malo' };
     const again = !!D.got[c.id];
     if (!again) { D.got[c.id] = Date.now(); save(); }
     return { c, again };

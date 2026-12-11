@@ -120,6 +120,7 @@ const TinyEdit = (() => {
     return null;
   }
   function tile(attrs, cv, name, sel, src) {
+    if (src && src.code && !Codigos.has(src.code)) name = '???';      // lo de los códigos no se descubre mirando el editor
     const lock = lockOf(src), cls = (sel ? ' sel' : '') + (src && (src.reward || src.code) ? ' premio' : '') + (src && src.code ? ' codigo' : '') + (lock ? ' locked' : '');
     const tip = lock ? name + ' · ' + lock.charAt(0).toLowerCase() + lock.slice(1) : name;
     return `<button class="ttile${cls}" ${attrs} title="${tip}"${lock ? ` data-lock="${lock}"` : ''}><span class="tcv" data-cv="${cv}"></span><small>${lock ? '<i class="icoLock"></i>' : ''}${name}</small></button>`;
