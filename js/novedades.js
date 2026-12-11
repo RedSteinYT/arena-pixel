@@ -10,7 +10,7 @@
 // ============================================================
 const Novedades = (() => {
   const $ = id => document.getElementById(id);
-  const VER = 'v1', KEY = 'arenaPixel.novedades';
+  const VER = 'v1-trailer', KEY = 'arenaPixel.novedades';
   const OUT = '#07061a';
 
   // ---------- la insignia: un cartucho ----------
@@ -116,6 +116,11 @@ const Novedades = (() => {
          <span>SE BUSCA: alguien que le gane a Claude. Preguntar en el piso 7.</span>
          <span>SE VENDE: Dummy de práctica, algo golpeado. Precio: 0 %.</span>
          <span>SE REGALAN: códigos secretos. Dicen que hay uno escondido en GitHub…</span></div>`,
+      // 5 · el tráiler
+      `<h5 class="dSec">¡ESTRENO! EL TRÁILER</h5>
+       <figure class="dVid"><video id="dVideo" src="docs/trailer-v1.mp4" poster="docs/img/trailer-v1.png" preload="none" playsinline></video>
+         <figcaption>EN CARTELERA: 1:14 de gameplay real con música original. Palomitas no incluidas.</figcaption></figure>
+       <div class="dVidBtns"><button id="dPlay">▶ VER EL TRÁILER</button><button id="dFull">PANTALLA COMPLETA</button></div>`,
     ];
   }
 
@@ -152,7 +157,20 @@ const Novedades = (() => {
     <div class="dFoot"><button id="dPrev" data-r="dNext">◀</button><span id="dPage">PÁG. 1 / 4</span><button id="dNext" data-l="dPrev" data-r="dClose">▶</button><button id="dClose" class="go" data-l="dNext">CERRAR</button></div>
   </div>`;
   $('title').appendChild(win);
+  // el reproductor de la página 5: mientras suena, la música del menú se calla (ver menu.js)
+  const video = () => $('dVideo');
+  const stopVideo = () => { const v = video(); if (v && !v.paused) v.pause(); };
+  function wireVideo() {
+    const v = video(); if (!v) return;
+    const label = () => { const b = $('dPlay'); if (!b || !v.isConnected) return; b.textContent = v.paused ? (v.currentTime > 0 && !v.ended ? '▶ SEGUIR' : '▶ VER EL TRÁILER') : '❚❚ PAUSA'; };
+    v.onplay = v.onpause = v.onended = label; label();
+    v.addEventListener('play', () => { v.controls = true; });   // (antes, la portada del vídeo ya trae su botón de play)
+    v.onclick = () => { if (!v.controls) v.play().catch(() => {}); };
+    $('dPlay').onclick = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); };
+    $('dFull').onclick = () => { if (v.paused) v.play().catch(() => {}); const fs = v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen; if (fs) try { const r = fs.call(v); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+  }
   function show(i) {
+    stopVideo();
     page = Math.max(0, Math.min(PAGES.length - 1, i));
     $('dBody').innerHTML = PAGES[page];
     $('dBody').className = 'p' + page;
@@ -163,6 +181,7 @@ const Novedades = (() => {
     const fc = $('dBody').querySelector('.dFoto canvas');
     if (fc) { if (!FOTO) try { FOTO = foto(); } catch (e) { FOTO = mkCanvas(1, 1); } fc.width = FOTO.width; fc.height = FOTO.height; fc.getContext('2d').drawImage(FOTO, 0, 0); }
     if (cart) { const src = document.body.classList.contains('rubyGod') ? cvR : cvN; cart.width = src.width; cart.height = src.height; cart.getContext('2d').drawImage(src, 0, 0); }
+    wireVideo();
     if (Nav.el && Nav.el.disabled) Nav.set(page === 0 ? $('dNext') : $('dClose'));
   }
   function openWin() {
@@ -179,7 +198,7 @@ const Novedades = (() => {
   }
   function close() {
     if (!open) return;
-    open = false; win.classList.remove('on'); Sfx.blip();
+    stopVideo(); open = false; win.classList.remove('on'); Sfx.blip();
     Nav.set($('bDiario'));
   }
   function turn(d) { if (!open) return; const before = page; show(page + d); if (page !== before) { Sfx.blip(); const p = win.querySelector('.dPaper'); p.classList.remove('flip'); void p.offsetWidth; p.classList.add('flip'); } }
@@ -190,5 +209,5 @@ const Novedades = (() => {
   win.addEventListener('click', e => { if (e.target === win) close(); });
   addEventListener('keydown', e => { if (open && e.code === 'Escape') close(); });
 
-  return { isOpen: () => open, open: openWin, close, turn };
+  return { isOpen: () => open, open: openWin, close, turn, watching: () => { const v = open && video(); return !!(v && !v.paused); } };
 })();

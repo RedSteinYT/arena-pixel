@@ -549,7 +549,7 @@ function frameBody(now) {
   Music.want(screen === 'vs' ? null : inFight ? game.stage.id : screen === 'torneo' ? Torneo.song() : screen === 'torre' ? Torre.song() : 'menu', inFight && (paused || screen === 'controls'));
   // música dinámica: se ahoga y entra la capa de cine en las técnicas; algo ahogada en la cámara lenta final
   Music.setEvent(inFight ? EventSys.playing(game) : null);
-  Music.hush(inFight && game.duo && game.duo.hush);
+  Music.hush((inFight && game.duo && game.duo.hush) || [...document.getElementsByTagName('video')].some(v => !v.paused));   // (también mientras se ve el tráiler)
   Music.setMood(inFight && game.duo && game.duo.big ? (game.duo.ult ? 'ult' : 'duo') : inFight && game.finalSlow && game.slow > 0 ? 'slow' : null);
 
   if (screen === 'vs') {

@@ -35,6 +35,10 @@
     text-shadow: 2px 2px 0 #ff3a6a, 4px 4px 0 #07061a; }
   #pcOnly p { margin: 0 0 12px; font-size: clamp(8px, 2.6vw, 11px); line-height: 1.9; color: #d8d2f4; }
   #pcOnly p b { color: #46e6d4; font-weight: normal; }
+  #pcOnly .tt { margin: 16px 0 8px; color: #ffd34a; }
+  #pcOnly .tt b { color: #ffd34a; }
+  #pcOnly video { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; background: #07061a; image-rendering: pixelated;
+    box-shadow: 0 0 0 3px #07061a, 0 0 0 5px #3a3470; margin: 0 0 6px; }
   #pcOnly .url { margin: 16px 0 18px; padding: 10px 8px; background: #07061a; box-shadow: inset 0 0 0 2px #3a3470; color: #a49cc8; }
   #pcOnly .url span { display: block; margin-top: 6px; color: #fff; word-break: break-all; }
   #pcOnly .anyway { background: none; border: 0; box-shadow: none; clip-path: none; padding: 6px; font: inherit; font-size: clamp(7px, 2.2vw, 9px); color: #7a72a8;
@@ -50,15 +54,21 @@
       <h1>¡HOLA, LUCHADOR!</h1>
       <p>Arena Píxel está pensado para el navegador de una <b>PC o laptop</b>, con <b>teclado</b> o con <b>mando</b> (Xbox, PlayStation o Nintendo).</p>
       <p>En celulares y tablets no hay teclas ni botones para pelear, así que aquí no se puede jugar bien.</p>
+      <p class="tt">Pero mientras tanto, <b>mira el tráiler</b>:</p>
+      <video src="docs/trailer-v1.mp4" poster="docs/img/trailer-v1.png" preload="none" playsinline></video>
       <p class="url">Ábrelo en tu computadora:<span>${where.replace(/[<>&"]/g, '')}</span></p>
       <button class="anyway">continuar de todos modos</button>
     </div>`;
     document.body.appendChild(box);
     const c = box.querySelector('canvas').getContext('2d');
+    const vid = box.querySelector('video');
+    vid.onclick = () => { if (!vid.controls) vid.play().catch(() => {}); };
+    vid.addEventListener('play', () => { vid.controls = true; });
     let t = 0; draw(c, 0);
     const timer = setInterval(() => draw(c, ++t), 260);
     box.querySelector('.anyway').onclick = () => {
       try { localStorage.setItem(KEY, '1'); } catch (e) {}
+      const v = box.querySelector('video'); if (v) v.pause();
       clearInterval(timer); box.remove(); st.remove();
     };
   }
